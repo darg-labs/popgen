@@ -1,0 +1,19 @@
+[package]
+name = "popgen-persist"
+description = "Sled storage, WAL, and rkyv serialization for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+sled.workspace = true
+rkyv.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PopGen Simulation</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1a1a2e;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      #app {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #header {
+        height: 48px;
+        background: #16213e;
+        border-bottom: 1px solid #0f3460;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 16px;
+      }
+
+      #header h1 {
+        font-size: 18px;
+        color: #e94560;
+        font-weight: 600;
+      }
+
+      #controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .btn {
+        background: #0f3460;
+        color: #fff;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background 0.2s;
+      }
+
+      .btn:hover {
+        background: #e94560;
+      }
+
+      .btn.active {
+        background: #e94560;
+      }
+
+      #speed-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #fff;
+        font-size: 14px;
+      }
+
+      #speed-slider {
+        width: 100px;
+      }
+
+      #status {
+        margin-left: auto;
+        color: #fff;
+        font-size: 14px;
+        display: flex;
+        gap: 16px;
+      }
+
+      .status-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .status-label {
+        color: #888;
+      }
+
+      .status-value {
+        color: #e94560;
+        font-weight: 600;
+      }
+
+      #main {
+        flex: 1;
+        display: flex;
+        overflow: hidden;
+      }
+
+      #canvas-container {
+        flex: 1;
+        position: relative;
+      }
+
+      #canvas-container canvas {
+        display: block;
+      }
+
+      #sidebar {
+        width: 300px;
+        background: #16213e;
+        border-left: 1px solid #0f3460;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .panel {
+        border-bottom: 1px solid #0f3460;
+        padding: 12px;
+      }
+
+      .panel-header {
+        color: #e94560;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .panel-content {
+        color: #fff;
+        font-size: 13px;
+      }
+
+      #metrics-panel .metric {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+
+      #metrics-panel .metric-label {
+        color: #888;
+      }
+
+      #metrics-panel .metric-value {
+        color: #fff;
+      }
+
+      #agent-panel {
+        flex: 1;
+        overflow: auto;
+      }
+
+      #agent-panel .no-selection {
+        color: #888;
+        font-style: italic;
+      }
+
+      #events-panel {
+        height: 200px;
+        overflow: auto;
+      }
+
+      .event-item {
+        padding: 4px 0;
+        border-bottom: 1px solid #0f3460;
+        font-size: 12px;
+      }
+
+      .event-time {
+        color: #888;
+      }
+
+      .event-desc {
+        color: #fff;
+      }
+
+      #loading {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #1a1a2e;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 18px;
+        z-index: 1000;
+      }
+
+      #loading.hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="header">
+        <h1>PopGen</h1>
+        <div id="controls">
+          <button id="btn-play" class="btn">Play</button>
+          <button id="btn-pause" class="btn">Pause</button>
+          <button id="btn-step" class="btn">Step</button>
+          <div id="speed-control">
+            <span>Speed:</span>
+            <input type="range" id="speed-slider" min="0.1" max="10" step="0.1" value="1" />
+            <span id="speed-value">1x</span>
+          </div>
+        </div>
+        <div id="status">
+          <div class="status-item">
+            <span class="status-label">Tick:</span>
+            <span id="tick-value" class="status-value">0</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Agents:</span>
+            <span id="agent-count" class="status-value">0</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Status:</span>
+            <span id="sim-status" class="status-value">stopped</span>
+          </div>
+        </div>
+      </div>
+      <div id="main">
+        <div id="canvas-container"></div>
+        <div id="sidebar">
+          <div id="metrics-panel" class="panel">
+            <div class="panel-header">Metrics</div>
+            <div class="panel-content">
+              <div class="metric">
+                <span class="metric-label">Events/sec</span>
+                <span id="events-sec" class="metric-value">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">LLM calls/sec</span>
+                <span id="llm-sec" class="metric-value">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">Cache hit rate</span>
+                <span id="cache-hit" class="metric-value">0%</span>
+              </div>
+            </div>
+          </div>
+          <div id="agent-panel" class="panel">
+            <div class="panel-header">Selected Agent</div>
+            <div class="panel-content">
+              <div class="no-selection">Click on an agent to select</div>
+            </div>
+          </div>
+          <div id="events-panel" class="panel">
+            <div class="panel-header">Recent Events</div>
+            <div id="events-list" class="panel-content"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="loading">Loading...</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

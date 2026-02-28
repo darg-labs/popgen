@@ -1,0 +1,257 @@
+# PopGen
+
+**Hyper-efficient distributed simulation of human-like agents at scale**
+
+PopGen is a Rust-based simulation framework for modeling hundreds of thousands of autonomous agents with realistic human behavior, driven by LLMs with a custom DSL. Inspired by Erlang's actor model with cheap green threads and message passing.
+
+## Features
+
+- **Massive Scale**: Simulate 100K+ agents using LLM archetypes and efficient batching
+- **Human-like Cognition**: Memory, emotions, needs, personality traits based on psychological research
+- **LLM-Driven Decisions**: Agents reason and converse using language models
+- **Extensible Human Condition**: Plugin architecture for modeling any aspect of human life
+- **Distributed Execution**: Hierarchical region-based clustering via NNG
+- **Persistent State**: WAL + Sled for durable, recoverable simulations
+- **Custom DSL**: TOML-based agent templates + declarative world rules
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         Cluster                                  │
+├─────────────────────────────────────────────────────────────────┤
+│  ┌────────────┐     ┌────────────┐     ┌────────────┐          │
+│  │  Region A  │◄───►│  Region B  │◄───►│  Region C  │          │
+│  │  (Worker)  │     │  (Worker)  │     │  (Worker)  │          │
+│  └─────┬──────┘     └─────┬──────┘     └─────┬──────┘          │
+│        │                  │                  │                  │
+│  ┌─────▼──────┐     ┌─────▼──────┐     ┌─────▼──────┐          │
+│  │  Agents    │     │  Agents    │     │  Agents    │          │
+│  │  ┌──────┐  │     │  ┌──────┐  │     │  ┌──────┐  │          │
+│  │  │Memory│  │     │  │Memory│  │     │  │Memory│  │          │
+│  │  │Emotion│ │     │  │Emotion│ │     │  │Emotion│ │          │
+│  │  │Needs │  │     │  │Needs │  │     │  │Needs │  │          │
+│  │  └──────┘  │     │  └──────┘  │     │  └──────┘  │          │
+│  └────────────┘     └────────────┘     └────────────┘          │
+│                                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │                    LLM Layer                              │   │
+│  │  Archetypes → Batching → Rate Limiting → Cache → API     │   │
+│  └──────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Quick Start
+
+### Prerequisites
+
+- Rust 1.75+
+- OpenAI API key (or compatible LLM API)
+
+### Installation
+
+```bash
+git clone https://github.com/user/popgen
+cd popgen
+cargo build --release
+```
+
+### Running a Simulation
+
+```bash
+# Run the village example
+cargo run --release -- run examples/village/scenario.toml
+
+# Run with custom configuration
+cargo run --release -- --config my_config.toml run my_scenario.toml
+```
+
+### Configuration
+
+Create a `popgen.toml` configuration file:
+
+```toml
+[simulation]
+agents = 1000
+tick_rate_ms = 100
+
+[llm]
+provider = "openai"
+model = "gpt-4o-mini"
+api_key_env = "OPENAI_API_KEY"
+max_tokens_per_minute = 100000
+
+[persistence]
+data_dir = "./data"
+snapshot_interval_secs = 300
+```
+
+## Agent Definition DSL
+
+Define agent templates using TOML:
+
+```toml
+[agent.template "villager"]
+traits.openness = 0.6
+traits.conscientiousness = 0.7
+traits.extraversion = 0.5
+traits.agreeableness = 0.6
+traits.neuroticism = 0.4
+
+needs.social = 0.8
+needs.safety = 0.5
+needs.financial = 0.5
+
+goals = ["maintain_relationships", "find_work", "stay_healthy"]
+
+[agent.template "merchant"]
+extends = "villager"
+traits.extraversion = 0.8
+traits.conscientiousness = 0.8
+goals = ["maximize_profit", "build_reputation", "expand_network"]
+```
+
+## World Rules DSL
+
+Define emergent behaviors with declarative rules:
+
+```
+rule morning_routine {
+    when: time.hour >= 6 && time.hour < 9 && agent.is_home()
+    probability: 0.9
+    effect: {
+        satisfy_need(agent, "physiological", 0.3)
+        schedule_action(agent, "commute_to_work", delay: "30m")
+    }
+}
+
+rule gossip_spread {
+    when: agent.relationship(other).trust > 0.5 && agent.has_news()
+    probability: 0.3
+    effect: {
+        share_knowledge(agent, other, agent.recent_observation())
+        update_relationship(agent, other, +0.05)
+    }
+    llm_prompt: "{{agent.name}} shares gossip with {{other.name}}..."
+}
+
+rule desperation_behavior {
+    when: agent.needs.financial < 0.2 && agent.traits.conscientiousness < 0.4
+    probability: (0.2 - agent.needs.financial) * 0.5
+    effect: {
+        attempt_theft(agent, nearby_target())
+        update_stress(agent, +0.3)
+    }
+}
+```
+
+## Cognitive Model
+
+Each agent has a rich cognitive model based on psychological research:
+
+### Memory System (Stanford Generative Agents)
+
+- **Memory Stream**: Complete record of experiences in natural language
+- **Retrieval Scoring**: `score = recency + importance + relevance`
+- **Reflection**: Periodic synthesis of memories into higher-level insights
+- **Tiered Storage**: Working memory → Compressed context → Archival (sled)
+
+### Emotional Model (PAD)
+
+- **Pleasure**: Negative to positive valence
+- **Arousal**: Calm to excited
+- **Dominance**: Submissive to dominant
+
+### Needs (Maslow-inspired)
+
+- Physiological, Safety, Social, Esteem, Financial
+
+### Personality (Big Five)
+
+- Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism
+
+## Life Simulation Systems
+
+PopGen includes built-in systems for realistic human simulation:
+
+| System | Description |
+|--------|-------------|
+| **Demographics** | Birth, aging, death, family relationships |
+| **Economy** | Work, income, employment, organizations |
+| **Mental Health** | Depression, anxiety, PTSD, coping mechanisms |
+| **Crime** | Theft, assault, legal consequences, incarceration |
+| **Transportation** | Movement, commuting, pathfinding |
+| **Relationships** | Trust, closeness, sentiment, relationship types |
+
+## Extensibility
+
+Create custom condition systems to model any aspect of human life:
+
+```rust
+struct ReligionSystem;
+
+impl ConditionSystem for ReligionSystem {
+    type State = ReligionState;
+    type Event = ReligionEvent;
+
+    fn id(&self) -> ConditionId { "religion".into() }
+    fn name(&self) -> &str { "Religion & Spirituality" }
+
+    fn tick(&self, agent: &CoreState, state: &mut Self::State, ctx: &TickContext) -> Vec<Self::Event> {
+        // Religious practices, faith effects on coping, etc.
+    }
+
+    fn llm_context(&self, agent: &CoreState, state: &Self::State) -> Option<String> {
+        state.faith.map(|f| format!("{} practices {} with piety {:.1}",
+            agent.name, f.name, state.piety))
+    }
+}
+```
+
+## Scaling with LLM Archetypes
+
+For 100K+ agents, PopGen uses the archetype system inspired by MIT AgentTorch:
+
+1. **Cluster agents** by demographic/behavioral similarity
+2. **Query LLM once per archetype** per decision type
+3. **Apply decisions with variation** to individual agents
+4. **Cache archetype responses** for repeated situations
+
+This reduces LLM API calls by 1000x+ while maintaining behavioral diversity.
+
+## Research Foundations
+
+PopGen incorporates insights from recent research:
+
+- [Stanford Generative Agents](https://arxiv.org/abs/2304.03442) - Memory, retrieval, reflection
+- [Generative Agent Simulations of 1,000 People](https://arxiv.org/abs/2411.10109) - Validation methodology
+- [AgentSociety](https://arxiv.org/abs/2502.08691) - Large-scale async architecture
+- [AgentTorch (MIT AAMAS 2025)](https://www.media.mit.edu/posts/new-paper-on-limits-of-agency-at-aamas-2025/) - LLM archetypes
+- [MemGPT](https://memgpt.ai) - Tiered memory architecture
+
+## Crate Structure
+
+```
+popgen/
+├── popgen-core      # Agent types, cognitive model, plugin traits
+├── popgen-runtime   # Async scheduler, event loop, tokio integration
+├── popgen-llm       # LLM integration, batching, archetypes
+├── popgen-dsl       # DSL parser and compiler
+├── popgen-world     # Graph-based world, transportation
+├── popgen-systems   # Built-in condition systems
+├── popgen-persist   # Sled, WAL, serialization
+├── popgen-cluster   # NNG, distribution, regions
+└── popgen-cli       # Command-line interface
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md) - Detailed system design
+- [DSL Reference](docs/dsl-reference.md) - Full DSL syntax
+- [Life Systems](docs/life-systems.md) - Built-in simulation systems
+- [Plugin Guide](docs/plugin-guide.md) - Creating custom condition systems
+- [Deployment](docs/deployment.md) - Single-node and cluster setup
+
+## License
+
+MIT OR Apache-2.0

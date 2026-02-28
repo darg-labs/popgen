@@ -1,0 +1,18 @@
+[package]
+name = "popgen-core"
+description = "Core agent types, cognitive model, and plugin traits for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+rand.workspace = true
+rand_distr = "0.4"
+
+[dev-dependencies]
+criterion.workspace = true

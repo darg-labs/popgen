@@ -1,0 +1,17 @@
+[package]
+name = "popgen-systems"
+description = "Built-in condition systems: demographics, economy, mental health, crime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+rkyv.workspace = true
+serde.workspace = true
+smallvec.workspace = true
+rand.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+chrono.workspace = true

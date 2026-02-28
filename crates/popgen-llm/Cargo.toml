@@ -1,0 +1,29 @@
+[package]
+name = "popgen-llm"
+description = "LLM integration, batching, caching, and archetype system for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+popgen-runtime = { path = "../popgen-runtime" }
+tokio = { workspace = true, features = ["sync", "time"] }
+async-channel.workspace = true
+reqwest = { workspace = true, features = ["json"] }
+tiktoken-rs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+dashmap.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+async-trait = "0.1"
+parking_lot = "0.12"
+lru = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+uuid.workspace = true
