@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NavBar from '../components/vue/NavBar.vue';
+import SimulationViewer from '../components/vue/SimulationViewer.vue';
+import ControlPanel from '../components/vue/ControlPanel.vue';
+import AgentInspector from '../components/vue/AgentInspector.vue';
+import EventLog from '../components/vue/EventLog.vue';
+import MetricsPanel from '../components/vue/MetricsPanel.vue';
+
+const apiUrl = import.meta.env.PUBLIC_API_URL || 'http://localhost:8080';
+---
+
+<BaseLayout title="PopGen Simulator">
+  <NavBar client:load />
+
+  <div class="flex flex-1 h-[calc(100vh-4rem)]">
+    <!-- Main simulation canvas -->
+    <div class="flex-1 relative">
+      <SimulationViewer client:load apiUrl={apiUrl} />
+    </div>
+
+    <!-- Sidebar -->
+    <div class="w-72 bg-popgen-panel border-l border-slate-700/50 p-4 flex flex-col gap-4 overflow-y-auto">
+      <ControlPanel client:load />
+
+      <AgentInspector client:load />
+      <EventLog client:load />
+      <MetricsPanel client:load />
+    </div>
+  </div>
+</BaseLayout>

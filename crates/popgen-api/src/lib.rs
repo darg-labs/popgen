@@ -9,10 +9,12 @@
 #![warn(missing_docs)]
 
 pub mod bridge;
+pub mod circuit;
 pub mod embedded;
 pub mod routes;
 pub mod server;
 pub mod state;
+pub mod state_machine;
 pub mod websocket;
 
 pub use server::Server;

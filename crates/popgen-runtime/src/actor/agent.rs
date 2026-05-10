@@ -279,6 +279,12 @@ impl AgentActor {
                 memories_count: self.memories.len(),
             })),
 
+            QueryKind::CoreState => {
+                let mut core = self.core.clone();
+                core.location = None; // Location is tracked separately
+                QueryResponse::CoreState(Box::new(core))
+            }
+
             QueryKind::Position => QueryResponse::Position {
                 x: self.position.0,
                 y: self.position.1,

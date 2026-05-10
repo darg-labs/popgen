@@ -5,14 +5,8 @@ use std::time::Duration;
 /// Configuration for the LLM service
 #[derive(Debug, Clone)]
 pub struct LlmConfig {
-    /// API base URL (e.g., "https://api.openai.com/v1")
-    pub api_base: String,
-
-    /// API key for authentication
-    pub api_key: String,
-
-    /// Model to use (e.g., "gpt-4", "gpt-3.5-turbo")
-    pub model: String,
+    /// Provider configuration
+    pub provider: ProviderConfig,
 
     /// Maximum tokens in response
     pub max_tokens: usize,
@@ -29,10 +23,10 @@ pub struct LlmConfig {
     /// Retry delay base (exponential backoff)
     pub retry_delay: Duration,
 
-    /// Maximum requests per minute
+    /// Rate limit requests per minute
     pub rate_limit_rpm: u32,
 
-    /// Maximum tokens per minute
+    /// Rate limit tokens per minute
     pub rate_limit_tpm: u32,
 
     /// Cache capacity (number of entries)
@@ -48,12 +42,43 @@ pub struct LlmConfig {
     pub batch_timeout: Duration,
 }
 
+/// Provider-specific configuration
+#[derive(Debug, Clone)]
+pub enum ProviderConfig {
+    /// OpenAI-compatible provider
+    OpenAi {
+        /// API base URL (e.g., "https://api.openai.com/v1")
+        api_base: String,
+        /// API key for authentication
+        api_key: String,
+        /// Model to use (e.g., "gpt-4", "gpt-3.5-turbo")
+        model: String,
+    },
+    /// Ollama provider
+    Ollama {
+        /// Ollama host URL (e.g., "https://api.ollama.com")
+        host: String,
+        /// Model to use (e.g., "minimax-text-01-v2", "llama3.2")
+        model: String,
+    },
+    /// Anthropic provider
+    Anthropic {
+        /// API key for authentication
+        api_key: String,
+        /// Model to use (e.g., "claude-3-5-sonnet")
+        model: String,
+    },
+    /// Mock provider for testing
+    Mock,
+}
+
 impl Default for LlmConfig {
     fn default() -> Self {
         Self {
-            api_base: "https://api.openai.com/v1".to_string(),
-            api_key: String::new(),
-            model: "gpt-3.5-turbo".to_string(),
+            provider: ProviderConfig::Ollama {
+                host: "https://api.ollama.com".to_string(),
+                model: "minimax-text-01-v2".to_string(),
+            },
             max_tokens: 256,
             temperature: 0.7,
             timeout: Duration::from_secs(30),
@@ -70,24 +95,61 @@ impl Default for LlmConfig {
 }
 
 impl LlmConfig {
-    /// Create a new config with API key
-    pub fn new(api_key: impl Into<String>) -> Self {
+    /// Create a new config with an OpenAI provider
+    pub fn with_openai(api_key: impl Into<String>) -> Self {
         Self {
-            api_key: api_key.into(),
+            provider: ProviderConfig::OpenAi {
+                api_base: "https://api.openai.com/v1".to_string(),
+                api_key: api_key.into(),
+                model: "gpt-3.5-turbo".to_string(),
+            },
             ..Default::default()
         }
     }
 
-    /// Set the API base URL
-    pub fn with_api_base(mut self, base: impl Into<String>) -> Self {
-        self.api_base = base.into();
-        self
+    /// Create a new config with an Ollama provider
+    pub fn with_ollama(host: impl Into<String>, model: impl Into<String>) -> Self {
+        Self {
+            provider: ProviderConfig::Ollama {
+                host: host.into(),
+                model: model.into(),
+            },
+            ..Default::default()
+        }
     }
 
-    /// Set the model
-    pub fn with_model(mut self, model: impl Into<String>) -> Self {
-        self.model = model.into();
-        self
+    /// Create a new config from environment variables
+    pub fn from_env() -> Result<Self, String> {
+        let provider = std::env::var("LLM_PROVIDER")
+            .unwrap_or_else(|_| "ollama".to_string());
+
+        let provider_config = match provider.as_str() {
+            "openai" => {
+                let api_key = std::env::var("OPENAI_API_KEY")
+                    .map_err(|_| "OPENAI_API_KEY is required".to_string())?;
+                let api_base = std::env::var("OPENAI_API_BASE")
+                    .unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
+                let model = std::env::var("OPENAI_MODEL")
+                    .unwrap_or_else(|_| "gpt-3.5-turbo".to_string());
+                ProviderConfig::OpenAi {
+                    api_base,
+                    api_key,
+                    model,
+                }
+            }
+            "ollama" | _ => {
+                let host = std::env::var("OLLAMA_HOST")
+                    .unwrap_or_else(|_| "https://api.ollama.com".to_string());
+                let model = std::env::var("OLLAMA_MODEL")
+                    .unwrap_or_else(|_| "minimax-text-01-v2".to_string());
+                ProviderConfig::Ollama { host, model }
+            }
+        };
+
+        Ok(Self {
+            provider: provider_config,
+            ..Default::default()
+        })
     }
 
     /// Set max tokens
@@ -131,14 +193,35 @@ impl LlmConfig {
 
     /// Validate the configuration
     pub fn validate(&self) -> Result<(), String> {
-        if self.api_key.is_empty() {
-            return Err("API key is required".to_string());
-        }
-        if self.api_base.is_empty() {
-            return Err("API base URL is required".to_string());
-        }
-        if self.model.is_empty() {
-            return Err("Model name is required".to_string());
+        match &self.provider {
+            ProviderConfig::OpenAi { api_key, api_base, model } => {
+                if api_key.is_empty() {
+                    return Err("API key is required".to_string());
+                }
+                if api_base.is_empty() {
+                    return Err("API base URL is required".to_string());
+                }
+                if model.is_empty() {
+                    return Err("Model name is required".to_string());
+                }
+            }
+            ProviderConfig::Ollama { host, model } => {
+                if host.is_empty() {
+                    return Err("Ollama host is required".to_string());
+                }
+                if model.is_empty() {
+                    return Err("Ollama model is required".to_string());
+                }
+            }
+            ProviderConfig::Anthropic { api_key, model } => {
+                if api_key.is_empty() {
+                    return Err("API key is required".to_string());
+                }
+                if model.is_empty() {
+                    return Err("Model name is required".to_string());
+                }
+            }
+            ProviderConfig::Mock => {}
         }
         if self.max_tokens == 0 {
             return Err("Max tokens must be > 0".to_string());

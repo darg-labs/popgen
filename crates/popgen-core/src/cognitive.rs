@@ -3,7 +3,7 @@
 /// Emotional state using the PAD (Pleasure-Arousal-Dominance) model
 ///
 /// Each dimension ranges from -1.0 to 1.0
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct EmotionalState {
     /// Pleasure/Valence: negative (-1) to positive (+1)
     /// -1.0 = unhappy, sad, annoyed
@@ -64,7 +64,7 @@ impl EmotionalState {
 /// Maslow-inspired needs hierarchy
 ///
 /// Each need ranges from 0.0 (fully unsatisfied) to 1.0 (fully satisfied)
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 pub struct NeedState {
     /// Physiological needs (food, water, sleep)
     pub physiological: f32,

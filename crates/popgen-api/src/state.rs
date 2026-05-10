@@ -1,5 +1,7 @@
 //! Shared application state between simulation and API
 
+use crate::circuit::{CircuitBreaker, CircuitStats};
+use crate::state_machine::{SimulationState as SimStateMachine, StateEvent};
 use dashmap::DashMap;
 use parking_lot::RwLock;
 use popgen_core::{AgentId, NodeId};
@@ -13,7 +15,7 @@ use uuid::Uuid;
 /// Shared application state
 #[derive(Clone)]
 pub struct AppState {
-    /// Simulation state
+    /// Simulation state machine
     pub simulation: Arc<SimulationState>,
     /// Connected WebSocket clients
     pub clients: Arc<DashMap<ClientId, ClientState>>,
@@ -23,6 +25,8 @@ pub struct AppState {
     pub spatial_index: Arc<RwLock<RTree<SpatialAgent>>>,
     /// Runtime handle for controlling the simulation
     pub runtime_handle: Option<RuntimeHandle>,
+    /// Circuit breaker for protecting downstream calls
+    pub circuit_breaker: Arc<CircuitBreaker>,
 }
 
 impl AppState {
@@ -35,6 +39,7 @@ impl AppState {
             event_tx,
             spatial_index: Arc::new(RwLock::new(RTree::new())),
             runtime_handle: None,
+            circuit_breaker: Arc::new(CircuitBreaker::new()),
         }
     }
 
@@ -47,6 +52,7 @@ impl AppState {
             event_tx,
             spatial_index: Arc::new(RwLock::new(RTree::new())),
             runtime_handle: Some(handle),
+            circuit_breaker: Arc::new(CircuitBreaker::new()),
         }
     }
 
@@ -64,6 +70,16 @@ impl AppState {
         );
         index.locate_in_envelope(&envelope).cloned().collect()
     }
+
+    /// Attempt a state transition via the state machine
+    pub fn transition_state(&self, event: StateEvent) -> Result<(), crate::state_machine::StateError> {
+        self.simulation.state_machine.write().transition(event)
+    }
+
+    /// Get the current state machine state
+    pub fn current_state(&self) -> SimStateMachine {
+        self.simulation.state_machine.read().clone()
+    }
 }
 
 impl Default for AppState {
@@ -75,8 +91,10 @@ impl Default for AppState {
 /// Simulation state
 #[derive(Debug, Default)]
 pub struct SimulationState {
-    /// Current status
+    /// Current status (legacy, kept for serialization compatibility)
     pub status: RwLock<SimulationStatus>,
+    /// Formal state machine
+    pub state_machine: RwLock<SimStateMachine>,
     /// Current tick
     pub tick: RwLock<u64>,
     /// Simulation time
@@ -102,6 +120,22 @@ pub enum SimulationStatus {
     Running,
     /// Simulation is paused
     Paused,
+}
+
+impl From<crate::state_machine::SimulationState> for SimulationStatus {
+    fn from(state: crate::state_machine::SimulationState) -> Self {
+        use crate::state_machine::SimulationState as Sm;
+        match state {
+            Sm::Stopped => SimulationStatus::Stopped,
+            Sm::Starting { .. } => SimulationStatus::Running,
+            Sm::Running { .. } => SimulationStatus::Running,
+            Sm::Pausing { .. } => SimulationStatus::Paused,
+            Sm::Paused { .. } => SimulationStatus::Paused,
+            Sm::Resuming => SimulationStatus::Running,
+            Sm::ShuttingDown { .. } => SimulationStatus::Stopped,
+            Sm::Error { .. } => SimulationStatus::Stopped,
+        }
+    }
 }
 
 /// Client ID

@@ -1,0 +1,311 @@
+//! Formal state machine for simulation lifecycle
+//!
+//! This module provides a `SimulationState` enum with guarded transitions,
+//! ensuring the simulation lifecycle is always in a valid state.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::fmt;
+
+/// Events that drive state transitions
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StateEvent {
+    /// Request to start the simulation
+    Start,
+    /// Runtime has finished initialization and is ready to run
+    RuntimeReady,
+    /// Request to pause the simulation
+    Pause,
+    /// Request to resume the simulation
+    Resume,
+    /// Request to stop the simulation
+    Stop,
+    /// A tick has been executed
+    Tick { tick: u64 },
+    /// An error occurred
+    Error { reason: String },
+    /// Shutdown requested
+    Shutdown,
+    /// Recovery completed
+    Recovered,
+}
+
+/// The simulation lifecycle state machine
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SimulationState {
+    /// Simulation is stopped (not started)
+    Stopped,
+    /// Simulation is starting up (initializing runtime, loading snapshot)
+    Starting { since: DateTime<Utc> },
+    /// Simulation is running
+    Running { tick: u64, since: DateTime<Utc> },
+    /// Simulation is pausing (transitioning)
+    Pausing { tick: u64 },
+    /// Simulation is paused
+    Paused { tick: u64, since: DateTime<Utc> },
+    /// Simulation is resuming (transitioning)
+    Resuming,
+    /// Simulation is shutting down
+    ShuttingDown { since: DateTime<Utc> },
+    /// Simulation is in an error state
+    Error { reason: String, since: DateTime<Utc> },
+}
+
+impl SimulationState {
+    /// Create a new state machine in the Stopped state
+    pub fn new() -> Self {
+        Self::Stopped
+    }
+
+    /// Attempt a state transition
+    pub fn transition(&mut self, event: StateEvent) -> Result<(), StateError> {
+        let new_state = match (&self, event) {
+            // Stopped transitions
+            (SimulationState::Stopped, StateEvent::Start) => {
+                SimulationState::Starting { since: Utc::now() }
+            }
+            (SimulationState::Stopped, StateEvent::Shutdown) => {
+                SimulationState::ShuttingDown { since: Utc::now() }
+            }
+
+            // Starting transitions
+            (SimulationState::Starting { .. }, StateEvent::RuntimeReady) => {
+                SimulationState::Running { tick: 0, since: Utc::now() }
+            }
+            (SimulationState::Starting { .. }, StateEvent::Error { reason }) => {
+                SimulationState::Error {
+                    reason,
+                    since: Utc::now(),
+                }
+            }
+            (SimulationState::Starting { .. }, StateEvent::Shutdown) => {
+                SimulationState::ShuttingDown { since: Utc::now() }
+            }
+
+            // Running transitions
+            (SimulationState::Running { tick, .. }, StateEvent::Pause) => {
+                SimulationState::Pausing { tick: *tick }
+            }
+            (SimulationState::Running { .. }, StateEvent::Stop) => {
+                SimulationState::Stopped
+            }
+            (SimulationState::Running { .. }, StateEvent::Tick { tick }) => {
+                SimulationState::Running {
+                    tick,
+                    since: Utc::now(),
+                }
+            }
+            (SimulationState::Running { .. }, StateEvent::Error { reason }) => {
+                SimulationState::Error {
+                    reason,
+                    since: Utc::now(),
+                }
+            }
+            (SimulationState::Running { .. }, StateEvent::Shutdown) => {
+                SimulationState::ShuttingDown { since: Utc::now() }
+            }
+
+            // Pausing transitions
+            (SimulationState::Pausing { tick, .. }, StateEvent::Pause) => {
+                SimulationState::Paused {
+                    tick: *tick,
+                    since: Utc::now(),
+                }
+            }
+            (SimulationState::Pausing { .. }, StateEvent::Stop) => {
+                SimulationState::Stopped
+            }
+
+            // Paused transitions
+            (SimulationState::Paused { .. }, StateEvent::Resume) => {
+                SimulationState::Resuming
+            }
+            (SimulationState::Paused { .. }, StateEvent::Stop) => {
+                SimulationState::Stopped
+            }
+            (SimulationState::Paused { .. }, StateEvent::Shutdown) => {
+                SimulationState::ShuttingDown { since: Utc::now() }
+            }
+
+            // Resuming transitions
+            (SimulationState::Resuming, StateEvent::RuntimeReady) => {
+                SimulationState::Running { tick: 0, since: Utc::now() }
+            }
+            (SimulationState::Resuming, StateEvent::Error { reason }) => {
+                SimulationState::Error {
+                    reason,
+                    since: Utc::now(),
+                }
+            }
+
+            // ShuttingDown transitions
+            (SimulationState::ShuttingDown { .. }, StateEvent::Stop) => SimulationState::Stopped,
+
+            // Error transitions
+            (SimulationState::Error { .. }, StateEvent::Recovered) => SimulationState::Stopped,
+            (SimulationState::Error { .. }, StateEvent::Shutdown) => {
+                SimulationState::ShuttingDown { since: Utc::now() }
+            }
+            (SimulationState::Error { .. }, StateEvent::Stop) => SimulationState::Stopped,
+
+            // Invalid transitions
+            (from, event) => {
+                return Err(StateError::InvalidTransition {
+                    from: format!("{:?}", from),
+                    event: format!("{:?}", event),
+                });
+            }
+        };
+
+        *self = new_state;
+        Ok(())
+    }
+
+    /// Check if the simulation is in a running state (or transitioning to it)
+    pub fn is_active(&self) -> bool {
+        matches!(
+            self,
+            SimulationState::Running { .. }
+                | SimulationState::Starting { .. }
+                | SimulationState::Resuming { .. }
+        )
+    }
+
+    /// Check if the simulation is running (not transitioning)
+    pub fn is_running(&self) -> bool {
+        matches!(self, SimulationState::Running { .. })
+    }
+
+    /// Check if the simulation is paused
+    pub fn is_paused(&self) -> bool {
+        matches!(self, SimulationState::Paused { .. })
+    }
+
+    /// Check if the simulation is stopped
+    pub fn is_stopped(&self) -> bool {
+        matches!(self, SimulationState::Stopped)
+    }
+
+    /// Check if the simulation is in an error state
+    pub fn is_error(&self) -> bool {
+        matches!(self, SimulationState::Error { .. })
+    }
+
+    /// Get the current tick if available
+    pub fn tick(&self) -> Option<u64> {
+        match self {
+            SimulationState::Running { tick, .. } => Some(*tick),
+            SimulationState::Pausing { tick, .. } => Some(*tick),
+            SimulationState::Paused { tick, .. } => Some(*tick),
+            _ => None,
+        }
+    }
+}
+
+impl Default for SimulationState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Errors that can occur during state transitions
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StateError {
+    /// Attempted an invalid state transition
+    InvalidTransition { from: String, event: String },
+    /// State machine is in an unexpected state
+    UnexpectedState { expected: String, actual: String },
+}
+
+impl fmt::Display for StateError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            StateError::InvalidTransition { from, event } => {
+                write!(f, "Invalid transition: cannot apply {:?} from state {:?}", event, from)
+            }
+            StateError::UnexpectedState { expected, actual } => {
+                write!(
+                    f,
+                    "Unexpected state: expected {:?}, got {:?}",
+                    expected, actual
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for StateError {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_start_transition() {
+        let mut state = SimulationState::Stopped;
+        assert!(state.transition(StateEvent::Start).is_ok());
+        assert!(matches!(state, SimulationState::Starting { .. }));
+    }
+
+    #[test]
+    fn test_invalid_transition_running_to_start() {
+        let mut state = SimulationState::Running {
+            tick: 0,
+            since: Utc::now(),
+        };
+        assert!(state.transition(StateEvent::Start).is_err());
+    }
+
+    #[test]
+    fn test_full_lifecycle() {
+        let mut state = SimulationState::Stopped;
+
+        // Start
+        state.transition(StateEvent::Start).unwrap();
+        assert!(state.is_active());
+
+        // Runtime ready
+        state.transition(StateEvent::RuntimeReady).unwrap();
+        assert!(state.is_running());
+
+        // Tick
+        state.transition(StateEvent::Tick { tick: 1 }).unwrap();
+        assert_eq!(state.tick(), Some(1));
+
+        // Pause
+        state.transition(StateEvent::Pause).unwrap();
+        assert!(matches!(state, SimulationState::Pausing { .. }));
+
+        state.transition(StateEvent::Pause).unwrap();
+        assert!(state.is_paused());
+
+        // Resume
+        state.transition(StateEvent::Resume).unwrap();
+        assert!(matches!(state, SimulationState::Resuming { .. }));
+
+        state.transition(StateEvent::RuntimeReady).unwrap();
+        assert!(state.is_running());
+
+        // Stop
+        state.transition(StateEvent::Stop).unwrap();
+        assert!(state.is_stopped());
+    }
+
+    #[test]
+    fn test_error_recovery() {
+        let mut state = SimulationState::Running {
+            tick: 10,
+            since: Utc::now(),
+        };
+
+        state
+            .transition(StateEvent::Error {
+                reason: "LLM timeout".to_string(),
+            })
+            .unwrap();
+        assert!(state.is_error());
+
+        state.transition(StateEvent::Recovered).unwrap();
+        assert!(state.is_stopped());
+    }
+}

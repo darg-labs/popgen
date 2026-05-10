@@ -132,6 +132,23 @@ impl AgentStore {
         }
     }
 
+    /// Get agent core state (for persistence)
+    pub async fn get_core_state(&self, id: &AgentId) -> Result<popgen_core::agent::CoreState, QueryError> {
+        let handle = self
+            .pool
+            .get(id)
+            .ok_or_else(|| QueryError::NotFound(*id))?;
+
+        let response = handle
+            .query_with_timeout(QueryKind::CoreState, self.timeout)
+            .await?;
+
+        match response {
+            crate::actor::QueryResponse::CoreState(core) => Ok(*core),
+            _ => Err(QueryError::UnexpectedResponse),
+        }
+    }
+
     /// Get all agent IDs
     pub fn all_ids(&self) -> Vec<AgentId> {
         self.pool.ids()

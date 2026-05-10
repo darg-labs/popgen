@@ -234,6 +234,31 @@ impl RuntimeHandle {
     pub async fn all_agent_briefs(&self) -> Vec<AgentBriefState> {
         self.agent_store.collect_all_brief_states().await
     }
+
+    /// Collect a full snapshot of all agents for persistence.
+    ///
+    /// Returns a vector of `(CoreState, (x, y))` tuples suitable for
+    /// serializing and later restoring via `spawn_agent_at`.
+    pub async fn snapshot(&self) -> Vec<(popgen_core::agent::CoreState, (f32, f32))> {
+        let ids = self.agent_store.all_ids();
+        let mut results = Vec::with_capacity(ids.len());
+
+        for id in ids {
+            match (
+                self.agent_store.get_core_state(&id).await,
+                self.agent_store.get_position(&id).await,
+            ) {
+                (Ok(core), Ok((x, y, _))) => {
+                    results.push((core, (x, y)));
+                }
+                _ => {
+                    tracing::warn!(agent_id = %id, "Failed to snapshot agent state");
+                }
+            }
+        }
+
+        results
+    }
 }
 
 impl std::fmt::Debug for RuntimeHandle {

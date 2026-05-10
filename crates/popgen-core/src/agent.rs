@@ -5,7 +5,7 @@ use crate::traits::Traits;
 use std::collections::HashMap;
 
 /// Core agent state (always present, regardless of plugins)
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct CoreState {
     /// Unique identifier
     pub id: AgentId,
@@ -67,7 +67,7 @@ impl CoreState {
 }
 
 /// Relationship between two agents
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Relationship {
     /// ID of the other agent
     pub other_id: AgentId,
@@ -89,7 +89,7 @@ pub struct Relationship {
 }
 
 /// Type of relationship
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RelationshipKind {
     /// No specific relationship
     #[default]

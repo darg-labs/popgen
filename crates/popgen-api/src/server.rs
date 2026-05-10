@@ -64,6 +64,7 @@ impl Server {
 
         // Combine routes
         Router::new()
+            .route("/health", get(routes::health::health))
             .nest("/api", api_routes)
             .merge(ws_route)
             .fallback(static_handler)

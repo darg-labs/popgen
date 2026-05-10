@@ -101,7 +101,7 @@ pub struct Runtime {
     command_tx: mpsc::Sender<ControlCommand>,
 
     /// Agent actors (owned by runtime)
-    agents: parking_lot::RwLock<std::collections::HashMap<AgentId, AgentActor>>,
+    agents: Arc<parking_lot::RwLock<std::collections::HashMap<AgentId, AgentActor>>>,
 }
 
 impl Runtime {
@@ -187,6 +187,48 @@ impl Runtime {
             event_router.run().await;
         });
 
+        // Start agent processing task - subscribes to tick events and
+        // processes each agent with panic isolation
+        let mut tick_rx = self.tick_loop.subscribe();
+        let agents = self.agents.clone();
+        let config = self.config.clone();
+        let agent_task = tokio::spawn(async move {
+            while let Ok(event) = tick_rx.recv().await {
+                match event {
+                    TickEvent::TickStart { tick, time } => {
+                        let ctx = TickContext::new(tick, time, config.sim_delta());
+                        let mut agents = agents.write();
+                        let mut panicked = Vec::new();
+
+                        for (id, agent) in agents.iter_mut() {
+                            let result = std::panic::catch_unwind(
+                                std::panic::AssertUnwindSafe(|| {
+                                    agent.process_inbox(&ctx);
+                                    agent.update_needs(&config);
+                                    agent.update_emotions(config.emotion_decay_factor);
+                                    agent.execute_activity();
+                                }),
+                            );
+
+                            if result.is_err() {
+                                tracing::error!(
+                                    agent_id = %id,
+                                    "Agent panicked during tick, removing from simulation"
+                                );
+                                panicked.push(*id);
+                            }
+                        }
+
+                        for id in panicked {
+                            agents.remove(&id);
+                        }
+                    }
+                    TickEvent::Stopped => break,
+                    _ => {}
+                }
+            }
+        });
+
         // Process control commands
         while let Some(cmd) = self.command_rx.recv().await {
             match cmd {
@@ -249,33 +291,47 @@ impl Runtime {
             }
         }
 
-        // Wait for tick loop to finish
+        // Wait for tick loop and agent task to finish
         let _ = tick_handle.await;
+        agent_task.abort();
 
         info!("Runtime shutdown complete");
         Ok(())
     }
 
     /// Process one tick for all agents (called by tick loop via message passing)
+    ///
+    /// Each agent is wrapped in `catch_unwind` so a panic in one agent cannot
+    /// crash the runtime or affect other agents.
     async fn process_agent_tick(&self, ctx: &TickContext) {
         let config = &self.config;
 
-        // Process each agent's inbox and update state
         let mut agents = self.agents.write();
+        let mut panicked = Vec::new();
+
         for (id, agent) in agents.iter_mut() {
-            // Process inbox
-            agent.process_inbox(ctx);
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                agent.process_inbox(ctx);
 
-            // Update needs (phase 2)
-            if ctx.phase == TickPhase::StateUpdate {
-                agent.update_needs(config);
-                agent.update_emotions(config.emotion_decay_factor);
-            }
+                if ctx.phase == TickPhase::StateUpdate {
+                    agent.update_needs(config);
+                    agent.update_emotions(config.emotion_decay_factor);
+                }
 
-            // Execute activity (phase 4)
-            if ctx.phase == TickPhase::Action {
-                agent.execute_activity();
+                if ctx.phase == TickPhase::Action {
+                    agent.execute_activity();
+                }
+            }));
+
+            if result.is_err() {
+                tracing::error!(agent_id = %id, "Agent panicked during tick, removing from simulation");
+                panicked.push(*id);
             }
+        }
+
+        for id in panicked {
+            agents.remove(&id);
+            self.pool.remove(&id);
         }
     }
 }
@@ -388,7 +444,7 @@ impl RuntimeBuilder {
             plugin_registry,
             command_rx,
             command_tx,
-            agents: parking_lot::RwLock::new(std::collections::HashMap::new()),
+            agents: Arc::new(parking_lot::RwLock::new(std::collections::HashMap::new())),
         })
     }
 }

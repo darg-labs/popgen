@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NavBar from '../../components/vue/NavBar.vue';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const docs = await getCollection('docs');
+  return docs.map((doc) => ({
+    params: { slug: doc.slug },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await doc.render();
+const allDocs = await getCollection('docs');
+allDocs.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0));
+---
+
+<BaseLayout title={`${doc.data.title} - PopGen Docs`}>
+  <NavBar client:load />
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Breadcrumbs -->
+    <nav class="flex items-center gap-2 text-sm text-popgen-muted mb-8">
+      <a href="/" class="hover:text-white transition-colors">Home</a>
+      <span class="text-slate-600">/</span>
+      <a href="/docs" class="hover:text-white transition-colors">Docs</a>
+      <span class="text-slate-600">/</span>
+      <span class="text-white truncate max-w-[200px]">{doc.data.title}</span>
+    </nav>
+
+    <div class="grid lg:grid-cols-4 gap-8">
+      <!-- Sidebar navigation -->
+      <aside class="hidden lg:block">
+        <div class="sticky top-24">
+          <div class="text-sm font-medium text-white mb-4">Documentation</div>
+          <nav class="space-y-1">
+            <a href="/docs" class="block px-3 py-2 text-sm text-popgen-muted hover:text-white rounded-md hover:bg-slate-800 transition-colors">
+              Overview
+            </a>
+            {allDocs.map((d) => (
+              <a
+                href={`/docs/${d.slug}`}
+                class:list={[
+                  'block px-3 py-2 text-sm rounded-md transition-colors',
+                  d.slug === doc.slug
+                    ? 'text-white bg-slate-800'
+                    : 'text-popgen-muted hover:text-white hover:bg-slate-800',
+                ]}
+              >
+                {d.data.title}
+              </a>
+            ))}
+          </nav>
+        </div>
+      </aside>
+
+      <!-- Main content -->
+      <div class="lg:col-span-3">
+        <header class="mb-10">
+          <h1 class="text-3xl md:text-4xl font-bold text-white mb-4 leading-tight">{doc.data.title}</h1>
+          <p class="text-lg text-popgen-muted leading-relaxed">{doc.data.description}</p>
+        </header>
+
+        <article class="prose max-w-none">
+          <Content />
+        </article>
+
+        <div class="mt-16 pt-8 border-t border-slate-700/50">
+          <a href="/docs" class="inline-flex items-center gap-2 text-popgen-accent hover:text-popgen-highlight transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            Back to Documentation
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

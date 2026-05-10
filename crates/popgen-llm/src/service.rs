@@ -1,10 +1,10 @@
 //! LlmService implementation
 
 use crate::cache::DecisionCache;
-use crate::client::LlmClient;
 use crate::config::LlmConfig;
 use crate::error::{LlmError, LlmResult};
 use crate::prompt;
+use crate::provider::{ChatRequest, LlmProvider, Message};
 use async_trait::async_trait;
 use popgen_core::{AgentId, ArchetypeId};
 use popgen_runtime::integration::{
@@ -13,53 +13,73 @@ use popgen_runtime::integration::{
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use tokio::sync::Semaphore;
 use tracing::{debug, info, warn};
 
-/// OpenAI-compatible LLM service
-pub struct OpenAiLlmService {
-    /// HTTP client
-    client: Arc<LlmClient>,
-    /// Response cache
+/// Generic LLM service that uses a provider trait
+pub struct GenericLlmService {
+    provider: Box<dyn LlmProvider>,
     cache: Arc<DecisionCache>,
-    /// Pending request counter
     pending: AtomicUsize,
+    semaphore: Arc<Semaphore>,
 }
 
-impl OpenAiLlmService {
-    /// Create a new service with configuration
-    pub fn new(config: LlmConfig) -> LlmResult<Self> {
-        let cache = Arc::new(DecisionCache::new(config.cache_capacity, config.cache_ttl));
-        let client = Arc::new(LlmClient::new(config)?);
-
-        info!("OpenAI LLM service initialized");
-
-        Ok(Self {
-            client,
+impl GenericLlmService {
+    /// Create a new generic LLM service
+    pub fn new(
+        provider: Box<dyn LlmProvider>,
+        cache: Arc<DecisionCache>,
+        max_concurrent: usize,
+    ) -> Self {
+        info!("Generic LLM service initialized with {} max concurrent requests", max_concurrent);
+        Self {
+            provider,
             cache,
             pending: AtomicUsize::new(0),
-        })
+            semaphore: Arc::new(Semaphore::new(max_concurrent)),
+        }
     }
 
-    /// Create with custom cache
-    pub fn with_cache(config: LlmConfig, cache: Arc<DecisionCache>) -> LlmResult<Self> {
-        let client = Arc::new(LlmClient::new(config)?);
-
-        Ok(Self {
-            client,
-            cache,
-            pending: AtomicUsize::new(0),
-        })
+    /// Create with provider and config
+    pub fn from_config(
+        provider: Box<dyn LlmProvider>,
+        config: &LlmConfig,
+    ) -> LlmResult<Self> {
+        let cache = Arc::new(DecisionCache::new(config.cache_capacity, config.cache_ttl));
+        Ok(Self::new(provider, cache, config.max_batch_size))
     }
 
     /// Make a decision request (internal implementation)
-    async fn make_decision(&self, request: &DecisionRequest) -> LlmResult<Decision> {
-        // Format messages
+    async fn make_decision(
+        &self,
+        request: &DecisionRequest,
+    ) -> LlmResult<Decision> {
         let messages = prompt::format_messages(request);
 
-        // Send to API
-        let response = self.client.chat_completion(messages).await?;
+        let chat_request = ChatRequest {
+            model: "default".to_string(),
+            messages: messages
+                .into_iter()
+                .map(|m| Message {
+                    role: m.role,
+                    content: m.content,
+                })
+                .collect(),
+            max_tokens: Some(256),
+            temperature: Some(0.7),
+            response_format: Some(crate::provider::ResponseFormat {
+                format_type: "json_object".to_string(),
+            }),
+        };
 
-        // Parse response
+        let _permit = self
+            .semaphore
+            .acquire()
+            .await
+            .map_err(|e| LlmError::Unavailable(e.to_string()))?;
+
+        let response = self.provider.chat(chat_request).await?;
+
         let content = response
             .content()
             .ok_or_else(|| LlmError::ParseError("No content in response".to_string()))?;
@@ -69,9 +89,8 @@ impl OpenAiLlmService {
 }
 
 #[async_trait]
-impl LlmService for OpenAiLlmService {
+impl LlmService for GenericLlmService {
     async fn decide(&self, request: DecisionRequest) -> Result<Decision, RuntimeLlmError> {
-        // Generate cache key
         let cache_key = DecisionCache::make_key(
             &request.system_prompt,
             &request.situation,
@@ -80,20 +99,17 @@ impl LlmService for OpenAiLlmService {
             &request.available_actions,
         );
 
-        // Check cache
         if let Some(cached) = self.cache.get(&cache_key) {
             debug!(agent_id = ?request.agent_id, "Cache hit");
             return Ok(cached);
         }
 
-        // Make request
         self.pending.fetch_add(1, Ordering::Relaxed);
         let result = self.make_decision(&request).await;
         self.pending.fetch_sub(1, Ordering::Relaxed);
 
         match result {
             Ok(decision) => {
-                // Store in cache
                 self.cache.put(cache_key, decision.clone());
                 debug!(agent_id = ?request.agent_id, action = %decision.action, "Decision made");
                 Ok(decision)
@@ -110,8 +126,6 @@ impl LlmService for OpenAiLlmService {
         archetype: ArchetypeId,
         requests: Vec<DecisionRequest>,
     ) -> Result<Vec<(AgentId, Decision)>, RuntimeLlmError> {
-        // For now, process sequentially with caching
-        // Future improvement: Use batching API if available
         let mut results = Vec::with_capacity(requests.len());
 
         for request in requests {
@@ -121,7 +135,6 @@ impl LlmService for OpenAiLlmService {
                     results.push((agent_id, decision));
                 }
                 Err(e) => {
-                    // Return default decision on error
                     warn!(agent_id = ?agent_id, error = %e, "Batch request failed, using default");
                     results.push((agent_id, Decision::default()));
                 }
@@ -152,9 +165,69 @@ impl LlmService for OpenAiLlmService {
     }
 }
 
+/// OpenAI-compatible LLM service (legacy, delegates to GenericLlmService)
+pub struct OpenAiLlmService {
+    inner: GenericLlmService,
+}
+
+impl OpenAiLlmService {
+    /// Create a new service with configuration
+    pub fn new(config: LlmConfig) -> LlmResult<Self> {
+        let provider = crate::create_provider(&config)?;
+        let cache = Arc::new(DecisionCache::new(config.cache_capacity, config.cache_ttl));
+        let inner = GenericLlmService::new(provider, cache, config.max_batch_size);
+        Ok(Self { inner })
+    }
+
+    /// Create with custom cache
+    pub fn with_cache(config: LlmConfig, cache: Arc<DecisionCache>) -> LlmResult<Self> {
+        let provider = crate::create_provider(&config)?;
+        let inner = GenericLlmService::new(provider, cache, config.max_batch_size);
+        Ok(Self { inner })
+    }
+
+    /// Get rate limiter statistics (legacy compatibility)
+    pub fn rate_limiter_stats(&self) -> crate::rate_limiter::RateLimiterStats {
+        crate::rate_limiter::RateLimiterStats {
+            requests_in_window: self.inner.pending_requests(),
+            tokens_in_window: 0,
+            rpm_limit: 60,
+            tpm_limit: 90000,
+            rpm_remaining: 60,
+            tpm_remaining: 90000,
+        }
+    }
+}
+
+#[async_trait]
+impl LlmService for OpenAiLlmService {
+    async fn decide(&self, request: DecisionRequest) -> Result<Decision, RuntimeLlmError> {
+        self.inner.decide(request).await
+    }
+
+    async fn batch_decide(
+        &self,
+        archetype: ArchetypeId,
+        requests: Vec<DecisionRequest>,
+    ) -> Result<Vec<(AgentId, Decision)>, RuntimeLlmError> {
+        self.inner.batch_decide(archetype, requests).await
+    }
+
+    fn check_cache(&self, request: &DecisionRequest) -> Option<Decision> {
+        self.inner.check_cache(request)
+    }
+
+    fn cache_hit_rate(&self) -> f64 {
+        self.inner.cache_hit_rate()
+    }
+
+    fn pending_requests(&self) -> usize {
+        self.inner.pending_requests()
+    }
+}
+
 /// Parse a decision from JSON response
 fn parse_decision(content: &str) -> LlmResult<Decision> {
-    // Try to parse as JSON
     let value: serde_json::Value = serde_json::from_str(content)
         .map_err(|e| LlmError::ParseError(format!("Invalid JSON: {}", e)))?;
 
@@ -207,11 +280,8 @@ fn parse_decision(content: &str) -> LlmResult<Decision> {
 
 /// Mock LLM service for testing
 pub struct MockLlmService {
-    /// Response to return
     response: Decision,
-    /// Cache
     cache: Arc<DecisionCache>,
-    /// Call count
     call_count: AtomicUsize,
 }
 

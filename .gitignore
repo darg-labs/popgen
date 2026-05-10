@@ -1,5 +1,37 @@
 /target
+Cargo.lock
+
+# Node
+node_modules/
+/web/node_modules/
+/web/dist/
+/web/.astro/
+/frontend/node_modules/
+/frontend/dist/
+
+# Data
+/data/
+*.snap
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Claude
+.claude/
+
+# Misc
 memista.*
 *.usearch
-.vscode
-*.env

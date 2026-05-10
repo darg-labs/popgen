@@ -6,7 +6,7 @@
 /// - 0.0 = low expression of trait
 /// - 0.5 = average
 /// - 1.0 = high expression of trait
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct Traits {
     /// Openness to experience
     /// High: creative, curious, open to new ideas

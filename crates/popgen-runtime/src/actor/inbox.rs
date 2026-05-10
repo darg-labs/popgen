@@ -51,6 +51,8 @@ impl Clone for AgentMessage {
 pub enum QueryKind {
     /// Get full agent state
     FullState,
+    /// Get core agent state (for persistence)
+    CoreState,
     /// Get position only
     Position,
     /// Get memories with limit
@@ -68,6 +70,8 @@ pub enum QueryKind {
 pub enum QueryResponse {
     /// Full state response
     FullState(Box<AgentFullState>),
+    /// Core state response (for persistence)
+    CoreState(Box<popgen_core::agent::CoreState>),
     /// Position response
     Position { x: f32, y: f32, direction: u8 },
     /// Memories response

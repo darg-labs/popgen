@@ -295,6 +295,20 @@ impl WorldData {
     }
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Snapshot {
+    agents: Vec<AgentSnapshot>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct AgentSnapshot {
+    core: popgen_core::agent::CoreState,
+    x: f32,
+    y: f32,
+}
+
+const SNAPSHOT_PATH: &str = "./data/snapshot.json";
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -388,20 +402,34 @@ async fn main() -> anyhow::Result<()> {
                 ));
             }
 
-            // 5. Spawn demo agents
-            let num_agents = cli.agents.unwrap_or(100);
-            let mut rng = rand::thread_rng();
-            for i in 0..num_agents {
-                let core = popgen_core::agent::CoreState {
-                    id: popgen_core::AgentId::new(),
-                    name: format!("Agent_{}", i),
-                    ..Default::default()
-                };
-                let x = rng.gen::<f32>() * 1000.0;
-                let y = rng.gen::<f32>() * 1000.0;
-                runtime.spawn_agent_at(core, x, y);
+            // 5. Resume from snapshot or spawn demo agents
+            let snapshot_path = std::path::PathBuf::from(SNAPSHOT_PATH);
+            if snapshot_path.exists() {
+                tracing::info!("Found snapshot at {}", snapshot_path.display());
+                let contents = std::fs::read_to_string(&snapshot_path)?;
+                let snapshot: Snapshot = serde_json::from_str(&contents)
+                    .map_err(|e| anyhow::anyhow!("Failed to parse snapshot: {}", e))?;
+
+                let resumed_count = snapshot.agents.len();
+                for agent in snapshot.agents {
+                    runtime.spawn_agent_at(agent.core, agent.x, agent.y);
+                }
+                tracing::info!("Resumed {} agents from snapshot", resumed_count);
+            } else {
+                let num_agents = cli.agents.unwrap_or(100);
+                let mut rng = rand::thread_rng();
+                for i in 0..num_agents {
+                    let core = popgen_core::agent::CoreState {
+                        id: popgen_core::AgentId::new(),
+                        name: format!("Agent_{}", i),
+                        ..Default::default()
+                    };
+                    let x = rng.gen::<f32>() * 1000.0;
+                    let y = rng.gen::<f32>() * 1000.0;
+                    runtime.spawn_agent_at(core, x, y);
+                }
+                tracing::info!("Spawned {} demo agents", num_agents);
             }
-            tracing::info!("Spawned {} demo agents", num_agents);
 
             // 6. Run runtime in background task
             let runtime_task = tokio::spawn(async move {
@@ -410,7 +438,42 @@ async fn main() -> anyhow::Result<()> {
                 }
             });
 
-            // 7. Start the server
+            // 7. Start periodic snapshot task
+            let snapshot_handle = tokio::spawn({
+                let handle = handle.clone();
+                async move {
+                    let mut interval = tokio::time::interval(tokio::time::Duration::from_secs(300));
+                    interval.tick().await; // skip immediate first tick
+                    loop {
+                        interval.tick().await;
+                        let agents = handle.snapshot().await;
+                        let snapshot = Snapshot {
+                            agents: agents
+                                .into_iter()
+                                .map(|(core, (x, y))| AgentSnapshot { core, x, y })
+                                .collect(),
+                        };
+                        if let Err(e) = std::fs::create_dir_all("./data") {
+                            tracing::warn!("Failed to create data directory: {}", e);
+                            continue;
+                        }
+                        match serde_json::to_string_pretty(&snapshot) {
+                            Ok(json) => {
+                                if let Err(e) = std::fs::write(SNAPSHOT_PATH, json) {
+                                    tracing::warn!("Failed to write snapshot: {}", e);
+                                } else {
+                                    tracing::info!("Saved snapshot with {} agents", snapshot.agents.len());
+                                }
+                            }
+                            Err(e) => {
+                                tracing::warn!("Failed to serialize snapshot: {}", e);
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 8. Start the server
             let server = popgen_api::Server::new(app_state, bind);
 
             if open {
@@ -423,9 +486,25 @@ async fn main() -> anyhow::Result<()> {
             // Run server (blocks until shutdown)
             server.run().await?;
 
-            // 8. Cleanup on server shutdown
+            // 9. Final snapshot on shutdown
+            tracing::info!("Saving final snapshot...");
+            let agents = handle.snapshot().await;
+            let final_snapshot = Snapshot {
+                agents: agents
+                    .into_iter()
+                    .map(|(core, (x, y))| AgentSnapshot { core, x, y })
+                    .collect(),
+            };
+            if std::fs::create_dir_all("./data").is_ok() {
+                if let Ok(json) = serde_json::to_string_pretty(&final_snapshot) {
+                    let _ = std::fs::write(SNAPSHOT_PATH, json);
+                }
+            }
+
+            // 10. Cleanup on server shutdown
             tracing::info!("Shutting down runtime...");
             handle.shutdown().await.ok();
+            snapshot_handle.abort();
             runtime_task.abort();
         }
         None => {
