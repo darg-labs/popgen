@@ -45,17 +45,19 @@ needs = { physiological = 0.75, safety = 0.7, social = 0.12, esteem = 0.6, finan
 [templates.balanced]
 needs = { physiological = 0.5, safety = 0.5, social = 0.5, esteem = 0.5, financial = 0.5 }
 
+# Clear-need agents (cheap tiers suffice) + a larger share of ambiguous,
+# balanced agents (where the LLM's personality/context edge matters → T3).
 [[population]]
 template = "hungry"
-count = 4
+count = 3
 
 [[population]]
 template = "lonely"
-count = 4
+count = 3
 
 [[population]]
 template = "balanced"
-count = 4
+count = 6
 
 # Optional: enable condition systems for macro-stat fidelity (employment, crime,
 # mental health, mortality). Needs more ticks to show divergence between policies.

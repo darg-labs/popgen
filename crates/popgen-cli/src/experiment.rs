@@ -7,13 +7,14 @@
 //! reference policy is `static-t3` (full per-agent LLM); every other policy is
 //! scored against the reference with the same seed.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::Context;
 use popgen_core::agent::CoreState;
+use popgen_core::AgentId;
 use popgen_llm::{
     Budget, GenericLlmService, LlmConfig, ProviderConfig, StaticPolicy, ThresholdPolicy, Tier,
     TieredRouter,
@@ -40,6 +41,47 @@ struct RunResult {
     tiers: BTreeMap<&'static str, u64>,
     /// Condition-system outcome fractions (employed/depressed/...).
     macro_frac: BTreeMap<&'static str, f64>,
+    /// Action chosen per (tick, agent) — for per-decision agreement with the
+    /// reference run (same seed ⇒ same agents and tick sequence).
+    per_decision: HashMap<(u64, AgentId), &'static str>,
+}
+
+/// Fraction of decisions that disagree with the reference, matched by
+/// (tick, agent). 0 = identical to the reference run; 1 = fully divergent.
+fn disagreement(
+    routed: &HashMap<(u64, AgentId), &'static str>,
+    reference: &HashMap<(u64, AgentId), &'static str>,
+) -> f64 {
+    let mut common = 0u64;
+    let mut disagree = 0u64;
+    for (k, action) in routed {
+        if let Some(ref_action) = reference.get(k) {
+            common += 1;
+            if action != ref_action {
+                disagree += 1;
+            }
+        }
+    }
+    if common == 0 {
+        0.0
+    } else {
+        disagree as f64 / common as f64
+    }
+}
+
+/// Mean and sample standard deviation of a slice.
+fn mean_std(xs: &[f64]) -> (f64, f64) {
+    let n = xs.len();
+    if n == 0 {
+        return (0.0, 0.0);
+    }
+    let mean = xs.iter().sum::<f64>() / n as f64;
+    let var = if n > 1 {
+        xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1) as f64
+    } else {
+        0.0
+    };
+    (mean, var.sqrt())
 }
 
 /// Run the full sweep and write `summary.csv` + `results.json` to `out_dir`.
@@ -135,12 +177,15 @@ async fn run_one(
 
     let mut actions: BTreeMap<&'static str, u64> = BTreeMap::new();
     let mut tiers: BTreeMap<&'static str, u64> = BTreeMap::new();
+    let mut per_decision: HashMap<(u64, AgentId), &'static str> = HashMap::new();
     let snapshot = runtime
-        .run_steplocked(ticks, |_tick, outcome| {
+        .run_steplocked(ticks, |tick, outcome| {
             for rec in &outcome.decisions {
-                *actions.entry(action_label(&rec.action)).or_insert(0) += 1;
+                let label = action_label(&rec.action);
+                *actions.entry(label).or_insert(0) += 1;
                 let tlabel = rec.tier.map(|t| t.label()).unwrap_or("heuristic");
                 *tiers.entry(tlabel).or_insert(0) += 1;
+                per_decision.insert((tick, rec.agent_id), label);
             }
         })
         .await;
@@ -155,6 +200,7 @@ async fn run_one(
         actions,
         tiers,
         macro_frac: macro_fractions(&snapshot),
+        per_decision,
     })
 }
 
@@ -256,36 +302,55 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         }
     }
 
+    // Per-run rows.
     let mut csv = String::from(
-        "policy,seed,population,calls,tokens,action_js_vs_ref,macro_l1_vs_ref,\
+        "policy,seed,population,calls,tokens,disagree_vs_ref,action_js_vs_ref,macro_l1_vs_ref,\
          employed,depressed,anxious,incarcerated\n",
     );
+    // Collect per-policy series for aggregation.
+    let mut by_policy: BTreeMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)> = BTreeMap::new(); // tokens, disagree, calls
     for r in results {
-        let (action_js, macro_l1) = match reference.get(&r.seed) {
+        let (disagree, action_js, macro_l1) = match reference.get(&r.seed) {
             Some(refr) => (
+                disagreement(&r.per_decision, &refr.per_decision),
                 js_divergence(&r.actions, &refr.actions),
                 l1(&r.macro_frac, &refr.macro_frac),
             ),
-            None => (f64::NAN, f64::NAN),
+            None => (f64::NAN, f64::NAN, f64::NAN),
         };
         let f = |k: &str| r.macro_frac.get(k).copied().unwrap_or(0.0);
         csv.push_str(&format!(
-            "{},{},{},{},{},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3}\n",
-            r.policy,
-            r.seed,
-            r.population,
-            r.calls,
-            r.tokens,
-            action_js,
-            macro_l1,
-            f("employed"),
-            f("depressed"),
-            f("anxious"),
-            f("incarcerated"),
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3}\n",
+            r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
+            f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
+        ));
+        let e = by_policy.entry(r.policy.clone()).or_default();
+        e.0.push(r.tokens as f64);
+        e.1.push(disagree);
+        e.2.push(r.calls as f64);
+    }
+    std::fs::write(out_dir.join("summary.csv"), &csv)?;
+
+    // Aggregate across seeds — the cost–fidelity Pareto points.
+    let mut agg = String::from(
+        "policy,n_seeds,mean_calls,mean_tokens,mean_disagree,std_disagree\n",
+    );
+    for (policy, (tokens, disagree, calls)) in &by_policy {
+        let (mc, _) = mean_std(calls);
+        let (mt, _) = mean_std(tokens);
+        let (md, sd) = mean_std(disagree);
+        agg.push_str(&format!(
+            "{},{},{:.1},{:.0},{:.4},{:.4}\n",
+            policy,
+            disagree.len(),
+            mc,
+            mt,
+            md,
+            sd
         ));
     }
+    std::fs::write(out_dir.join("summary_by_policy.csv"), &agg)?;
 
-    std::fs::write(out_dir.join("summary.csv"), &csv)?;
-    print!("\n{}", csv);
+    print!("\n=== per run ===\n{}\n=== by policy (Pareto) ===\n{}", csv, agg);
     Ok(())
 }
