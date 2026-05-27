@@ -45,6 +45,11 @@ enum Commands {
         /// Save a final snapshot to this path (resumable by `serve`)
         #[arg(long)]
         snapshot: Option<PathBuf>,
+
+        /// Run step-locked (advance only after each tick's agents finish) — fast,
+        /// deterministic batch execution; required for large/systems-heavy runs.
+        #[arg(long)]
+        steplocked: bool,
     },
     /// Generate a new world
     Generate {
@@ -367,6 +372,7 @@ async fn run_simulation(
     agents_override: Option<usize>,
     ticks_override: Option<u64>,
     snapshot_path: Option<PathBuf>,
+    steplocked: bool,
 ) -> anyhow::Result<()> {
     let path = std::path::Path::new(&scenario_path);
     if !path.exists() {
@@ -427,6 +433,46 @@ async fn run_simulation(
         runtime.spawn_agent_full(spec.core, spec.x, spec.y, spec.needs, spec.emotions);
     }
     tracing::info!("Spawned {} agents", spawned);
+
+    // Step-locked path: advance tick-by-tick (no free-running tick loop), correct
+    // for large/systems-heavy runs where the loop would otherwise outrun the
+    // agent task. Requires a finite tick count.
+    if steplocked {
+        let target = target_ticks.ok_or_else(|| {
+            anyhow::anyhow!("--steplocked requires a tick count (scenario `ticks` or --ticks)")
+        })?;
+        tracing::info!("Running {} ticks step-locked", target);
+        let report_every = (target / 15).max(1);
+        let snapshot = runtime
+            .run_steplocked(target, |tick, outcome| {
+                if tick % report_every == 0 || tick + 1 == target {
+                    let mut acts: std::collections::BTreeMap<&str, usize> = Default::default();
+                    for r in &outcome.decisions {
+                        *acts.entry(activity_label(Some(&r.action))).or_insert(0) += 1;
+                    }
+                    println!(
+                        "[tick {:>6}/{}] {} agents | acts {:?}",
+                        tick,
+                        target,
+                        outcome.decisions.len(),
+                        acts
+                    );
+                }
+            })
+            .await;
+        tracing::info!("Finished {} ticks | {} agents", target, snapshot.len());
+        if scenario.systems.enabled {
+            tracing::info!("Macro-stats: {}", macro_stats(&snapshot));
+        }
+        if let Some(snap) = snapshot_path {
+            match save_snapshot_vec(&snapshot, &snap) {
+                Ok(n) => tracing::info!("Saved snapshot of {} agents to {}", n, snap.display()),
+                Err(e) => tracing::warn!("Failed to save snapshot: {}", e),
+            }
+        }
+        return Ok(());
+    }
+
     match target_ticks {
         Some(t) => tracing::info!("Running for {} ticks (press Ctrl-C to stop early)", t),
         None => tracing::info!("Running until interrupted (press Ctrl-C to stop)"),
@@ -582,9 +628,17 @@ fn macro_stats(agents: &[(popgen_core::agent::CoreState, (f32, f32))]) -> String
 
     let mut ages = Vec::new();
     let (mut employed, mut depressed, mut anxious, mut incarcerated) = (0usize, 0, 0, 0);
+    // Working-age (18–66) employment is the directly-calibratable quantity.
+    let (mut working_age, mut working_age_emp) = (0usize, 0usize);
     for (core, _) in agents {
         if let Some(a) = prop_f(core, "age") {
             ages.push(a);
+            if (18.0..67.0).contains(&a) {
+                working_age += 1;
+                if prop_bool(core, "employed") {
+                    working_age_emp += 1;
+                }
+            }
         }
         if prop_bool(core, "employed") {
             employed += 1;
@@ -605,10 +659,18 @@ fn macro_stats(agents: &[(popgen_core::agent::CoreState, (f32, f32))]) -> String
         ages.iter().sum::<f32>() / ages.len() as f32
     };
     let pct = |c: usize| 100.0 * c as f32 / n as f32;
+    let wa_emp_pct = if working_age > 0 {
+        100.0 * working_age_emp as f32 / working_age as f32
+    } else {
+        0.0
+    };
     format!(
-        "pop {} | mean_age {:.1} | employed {:.0}% | depressed {:.0}% | anxious {:.0}% | incarcerated {:.0}%",
+        "pop {} | mean_age {:.1} | working-age employed {:.1}% (unemployment {:.1}%) | \
+         employed(all) {:.0}% | depressed {:.1}% | anxious {:.1}% | incarcerated {:.1}%",
         n,
         mean_age,
+        wa_emp_pct,
+        100.0 - wa_emp_pct,
         pct(employed),
         pct(depressed),
         pct(anxious),
@@ -727,6 +789,31 @@ async fn save_snapshot(
     Ok(count)
 }
 
+/// Persist a resumable snapshot from an owned agent list (step-locked path).
+fn save_snapshot_vec(
+    agents: &[(popgen_core::agent::CoreState, (f32, f32))],
+    path: &std::path::Path,
+) -> anyhow::Result<usize> {
+    let snapshot = Snapshot {
+        agents: agents
+            .iter()
+            .map(|(core, (x, y))| AgentSnapshot {
+                core: core.clone(),
+                x: *x,
+                y: *y,
+            })
+            .collect(),
+    };
+    let count = snapshot.agents.len();
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
+    }
+    std::fs::write(path, serde_json::to_string_pretty(&snapshot)?)?;
+    Ok(count)
+}
+
 /// Validate one or more scenario files, reporting per-file results.
 fn validate_files(files: &[String]) -> anyhow::Result<()> {
     if files.is_empty() {
@@ -774,8 +861,9 @@ async fn main() -> anyhow::Result<()> {
             scenario,
             ticks,
             snapshot,
+            steplocked,
         }) => {
-            run_simulation(scenario, cli.agents, ticks, snapshot).await?;
+            run_simulation(scenario, cli.agents, ticks, snapshot, steplocked).await?;
         }
         Some(Commands::Generate {
             output,

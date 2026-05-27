@@ -1,0 +1,23 @@
+# Calibration scenario: a large population run with condition systems enabled
+# and NO LLM (heuristic decisions), used to check that the systems reach
+# realistic steady-state macro-statistics. Deterministic given the seed.
+#
+#     cargo run --release -- run examples/calibration/scenario.toml --ticks 3000
+
+name = "Calibration"
+
+[simulation]
+agents = 1000
+# High tick rate so the long run finishes quickly (step pacing only; no LLM).
+ticks_per_second = 4000
+ticks = 3000
+seed = 7
+
+[world]
+width = 2000.0
+height = 2000.0
+
+[systems]
+enabled = true
+# 1 tick = 1 day, so 3000 ticks ≈ 8.2 simulated years.
+ticks_per_day = 1
