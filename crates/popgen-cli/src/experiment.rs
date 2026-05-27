@@ -30,7 +30,7 @@ use crate::scenario::{LlmSettings, RoutingSettings, Scenario};
 const REFERENCE_POLICY: &str = "static-t3";
 
 /// Canonical action classes for the distilled multiclass predictor (M7).
-const ACTION_CLASSES: [&str; 6] = ["eat", "sleep", "talk", "work", "walk", "other"];
+const ACTION_CLASSES: [&str; 7] = ["eat", "sleep", "talk", "work", "walk", "help", "other"];
 
 /// Index of an action string's canonical class.
 fn action_class(action: &str) -> usize {
@@ -54,6 +54,9 @@ struct RunResult {
     /// Action chosen per (tick, agent) — for per-decision agreement with the
     /// reference run (same seed ⇒ same agents and tick sequence).
     per_decision: HashMap<(u64, AgentId), &'static str>,
+    /// Fraction of decisions that were the prosocial "help" action (the
+    /// cooperation rate — the macro-statistic for the positive case).
+    help_rate: f64,
 }
 
 /// Fraction of decisions that disagree with the reference, matched by
@@ -188,6 +191,7 @@ pub async fn train(
             ticks_per_second: scenario.simulation.ticks_per_second,
             seed,
             need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
+            decision_actions: crate::scenario::decision_actions(&scenario.routing),
             ..RuntimeConfig::default()
         };
         let runtime = RuntimeBuilder::new()
@@ -287,6 +291,7 @@ async fn run_one(
         ticks_per_second: scenario.simulation.ticks_per_second,
         seed,
         need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
+        decision_actions: crate::scenario::decision_actions(&scenario.routing),
         ..RuntimeConfig::default()
     };
     let runtime = RuntimeBuilder::new()
@@ -326,6 +331,8 @@ async fn run_one(
         .await;
 
     let m = service.metrics();
+    let total_actions: u64 = actions.values().sum();
+    let help_rate = actions.get("help").copied().unwrap_or(0) as f64 / total_actions.max(1) as f64;
     Ok(RunResult {
         policy: policy.to_string(),
         seed,
@@ -336,6 +343,7 @@ async fn run_one(
         tiers,
         macro_frac: macro_fractions(&snapshot),
         per_decision,
+        help_rate,
     })
 }
 
@@ -465,7 +473,7 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
     // Per-run rows.
     let mut csv = String::from(
         "policy,seed,population,calls,tokens,disagree_vs_ref,action_js_vs_ref,macro_l1_vs_ref,\
-         employed,depressed,anxious,incarcerated\n",
+         help_rate,employed,depressed,anxious,incarcerated\n",
     );
     // Collect per-policy series for aggregation.
     let mut by_policy: BTreeMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)> = BTreeMap::new(); // tokens, disagree, calls
@@ -480,9 +488,9 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         };
         let f = |k: &str| r.macro_frac.get(k).copied().unwrap_or(0.0);
         csv.push_str(&format!(
-            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3}\n",
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{:.3}\n",
             r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
-            f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
+            r.help_rate, f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
         ));
         let e = by_policy.entry(r.policy.clone()).or_default();
         e.0.push(r.tokens as f64);

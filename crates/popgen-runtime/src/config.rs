@@ -44,6 +44,12 @@ pub struct RuntimeConfig {
     /// Per-agent, per-tick RNGs are derived deterministically from this seed so
     /// that runs are reproducible regardless of agent iteration order.
     pub seed: u64,
+
+    /// Action vocabulary offered to the LLM in decision prompts. The heuristic
+    /// tier always uses only the need-driven actions; giving the LLM a richer
+    /// menu (e.g. a prosocial "help") lets it represent decisions the heuristic
+    /// structurally cannot, which is the positive ("consequential") case.
+    pub decision_actions: Vec<String>,
 }
 
 impl Default for RuntimeConfig {
@@ -61,6 +67,10 @@ impl Default for RuntimeConfig {
             reflection_threshold: 150.0,
             max_memories: 1000,
             seed: 0,
+            decision_actions: ["eat", "sleep", "talk", "work", "walk"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
         }
     }
 }

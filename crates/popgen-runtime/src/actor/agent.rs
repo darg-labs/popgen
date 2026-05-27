@@ -403,14 +403,17 @@ impl AgentActor {
 
     /// Build an owned decision request snapshot for LLM-tier routing.
     ///
-    /// Owns all its data so the runtime can drop the agent-map lock before
-    /// awaiting LLM calls (see `Runtime::run`).
-    pub fn build_decision_request(&self) -> DecisionRequest {
+    /// `available_actions` is the menu offered to the LLM (which may be richer
+    /// than the heuristic's need-only vocabulary). Owns all its data so the
+    /// runtime can drop the agent-map lock before awaiting LLM calls.
+    pub fn build_decision_request(&self, available_actions: &[String]) -> DecisionRequest {
         let t = &self.core.traits;
         let system_prompt = format!(
             "You are {}, a person in a small town. Personality (Big Five, 0-1): \
              openness {:.1}, conscientiousness {:.1}, extraversion {:.1}, \
-             agreeableness {:.1}, neuroticism {:.1}. Act in character.",
+             agreeableness {:.1}, neuroticism {:.1}. Act in character: let your \
+             personality and the people around you shape your choice, not only \
+             your own needs.",
             self.core.name, t.openness, t.conscientiousness, t.extraversion, t.agreeableness, t.neuroticism,
         );
 
@@ -448,7 +451,7 @@ impl AgentActor {
             memories,
             needs_summary,
             emotions_summary: self.emotions.describe().to_string(),
-            available_actions: Self::ACTIONS.iter().map(|s| s.to_string()).collect(),
+            available_actions: available_actions.to_vec(),
             context: HashMap::new(),
         }
     }
@@ -506,6 +509,10 @@ impl AgentActor {
                 self.needs.esteem = (self.needs.esteem + 0.01).min(1.0);
             } else if activity.contains("socialize") || activity.contains("talk") {
                 self.needs.social = (self.needs.social + 0.05).min(1.0);
+            } else if activity.contains("help") {
+                // Prosocial action: self-worth (esteem) and belonging (social).
+                self.needs.esteem = (self.needs.esteem + 0.05).min(1.0);
+                self.needs.social = (self.needs.social + 0.03).min(1.0);
             }
         }
 

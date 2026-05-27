@@ -420,7 +420,7 @@ async fn process_tick_inner(
                 continue;
             }
             if router.is_some() {
-                reqs.push((*id, agent.build_decision_request()));
+                reqs.push((*id, agent.build_decision_request(&config.decision_actions)));
             }
         }
         for id in &panicked {

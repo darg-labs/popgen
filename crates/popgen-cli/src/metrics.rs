@@ -22,6 +22,8 @@ pub fn action_label(action: &str) -> &'static str {
         "work"
     } else if action.contains("walk") {
         "walk"
+    } else if action.contains("help") || action.contains("cooperat") {
+        "help"
     } else {
         "other"
     }

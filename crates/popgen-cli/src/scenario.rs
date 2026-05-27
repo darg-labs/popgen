@@ -106,6 +106,11 @@ pub struct RoutingSettings {
     pub variation: f32,
     /// Optional per-tick cap on full (T3) calls.
     pub budget_full_calls_per_tick: Option<usize>,
+    /// Action menu offered to the LLM. When unset, the need-only vocabulary
+    /// (matching the heuristic). Set a richer menu (e.g. add "help") to test the
+    /// positive case where the heuristic is structurally unable to reproduce the
+    /// LLM's behavior.
+    pub actions: Option<Vec<String>>,
 }
 
 impl Default for RoutingSettings {
@@ -115,8 +120,19 @@ impl Default for RoutingSettings {
             clusters: default_clusters(),
             variation: default_variation(),
             budget_full_calls_per_tick: None,
+            actions: None,
         }
     }
+}
+
+/// The LLM action menu: the routing override, or the need-only default vocabulary.
+pub fn decision_actions(routing: &RoutingSettings) -> Vec<String> {
+    routing.actions.clone().unwrap_or_else(|| {
+        ["eat", "sleep", "talk", "work", "walk"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect()
+    })
 }
 
 /// Configuration for the built-in condition systems.
