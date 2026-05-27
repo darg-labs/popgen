@@ -11,6 +11,7 @@ popgen-core = { path = "../popgen-core" }
 popgen-runtime = { path = "../popgen-runtime" }
 tokio = { workspace = true, features = ["sync", "time"] }
 async-channel.workspace = true
+futures.workspace = true
 reqwest = { workspace = true, features = ["json"] }
 tiktoken-rs.workspace = true
 serde.workspace = true
@@ -27,3 +28,4 @@ hex = "0.4"
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 uuid.workspace = true
+chrono.workspace = true

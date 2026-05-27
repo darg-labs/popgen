@@ -20,12 +20,14 @@
 
 #![warn(missing_docs)]
 
+mod archetype;
 mod cache;
 mod client;
 mod config;
 mod error;
 mod prompt;
 mod rate_limiter;
+mod routing;
 mod service;
 
 /// LLM provider implementations
@@ -39,8 +41,12 @@ pub use error::{LlmError, LlmResult};
 pub use prompt::{Message, DEFAULT_SYSTEM_PROMPT};
 pub use provider::{ChatResponse, Choice, ResponseMessage, Usage};
 pub use rate_limiter::{RateLimiter, RateLimiterStats};
-pub use popgen_runtime::integration::{Decision, DecisionRequest, LlmService};
-pub use service::{GenericLlmService, OpenAiLlmService};
+pub use popgen_runtime::integration::{
+    Decision, DecisionRequest, DecisionRouter, LlmService, RoutedDecision, Tier,
+};
+pub use archetype::{ArchetypeClusterer, KMeansClusterer};
+pub use routing::{Budget, RouteContext, RoutingPolicy, StaticPolicy, ThresholdPolicy, TieredRouter};
+pub use service::{GenericLlmService, LlmMetrics, MockLlmService, OpenAiLlmService};
 
 /// Create a provider from configuration
 pub fn create_provider(
@@ -63,10 +69,11 @@ pub fn create_provider(
             let provider = provider::OpenAiProvider::new(openai_config)?;
             Ok(Box::new(provider))
         }
-        ProviderConfig::Ollama { host, model } => {
+        ProviderConfig::Ollama { host, model, api_key } => {
             let ollama_config = provider::OllamaConfig {
                 host: host.clone(),
                 model: model.clone(),
+                api_key: api_key.clone(),
                 max_tokens: config.max_tokens,
                 temperature: config.temperature,
                 timeout: config.timeout,

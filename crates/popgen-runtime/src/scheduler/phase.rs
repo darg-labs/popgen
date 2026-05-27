@@ -83,12 +83,14 @@ impl TickContext {
         }
     }
 
-    /// Convert to popgen_core::plugin::TickContext
-    pub fn to_plugin_context(&self) -> popgen_core::plugin::TickContext {
+    /// Convert to `popgen_core::plugin::TickContext`, attaching the master seed
+    /// so condition systems can derive reproducible randomness.
+    pub fn to_plugin_context(&self, seed: u64) -> popgen_core::plugin::TickContext {
         popgen_core::plugin::TickContext {
             time: self.time,
             delta: self.delta,
             tick: self.tick,
+            seed,
         }
     }
 }

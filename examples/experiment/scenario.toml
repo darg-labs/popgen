@@ -1,0 +1,64 @@
+# Decision-tier routing experiment scenario.
+#
+# Sweep routing policies and measure cost (LLM calls/tokens) vs. behavioral
+# fidelity against the full-LLM reference (static-t3). Requires OLLAMA_API_KEY
+# for Ollama Cloud:
+#
+#     export OLLAMA_API_KEY=...
+#     cargo run -- experiment examples/experiment/scenario.toml \
+#         --seeds 0,1,2 --policies static-t0,static-t2,threshold --out experiment_out
+#
+# Output: experiment_out/summary.csv (one row per policy×seed with cost +
+# action_js_vs_ref + macro_l1_vs_ref) for offline Pareto analysis.
+
+name = "Routing experiment"
+
+[simulation]
+agents = 12
+ticks_per_second = 100   # ignored by the step-locked experiment driver
+ticks = 15
+# seed is overridden per-run by --seeds
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"      # "ollama" (Ollama Cloud / local) or "mock"
+model = "gpt-oss:20b"    # cheap, JSON-following cloud model
+temperature = 0.0        # deterministic decoding for reproducibility
+
+[routing]
+# clusters < agents so T2 actually batches (here 12 agents → 4 archetype calls/tick)
+clusters = 4
+variation = 0.15
+
+# A need-diverse population so the adaptive (threshold) policy has a real signal:
+# agents with one clearly-urgent need are "easy" (cheap tiers); agents with flat,
+# balanced needs are "ambiguous" (the LLM's personality/context edge matters → T3).
+[templates.hungry]
+needs = { physiological = 0.12, safety = 0.7, social = 0.6, esteem = 0.6, financial = 0.6 }
+
+[templates.lonely]
+needs = { physiological = 0.75, safety = 0.7, social = 0.12, esteem = 0.6, financial = 0.6 }
+
+[templates.balanced]
+needs = { physiological = 0.5, safety = 0.5, social = 0.5, esteem = 0.5, financial = 0.5 }
+
+[[population]]
+template = "hungry"
+count = 4
+
+[[population]]
+template = "lonely"
+count = 4
+
+[[population]]
+template = "balanced"
+count = 4
+
+# Optional: enable condition systems for macro-stat fidelity (employment, crime,
+# mental health, mortality). Needs more ticks to show divergence between policies.
+# [systems]
+# enabled = true
+# ticks_per_day = 1

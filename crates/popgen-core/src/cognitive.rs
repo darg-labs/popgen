@@ -111,6 +111,26 @@ impl NeedState {
             .unwrap()
     }
 
+    /// Need-driven heuristic action: the action that addresses the most urgent
+    /// need, or "walk" (wander) when all needs are comfortably satisfied.
+    ///
+    /// Shared by the runtime's heuristic tier and the router's T2 per-agent
+    /// variation so the two cannot drift apart. Returns one of the canonical
+    /// activity keywords (eat / sleep / talk / work / walk).
+    pub fn heuristic_action(&self) -> &'static str {
+        let (need, value) = self.most_urgent();
+        if value > 0.7 {
+            return "walk";
+        }
+        match need {
+            "physiological" => "eat",
+            "safety" => "sleep",
+            "social" => "talk",
+            "esteem" | "financial" => "work",
+            _ => "walk",
+        }
+    }
+
     /// Decay needs over time (needs become less satisfied)
     pub fn decay(&mut self, factors: NeedDecayFactors) {
         self.physiological = (self.physiological - factors.physiological).max(0.0);

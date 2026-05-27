@@ -1,8 +1,11 @@
 //! Plugin registry for condition system plugins
 
 use parking_lot::RwLock;
-use popgen_core::plugin::{ConditionSystem, PluginMeta, TickContext};
-use popgen_core::ConditionId;
+use popgen_core::agent::CoreState;
+use popgen_core::plugin::{
+    ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
+};
+use popgen_core::{AnyEvent, ConditionId};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tracing::{debug, info, warn};
@@ -121,20 +124,31 @@ impl PluginRegistry {
             .collect()
     }
 
-    /// Execute tick for all enabled plugins
-    pub fn tick(&self, ctx: &TickContext) {
+    /// Apply all enabled condition systems to one agent for this tick.
+    ///
+    /// Each system is gated by its own `check()` (which encodes daily cadence,
+    /// eligibility, etc.); `apply()` runs only when the check is active. Returns
+    /// the accumulated events the systems emitted (deaths, births, …) for the
+    /// caller to route.
+    pub fn apply_all(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
         let plugins = self.plugins.read();
         let order = self.execution_order.read();
+        let mut events = Vec::new();
 
         for id in order.iter() {
             if let Some(entry) = plugins.get(id) {
-                if entry.enabled {
-                    // Note: Plugins receive immutable tick context
-                    // State changes happen through the event system
-                    // This is a simplified tick that would need agent state access
+                if entry.enabled
+                    && !matches!(
+                        entry.plugin.check(state, ctx),
+                        ConditionCheckResult::Inactive
+                    )
+                {
+                    events.extend(entry.plugin.apply(state, ctx));
                 }
             }
         }
+
+        events
     }
 
     /// Get number of registered plugins

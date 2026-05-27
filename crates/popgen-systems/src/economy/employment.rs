@@ -1,14 +1,13 @@
 //! Employment system - jobs, employment status, job seeking
 
 use crate::common::{
-    check_probability, get_agent_age, get_property_bool, is_working_age, set_property,
+    check_probability, get_agent_age, get_property_bool, is_working_age, set_property, system_rng,
     EMPLOYMENT_SYSTEM_ID,
 };
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// System that handles employment status changes
 pub struct EmploymentSystem {
@@ -78,7 +77,7 @@ impl ConditionSystem for EmploymentSystem {
     }
 
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
-        let mut rng = thread_rng();
+        let mut rng = system_rng(ctx, state, EMPLOYMENT_SYSTEM_ID.0.as_u128() as u64);
         let mut events = vec![];
 
         if self.is_employed(state) {

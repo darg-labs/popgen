@@ -121,6 +121,7 @@ mod tests {
             time: chrono::Utc::now(),
             delta: std::time::Duration::from_millis(100),
             tick,
+            seed: 0,
         }
     }
 

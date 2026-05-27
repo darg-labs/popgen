@@ -38,6 +38,12 @@ pub struct RuntimeConfig {
 
     /// Maximum memories to keep per agent
     pub max_memories: usize,
+
+    /// Master RNG seed for reproducible runs.
+    ///
+    /// Per-agent, per-tick RNGs are derived deterministically from this seed so
+    /// that runs are reproducible regardless of agent iteration order.
+    pub seed: u64,
 }
 
 impl Default for RuntimeConfig {
@@ -54,6 +60,7 @@ impl Default for RuntimeConfig {
             emotion_decay_factor: 0.99,
             reflection_threshold: 150.0,
             max_memories: 1000,
+            seed: 0,
         }
     }
 }
@@ -119,6 +126,11 @@ impl RuntimeConfigBuilder {
 
     pub fn emotion_decay_factor(mut self, factor: f32) -> Self {
         self.config.emotion_decay_factor = factor;
+        self
+    }
+
+    pub fn seed(mut self, seed: u64) -> Self {
+        self.config.seed = seed;
         self
     }
 

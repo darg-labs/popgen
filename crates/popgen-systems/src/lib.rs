@@ -44,30 +44,45 @@ impl SystemsRegistry {
         Self { systems: vec![] }
     }
 
-    /// Create a registry with all default systems
+    /// Create a registry with all default systems (real-world clock:
+    /// 1440 ticks/day).
     pub fn with_defaults() -> Self {
+        Self::with_defaults_ticks_per_day(1440)
+    }
+
+    /// Create a registry with all default systems on a configurable day length.
+    ///
+    /// Most systems gate their daily logic on `tick % ticks_per_day == 0`, so a
+    /// small value (e.g. 1) makes them act every tick — useful for experiments
+    /// where a run spans hundreds of ticks rather than days of wall-clock.
+    pub fn with_defaults_ticks_per_day(ticks_per_day: u64) -> Self {
         let mut registry = Self::new();
 
+        // Each system exposes a public `ticks_per_day`; set it on a Default.
+        macro_rules! reg {
+            ($ty:ty) => {{
+                let mut s = <$ty>::default();
+                s.ticks_per_day = ticks_per_day;
+                registry.register(Box::new(s));
+            }};
+        }
+
         // Demographics
-        registry.register(Box::new(AgingSystem::default()));
-        registry.register(Box::new(MortalitySystem::default()));
-        registry.register(Box::new(FertilitySystem::default()));
-
+        reg!(AgingSystem);
+        reg!(MortalitySystem);
+        reg!(FertilitySystem);
         // Economy
-        registry.register(Box::new(EmploymentSystem::default()));
-        registry.register(Box::new(IncomeSystem::default()));
-
+        reg!(EmploymentSystem);
+        reg!(IncomeSystem);
         // Mental Health
-        registry.register(Box::new(DepressionSystem::default()));
-        registry.register(Box::new(AnxietySystem::default()));
-
+        reg!(DepressionSystem);
+        reg!(AnxietySystem);
         // Crime
-        registry.register(Box::new(OffenseSystem::default()));
-        registry.register(Box::new(JusticeSystem::default()));
-
+        reg!(OffenseSystem);
+        reg!(JusticeSystem);
         // Relationships
-        registry.register(Box::new(TrustSystem::default()));
-        registry.register(Box::new(ClosenessSystem::default()));
+        reg!(TrustSystem);
+        reg!(ClosenessSystem);
 
         registry
     }

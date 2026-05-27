@@ -60,6 +60,8 @@ pub enum ProviderConfig {
         host: String,
         /// Model to use (e.g., "minimax-text-01-v2", "llama3.2")
         model: String,
+        /// API key for hosted endpoints (Ollama Cloud); `None` for local Ollama.
+        api_key: Option<String>,
     },
     /// Anthropic provider
     Anthropic {
@@ -78,6 +80,7 @@ impl Default for LlmConfig {
             provider: ProviderConfig::Ollama {
                 host: "https://api.ollama.com".to_string(),
                 model: "minimax-text-01-v2".to_string(),
+                api_key: None,
             },
             max_tokens: 256,
             temperature: 0.7,
@@ -113,6 +116,23 @@ impl LlmConfig {
             provider: ProviderConfig::Ollama {
                 host: host.into(),
                 model: model.into(),
+                api_key: None,
+            },
+            ..Default::default()
+        }
+    }
+
+    /// Create a new config with an Ollama Cloud provider (hosted, authenticated).
+    pub fn with_ollama_cloud(
+        host: impl Into<String>,
+        model: impl Into<String>,
+        api_key: impl Into<String>,
+    ) -> Self {
+        Self {
+            provider: ProviderConfig::Ollama {
+                host: host.into(),
+                model: model.into(),
+                api_key: Some(api_key.into()),
             },
             ..Default::default()
         }
@@ -142,7 +162,8 @@ impl LlmConfig {
                     .unwrap_or_else(|_| "https://api.ollama.com".to_string());
                 let model = std::env::var("OLLAMA_MODEL")
                     .unwrap_or_else(|_| "minimax-text-01-v2".to_string());
-                ProviderConfig::Ollama { host, model }
+                let api_key = std::env::var("OLLAMA_API_KEY").ok();
+                ProviderConfig::Ollama { host, model, api_key }
             }
         };
 
@@ -205,7 +226,7 @@ impl LlmConfig {
                     return Err("Model name is required".to_string());
                 }
             }
-            ProviderConfig::Ollama { host, model } => {
+            ProviderConfig::Ollama { host, model, .. } => {
                 if host.is_empty() {
                     return Err("Ollama host is required".to_string());
                 }

@@ -56,6 +56,10 @@ pub struct TickContext {
 
     /// Simulation tick number
     pub tick: u64,
+
+    /// Master RNG seed, so condition systems can derive deterministic,
+    /// reproducible randomness (see `popgen_systems::common::system_rng`).
+    pub seed: u64,
 }
 
 /// Type-erased event for cross-system communication

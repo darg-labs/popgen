@@ -241,19 +241,21 @@ impl RuntimeHandle {
     /// serializing and later restoring via `spawn_agent_at`.
     pub async fn snapshot(&self) -> Vec<(popgen_core::agent::CoreState, (f32, f32))> {
         let ids = self.agent_store.all_ids();
-        let mut results = Vec::with_capacity(ids.len());
 
-        for id in ids {
-            match (
-                self.agent_store.get_core_state(&id).await,
-                self.agent_store.get_position(&id).await,
-            ) {
-                (Ok(core), Ok((x, y, _))) => {
-                    results.push((core, (x, y)));
-                }
-                _ => {
-                    tracing::warn!(agent_id = %id, "Failed to snapshot agent state");
-                }
+        // Issue every query concurrently. Agents drain their whole inbox each
+        // tick, so all of these resolve within a single tick. Awaiting them
+        // sequentially would instead cost one tick *per agent*.
+        let (cores, positions) = futures::future::join(
+            futures::future::join_all(ids.iter().map(|id| self.agent_store.get_core_state(id))),
+            futures::future::join_all(ids.iter().map(|id| self.agent_store.get_position(id))),
+        )
+        .await;
+
+        let mut results = Vec::with_capacity(ids.len());
+        for ((id, core), pos) in ids.iter().zip(cores).zip(positions) {
+            match (core, pos) {
+                (Ok(core), Ok((x, y, _))) => results.push((core, (x, y))),
+                _ => tracing::warn!(agent_id = %id, "Failed to snapshot agent state"),
             }
         }
 

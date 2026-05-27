@@ -153,6 +153,7 @@ mod tests {
         let request = DecisionRequest {
             agent_id: AgentId(Uuid::new_v4()),
             archetype: ArchetypeId(1),
+            features: popgen_runtime::integration::AgentFeatures::default(),
             system_prompt: "You are a friendly shopkeeper.".to_string(),
             situation: "A customer walks into your shop.".to_string(),
             memories: vec!["Sold an item earlier".to_string()],

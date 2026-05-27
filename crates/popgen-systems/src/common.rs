@@ -2,7 +2,9 @@
 
 use popgen_core::agent::CoreState;
 use popgen_core::ids::ConditionId;
-use rand::Rng;
+use popgen_core::plugin::TickContext;
+use rand::rngs::StdRng;
+use rand::{Rng, SeedableRng};
 use uuid::uuid;
 
 // System IDs - deterministic UUIDs for each built-in system
@@ -34,6 +36,24 @@ pub const CLOSENESS_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-00
 /// Check if a probabilistic event occurs
 pub fn check_probability<R: Rng>(rng: &mut R, probability: f32) -> bool {
     rng.gen::<f32>() < probability
+}
+
+/// Deterministic per-(agent, tick, system) RNG derived from the master seed.
+///
+/// Lets condition systems produce reproducible randomness: the same master seed
+/// yields the same demographic/economic/etc. event realizations, independent of
+/// agent iteration order. `salt` distinguishes systems so they don't share a
+/// stream for the same agent and tick — pass the system's `ConditionId` low bits
+/// (e.g. `MORTALITY_SYSTEM_ID.0.as_u128() as u64`).
+pub fn system_rng(ctx: &TickContext, state: &CoreState, salt: u64) -> StdRng {
+    let uuid = state.id.0.as_u128();
+    let id_mix = (uuid as u64) ^ ((uuid >> 64) as u64);
+    let seed = ctx
+        .seed
+        ^ ctx.tick.wrapping_mul(0x9E37_79B9_7F4A_7C15)
+        ^ id_mix.wrapping_mul(0xD1B5_4A32_D192_ED03)
+        ^ salt.wrapping_mul(0xCA5A_8E2D_3F1B_47C9);
+    StdRng::seed_from_u64(seed)
 }
 
 /// Calculate age-adjusted probability using a bell curve
@@ -103,6 +123,32 @@ pub fn is_working_age(age: u32) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_system_rng_is_deterministic() {
+        use popgen_core::agent::CoreState;
+        use rand::Rng;
+
+        let state = CoreState::default();
+        let ctx = TickContext {
+            time: chrono::Utc::now(),
+            delta: std::time::Duration::from_millis(1),
+            tick: 7,
+            seed: 42,
+        };
+
+        // Same (seed, tick, agent, salt) → identical stream.
+        let a: u64 = system_rng(&ctx, &state, 1).gen();
+        let b: u64 = system_rng(&ctx, &state, 1).gen();
+        assert_eq!(a, b, "same inputs must yield the same RNG output");
+
+        // Different salt (system) or seed → different stream.
+        let other_salt: u64 = system_rng(&ctx, &state, 2).gen();
+        assert_ne!(a, other_salt, "different salt should diverge");
+        let other_seed_ctx = TickContext { seed: 43, ..ctx.clone() };
+        let other_seed: u64 = system_rng(&other_seed_ctx, &state, 1).gen();
+        assert_ne!(a, other_seed, "different master seed should diverge");
+    }
 
     #[test]
     fn test_check_probability() {

@@ -2,10 +2,10 @@
 
 use crate::common::{check_probability, get_property_bool, get_property_f32, is_adult, get_agent_age, OFFENSE_SYSTEM_ID};
 use popgen_core::agent::CoreState;
+use crate::common::system_rng;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// Types of offenses
 #[derive(Debug, Clone, Copy)]
@@ -63,8 +63,8 @@ impl OffenseSystem {
     }
 
     /// Determine which offense occurs
-    fn commit_offense(&self, state: &CoreState) -> Option<OffenseType> {
-        let mut rng = thread_rng();
+    fn commit_offense(&self, state: &CoreState, ctx: &TickContext) -> Option<OffenseType> {
+        let mut rng = system_rng(ctx, state, OFFENSE_SYSTEM_ID.0.as_u128() as u64);
 
         // Check theft first (more common)
         if self.is_theft_risk(state) && check_probability(&mut rng, self.theft_rate) {
@@ -118,7 +118,7 @@ impl ConditionSystem for OffenseSystem {
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
         let mut events = vec![];
 
-        if let Some(offense) = self.commit_offense(state) {
+        if let Some(offense) = self.commit_offense(state, ctx) {
             let offense_kind = match offense {
                 OffenseType::Theft => "theft",
                 OffenseType::Assault => "assault",

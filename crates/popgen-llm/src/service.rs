@@ -16,12 +16,34 @@ use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tracing::{debug, info, warn};
 
+/// Cumulative cost metrics for an LLM service.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LlmMetrics {
+    /// Real provider API calls made (cache hits excluded).
+    pub calls: usize,
+    /// Total prompt tokens across calls.
+    pub prompt_tokens: usize,
+    /// Total completion tokens across calls.
+    pub completion_tokens: usize,
+}
+
+impl LlmMetrics {
+    /// Total tokens (prompt + completion).
+    pub fn total_tokens(&self) -> usize {
+        self.prompt_tokens + self.completion_tokens
+    }
+}
+
 /// Generic LLM service that uses a provider trait
 pub struct GenericLlmService {
     provider: Box<dyn LlmProvider>,
     cache: Arc<DecisionCache>,
     pending: AtomicUsize,
     semaphore: Arc<Semaphore>,
+    // Cost counters (real API calls only).
+    calls: AtomicUsize,
+    prompt_tokens: AtomicUsize,
+    completion_tokens: AtomicUsize,
 }
 
 impl GenericLlmService {
@@ -37,6 +59,18 @@ impl GenericLlmService {
             cache,
             pending: AtomicUsize::new(0),
             semaphore: Arc::new(Semaphore::new(max_concurrent)),
+            calls: AtomicUsize::new(0),
+            prompt_tokens: AtomicUsize::new(0),
+            completion_tokens: AtomicUsize::new(0),
+        }
+    }
+
+    /// Snapshot the cumulative cost metrics (real API calls only).
+    pub fn metrics(&self) -> LlmMetrics {
+        LlmMetrics {
+            calls: self.calls.load(Ordering::Relaxed),
+            prompt_tokens: self.prompt_tokens.load(Ordering::Relaxed),
+            completion_tokens: self.completion_tokens.load(Ordering::Relaxed),
         }
     }
 
@@ -79,6 +113,13 @@ impl GenericLlmService {
             .map_err(|e| LlmError::Unavailable(e.to_string()))?;
 
         let response = self.provider.chat(chat_request).await?;
+
+        // Record real cost (this path is only reached on a cache miss).
+        self.calls.fetch_add(1, Ordering::Relaxed);
+        if let Some(usage) = &response.usage {
+            self.prompt_tokens.fetch_add(usage.prompt_tokens, Ordering::Relaxed);
+            self.completion_tokens.fetch_add(usage.completion_tokens, Ordering::Relaxed);
+        }
 
         let content = response
             .content()
@@ -397,6 +438,7 @@ mod tests {
         let request = DecisionRequest {
             agent_id: AgentId(Uuid::new_v4()),
             archetype: ArchetypeId(1),
+            features: popgen_runtime::integration::AgentFeatures::default(),
             system_prompt: "test".to_string(),
             situation: "test".to_string(),
             memories: vec![],

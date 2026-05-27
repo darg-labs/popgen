@@ -1,11 +1,12 @@
 //! Mortality system - death from age and illness
 
-use crate::common::{annual_to_daily_probability, check_probability, get_agent_age, MORTALITY_SYSTEM_ID};
+use crate::common::{
+    annual_to_daily_probability, check_probability, get_agent_age, system_rng, MORTALITY_SYSTEM_ID,
+};
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// System that handles agent mortality
 pub struct MortalitySystem {
@@ -49,7 +50,7 @@ impl MortalitySystem {
     }
 
     /// Determine cause of death based on age
-    fn determine_cause(&self, age: u32) -> String {
+    fn determine_cause(&self, age: u32, rng: &mut impl rand::Rng) -> String {
         if age < 1 {
             "sudden_infant_death".to_string()
         } else if age < 18 {
@@ -57,10 +58,10 @@ impl MortalitySystem {
         } else if age < 50 {
             // Random causes for adults
             let causes = ["accident", "illness", "heart_disease"];
-            causes[rand::random::<usize>() % causes.len()].to_string()
+            causes[rng.gen::<usize>() % causes.len()].to_string()
         } else if age < 70 {
             let causes = ["heart_disease", "cancer", "stroke", "illness"];
-            causes[rand::random::<usize>() % causes.len()].to_string()
+            causes[rng.gen::<usize>() % causes.len()].to_string()
         } else {
             "natural_causes".to_string()
         }
@@ -93,7 +94,7 @@ impl ConditionSystem for MortalitySystem {
     }
 
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
-        let mut rng = thread_rng();
+        let mut rng = system_rng(ctx, state, MORTALITY_SYSTEM_ID.0.as_u128() as u64);
 
         let age = match get_agent_age(state) {
             Some(a) => a,
@@ -104,7 +105,7 @@ impl ConditionSystem for MortalitySystem {
         let daily_rate = annual_to_daily_probability(annual_rate);
 
         if check_probability(&mut rng, daily_rate) {
-            let cause = self.determine_cause(age);
+            let cause = self.determine_cause(age, &mut rng);
             vec![AnyEvent::Death {
                 agent_id: state.id,
                 cause,

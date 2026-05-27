@@ -13,6 +13,14 @@ impl AgentId {
     pub fn new() -> Self {
         Self(Uuid::now_v7())
     }
+
+    /// Create a deterministic agent ID from a seeded RNG.
+    ///
+    /// Used for reproducible runs where agent IDs must be identical across
+    /// executions with the same seed (unlike [`Self::new`], which is random).
+    pub fn from_rng(rng: &mut impl rand::Rng) -> Self {
+        Self(Uuid::from_u128(rng.gen::<u128>()))
+    }
 }
 
 impl Default for AgentId {

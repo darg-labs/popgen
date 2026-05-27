@@ -2,13 +2,12 @@
 
 use crate::common::{
     age_adjusted_probability, annual_to_daily_probability, check_probability, get_agent_age,
-    get_property_bool, FERTILITY_SYSTEM_ID,
+    get_property_bool, system_rng, FERTILITY_SYSTEM_ID,
 };
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// System that handles fertility and childbirth
 pub struct FertilitySystem {
@@ -102,7 +101,7 @@ impl ConditionSystem for FertilitySystem {
     }
 
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
-        let mut rng = thread_rng();
+        let mut rng = system_rng(ctx, state, FERTILITY_SYSTEM_ID.0.as_u128() as u64);
 
         let age = match get_agent_age(state) {
             Some(a) => a,

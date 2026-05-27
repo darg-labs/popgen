@@ -59,32 +59,61 @@ cargo build --release
 ### Running a Simulation
 
 ```bash
-# Run the village example
+# Run the bundled village scenario headlessly (prints live population stats)
 cargo run --release -- run examples/village/scenario.toml
 
-# Run with custom configuration
-cargo run --release -- --config my_config.toml run my_scenario.toml
+# Run for a fixed number of ticks, then save a resumable snapshot
+cargo run --release -- run examples/village/scenario.toml --ticks 1000 --snapshot data/snapshot.json
+
+# Override the agent count (when the scenario has no [[population]] groups)
+cargo run --release -- --agents 500 run examples/village/scenario.toml
+
+# Check a scenario file parses and references valid templates
+cargo run --release -- validate examples/village/scenario.toml
+
+# Generate a world graph
+cargo run --release -- generate --output world.json --homes 100 --layout districts
+
+# Serve the web UI (resumes data/snapshot.json if present, else spawns demo agents)
+cargo run --release -- serve --open
 ```
 
-### Configuration
+The simulation runs until it reaches the scenario's `ticks` count (or `--ticks`),
+or until you press `Ctrl-C`. A snapshot written by `run --snapshot` can be loaded
+by `serve` to visualize a previously computed run.
 
-Create a `popgen.toml` configuration file:
+### Scenario Configuration
+
+A scenario is a TOML file describing the population and timing. See
+[`examples/village/scenario.toml`](examples/village/scenario.toml):
 
 ```toml
+name = "Village"
+
 [simulation]
-agents = 1000
-tick_rate_ms = 100
+agents = 100            # default count, used when no [[population]] groups are given
+ticks_per_second = 20
+ticks = 600             # stop after N ticks (omit to run until Ctrl-C)
+seed = 42               # optional, for reproducible runs
 
-[llm]
-provider = "openai"
-model = "gpt-4o-mini"
-api_key_env = "OPENAI_API_KEY"
-max_tokens_per_minute = 100000
+[world]
+width = 1000.0
+height = 1000.0
 
-[persistence]
-data_dir = "./data"
-snapshot_interval_secs = 300
+# Agent templates. Unspecified traits are randomized; unspecified needs use defaults.
+[templates.villager]
+traits = { openness = 0.6, conscientiousness = 0.7, extraversion = 0.5 }
+needs  = { social = 0.8, financial = 0.5 }
+
+# Population composition (overrides simulation.agents).
+[[population]]
+template = "villager"
+count = 100
 ```
+
+> **Note:** LLM-driven decisions are not yet wired into the headless runner —
+> agents currently act on a need-driven heuristic (eat / sleep / work / talk /
+> wander). Distributed `worker`/`coordinator` modes are also not yet implemented.
 
 ## Agent Definition DSL
 

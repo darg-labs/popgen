@@ -5,6 +5,7 @@ use crate::actor::inbox::{
     QueryKind, QueryResponse,
 };
 use crate::config::RuntimeConfig;
+use crate::integration::{Decision, DecisionRequest};
 use crate::scheduler::TickContext;
 use popgen_core::agent::CoreState;
 use popgen_core::cognitive::{EmotionalState, NeedState};
@@ -357,8 +358,117 @@ impl AgentActor {
         self.emotions.clamp();
     }
 
-    /// Execute current activity (simple simulation)
-    pub fn execute_activity(&mut self) {
+    /// Canonical action vocabulary, matching the keywords [`Self::execute_activity`]
+    /// recognizes. Kept here so the heuristic, the LLM prompt, and the activity
+    /// executor agree on the same set.
+    pub const ACTIONS: [&'static str; 5] = ["eat", "sleep", "talk", "work", "walk"];
+
+    /// Build an owned decision request snapshot for LLM-tier routing.
+    ///
+    /// Owns all its data so the runtime can drop the agent-map lock before
+    /// awaiting LLM calls (see `Runtime::run`).
+    pub fn build_decision_request(&self) -> DecisionRequest {
+        let t = &self.core.traits;
+        let system_prompt = format!(
+            "You are {}, a person in a small town. Personality (Big Five, 0-1): \
+             openness {:.1}, conscientiousness {:.1}, extraversion {:.1}, \
+             agreeableness {:.1}, neuroticism {:.1}. Act in character.",
+            self.core.name, t.openness, t.conscientiousness, t.extraversion, t.agreeableness, t.neuroticism,
+        );
+
+        let (urgent_need, urgent_val) = self.needs.most_urgent();
+        let needs_summary = format!(
+            "physiological={:.2}, safety={:.2}, social={:.2}, esteem={:.2}, financial={:.2}; \
+             most urgent: {} ({:.2})",
+            self.needs.physiological,
+            self.needs.safety,
+            self.needs.social,
+            self.needs.esteem,
+            self.needs.financial,
+            urgent_need,
+            urgent_val,
+        );
+
+        let situation = match &self.current_activity {
+            Some(a) => format!("You are currently {}. Decide what to do next.", a),
+            None => "Decide what to do next.".to_string(),
+        };
+
+        let memories = self
+            .memories
+            .iter()
+            .take(5)
+            .map(|m| m.description.clone())
+            .collect();
+
+        let features = crate::integration::AgentFeatures {
+            needs: [
+                self.needs.physiological,
+                self.needs.safety,
+                self.needs.social,
+                self.needs.esteem,
+                self.needs.financial,
+            ],
+            pleasure: self.emotions.pleasure,
+            arousal: self.emotions.arousal,
+            extraversion: self.core.traits.extraversion,
+        };
+
+        DecisionRequest {
+            agent_id: self.core.id,
+            archetype: self.core.archetype,
+            features,
+            system_prompt,
+            situation,
+            memories,
+            needs_summary,
+            emotions_summary: self.emotions.describe().to_string(),
+            available_actions: Self::ACTIONS.iter().map(|s| s.to_string()).collect(),
+            context: HashMap::new(),
+        }
+    }
+
+    /// Mirror the actor's live emotional state into `core.properties` so that
+    /// condition systems (which read string properties, not the actor's struct
+    /// fields) see the current mood. Writes only the `emotion_*` keys, leaving
+    /// system-managed properties (age, employed, savings, …) intact.
+    pub fn sync_properties(&mut self) {
+        self.core
+            .properties
+            .insert("emotion_pleasure".to_string(), self.emotions.pleasure.to_string());
+        self.core
+            .properties
+            .insert("emotion_arousal".to_string(), self.emotions.arousal.to_string());
+        self.core
+            .properties
+            .insert("emotion_dominance".to_string(), self.emotions.dominance.to_string());
+    }
+
+    /// Apply an LLM decision by setting the agent's current activity.
+    ///
+    /// `execute_activity` interprets the action string via its keyword matching,
+    /// so well-formed decisions use the [`Self::ACTIONS`] vocabulary.
+    pub fn apply_decision(&mut self, decision: &Decision) {
+        self.current_activity = Some(decision.action.clone());
+    }
+
+    /// Choose the next activity based on the agent's most pressing need.
+    ///
+    /// This is a lightweight, deterministic stand-in for full LLM-driven
+    /// decision making. When all needs are comfortably satisfied the agent
+    /// wanders ("walk"); otherwise it pursues the activity that restores its
+    /// most urgent need. Combined with [`Self::execute_activity`] this creates
+    /// a need → activity → satisfaction feedback loop that produces observable,
+    /// shifting behavior across the population.
+    pub fn decide_activity(&mut self) {
+        self.current_activity = Some(self.needs.heuristic_action().to_string());
+    }
+
+    /// Execute current activity (simple simulation).
+    ///
+    /// Takes an explicit RNG so movement is reproducible: callers pass a
+    /// per-agent, per-tick seeded RNG derived from the runtime's master seed.
+    pub fn execute_activity(&mut self, rng: &mut impl rand::Rng) {
         if let Some(ref activity) = self.current_activity {
             // Simple activity effects
             if activity.contains("eat") {
@@ -376,8 +486,8 @@ impl AgentActor {
 
         // Simple random movement for demo
         if self.current_activity.as_ref().map(|a| a.contains("walk")).unwrap_or(false) {
-            let dx = (rand::random::<f32>() - 0.5) * 2.0;
-            let dy = (rand::random::<f32>() - 0.5) * 2.0;
+            let dx = (rng.gen::<f32>() - 0.5) * 2.0;
+            let dy = (rng.gen::<f32>() - 0.5) * 2.0;
             self.position.0 += dx;
             self.position.1 += dy;
 
@@ -396,5 +506,38 @@ impl AgentActor {
             state_icon: self.state_icon() as u8,
             direction: self.direction,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rand::SeedableRng;
+
+    fn walking_agent() -> AgentActor {
+        let (_tx, rx) = crate::actor::create_inbox(8);
+        let mut a = AgentActor::with_position(CoreState::default(), rx, 100.0, 100.0);
+        a.current_activity = Some("walk".to_string());
+        a
+    }
+
+    #[test]
+    fn movement_is_reproducible_under_equal_seeds() {
+        let (mut a, mut b) = (walking_agent(), walking_agent());
+        let mut ra = rand::rngs::StdRng::seed_from_u64(123);
+        let mut rb = rand::rngs::StdRng::seed_from_u64(123);
+        for _ in 0..50 {
+            a.execute_activity(&mut ra);
+            b.execute_activity(&mut rb);
+        }
+        assert_eq!(a.position, b.position, "same seed must yield identical movement");
+
+        // A different seed should (overwhelmingly likely) diverge.
+        let mut c = walking_agent();
+        let mut rc = rand::rngs::StdRng::seed_from_u64(999);
+        for _ in 0..50 {
+            c.execute_activity(&mut rc);
+        }
+        assert_ne!(a.position, c.position, "different seed should diverge");
     }
 }

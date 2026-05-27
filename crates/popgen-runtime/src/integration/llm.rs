@@ -25,6 +25,23 @@ pub enum LlmError {
     Unavailable,
 }
 
+/// Compact structured features used for archetype clustering.
+///
+/// Carried alongside the formatted prompt strings so routers can cluster agents
+/// on numeric state without parsing prose. All values are the agent's raw
+/// cognitive state at request time.
+#[derive(Debug, Clone, Default)]
+pub struct AgentFeatures {
+    /// Maslow needs `[physiological, safety, social, esteem, financial]`, each 0..1.
+    pub needs: [f32; 5],
+    /// PAD pleasure, -1..1.
+    pub pleasure: f32,
+    /// PAD arousal, -1..1.
+    pub arousal: f32,
+    /// Big-Five extraversion, 0..1.
+    pub extraversion: f32,
+}
+
 /// Decision request sent to LLM
 #[derive(Debug, Clone)]
 pub struct DecisionRequest {
@@ -33,6 +50,9 @@ pub struct DecisionRequest {
 
     /// Agent archetype (for batching)
     pub archetype: ArchetypeId,
+
+    /// Structured features for clustering (not sent to the LLM directly).
+    pub features: AgentFeatures,
 
     /// System prompt (agent persona)
     pub system_prompt: String,
@@ -204,6 +224,7 @@ mod tests {
         let request = DecisionRequest {
             agent_id: AgentId(Uuid::new_v4()),
             archetype: ArchetypeId(1),
+            features: AgentFeatures::default(),
             system_prompt: "Test agent".to_string(),
             situation: "At home".to_string(),
             memories: vec![],
@@ -225,6 +246,7 @@ mod tests {
             .map(|_| DecisionRequest {
                 agent_id: AgentId(Uuid::new_v4()),
                 archetype: ArchetypeId(1),
+                features: AgentFeatures::default(),
                 system_prompt: "Test".to_string(),
                 situation: "Home".to_string(),
                 memories: vec![],

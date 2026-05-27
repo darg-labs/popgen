@@ -17,6 +17,9 @@ pub struct OllamaConfig {
     pub host: String,
     /// Model to use (e.g., "minimax-text-01-v2", "llama3.2", "qwen2.5")
     pub model: String,
+    /// API key for hosted endpoints (Ollama Cloud). `None` for local Ollama,
+    /// which needs no authentication. Sent as `Authorization: Bearer <key>`.
+    pub api_key: Option<String>,
     /// Maximum tokens in response
     pub max_tokens: usize,
     /// Temperature for sampling (0.0-2.0)
@@ -34,6 +37,7 @@ impl Default for OllamaConfig {
         Self {
             host: "https://api.ollama.com".to_string(),
             model: "minimax-text-01-v2".to_string(),
+            api_key: None,
             max_tokens: 256,
             temperature: 0.7,
             timeout: Duration::from_secs(60),
@@ -103,6 +107,15 @@ impl OllamaProvider {
         (system, ollama_messages)
     }
 
+    /// Attach the `Authorization: Bearer` header for hosted endpoints
+    /// (Ollama Cloud) when an API key is configured. Local Ollama needs none.
+    fn auth(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+        match &self.config.api_key {
+            Some(key) => builder.header("Authorization", format!("Bearer {}", key)),
+            None => builder,
+        }
+    }
+
     /// Send a chat request to Ollama
     async fn send_chat(
         &self,
@@ -111,9 +124,11 @@ impl OllamaProvider {
         let url = format!("{}/api/chat", self.config.host);
 
         let response = self
-            .client
-            .post(&url)
-            .header("Content-Type", "application/json")
+            .auth(
+                self.client
+                    .post(&url)
+                    .header("Content-Type", "application/json"),
+            )
             .json(request)
             .send()
             .await
@@ -152,9 +167,11 @@ impl OllamaProvider {
         let url = format!("{}/api/generate", self.config.host);
 
         let response = self
-            .client
-            .post(&url)
-            .header("Content-Type", "application/json")
+            .auth(
+                self.client
+                    .post(&url)
+                    .header("Content-Type", "application/json"),
+            )
             .json(request)
             .send()
             .await
@@ -196,6 +213,8 @@ impl LlmProvider for OllamaProvider {
             messages,
             system,
             stream: false,
+            // Ask Ollama to constrain output to JSON when the caller wants it.
+            format: request.response_format.as_ref().map(|_| "json".to_string()),
             options: OllamaOptions {
                 temperature: request.temperature.unwrap_or(self.config.temperature),
                 num_predict: request.max_tokens.unwrap_or(self.config.max_tokens),
@@ -283,6 +302,8 @@ struct OllamaChatRequest {
     #[serde(skip_serializing_if = "Option::is_none")]
     system: Option<String>,
     stream: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<String>,
     options: OllamaOptions,
 }
 

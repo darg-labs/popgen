@@ -1,6 +1,8 @@
 //! Depression system - mood disorders based on emotional state
 
-use crate::common::{get_property_bool, get_property_f32, set_property, DEPRESSION_SYSTEM_ID};
+use crate::common::{
+    get_property_bool, get_property_f32, set_property, system_rng, DEPRESSION_SYSTEM_ID,
+};
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
@@ -81,7 +83,7 @@ impl ConditionSystem for DepressionSystem {
         if self.is_depressed(state) {
             // Check for recovery
             if !self.is_at_risk(state) {
-                let mut rng = rand::thread_rng();
+                let mut rng = system_rng(ctx, state, DEPRESSION_SYSTEM_ID.0.as_u128() as u64);
                 if crate::common::check_probability(&mut rng, self.recovery_rate) {
                     set_property(state, "depressed", "false");
                     set_property(state, "low_mood_days", 0);

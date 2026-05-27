@@ -1,11 +1,13 @@
 //! Justice system - legal consequences for offenses
 
-use crate::common::{check_probability, get_property, get_property_bool, get_property_f32, set_property, JUSTICE_SYSTEM_ID};
+use crate::common::{
+    check_probability, get_property, get_property_bool, get_property_f32, set_property, system_rng,
+    JUSTICE_SYSTEM_ID,
+};
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// System that handles legal consequences
 pub struct JusticeSystem {
@@ -78,7 +80,7 @@ impl ConditionSystem for JusticeSystem {
     }
 
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
-        let mut rng = thread_rng();
+        let mut rng = system_rng(ctx, state, JUSTICE_SYSTEM_ID.0.as_u128() as u64);
         let mut events = vec![];
 
         // Handle pending offense
@@ -155,6 +157,7 @@ mod tests {
             time: chrono::Utc::now(),
             delta: std::time::Duration::from_millis(100),
             tick,
+            seed: 0,
         }
     }
 

@@ -1,11 +1,13 @@
 //! Anxiety system - anxiety disorders based on stress and emotional state
 
-use crate::common::{check_probability, get_property_bool, get_property_f32, set_property, ANXIETY_SYSTEM_ID};
+use crate::common::{
+    check_probability, get_property_bool, get_property_f32, set_property, system_rng,
+    ANXIETY_SYSTEM_ID,
+};
 use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
-use rand::thread_rng;
 
 /// System that handles anxiety onset and management
 pub struct AnxietySystem {
@@ -74,7 +76,7 @@ impl ConditionSystem for AnxietySystem {
     }
 
     fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
-        let mut rng = thread_rng();
+        let mut rng = system_rng(ctx, state, ANXIETY_SYSTEM_ID.0.as_u128() as u64);
         let mut events = vec![];
 
         if self.is_anxious(state) {
