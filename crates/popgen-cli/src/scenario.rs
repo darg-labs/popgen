@@ -375,11 +375,14 @@ impl Scenario {
                     traits,
                     ..Default::default()
                 };
-                // Seed a demographic age when condition systems are active (they
-                // require it for aging/mortality/employment eligibility).
+                // Seed demographics when condition systems are active. A
+                // declining age pyramid (more young than old, 0..85) is far more
+                // realistic than uniform-over-adults; gender gates fertility.
                 if self.systems.enabled {
-                    let age: u32 = rng.gen_range(18..=80);
+                    let age = (85.0 * (1.0 - rng.gen::<f32>().sqrt())) as u32;
                     core.properties.insert("age".to_string(), age.to_string());
+                    let gender = if rng.gen::<bool>() { "female" } else { "male" };
+                    core.properties.insert("gender".to_string(), gender.to_string());
                 }
                 let x = rng.gen::<f32>() * self.world.width;
                 let y = rng.gen::<f32>() * self.world.height;

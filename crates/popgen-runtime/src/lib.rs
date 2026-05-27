@@ -61,7 +61,7 @@ use crate::integration::{
 use crate::state::{AgentStore, StateSync, StateSyncConfig};
 use popgen_core::agent::CoreState;
 use popgen_core::AgentId;
-use rand::SeedableRng;
+use rand::{Rng, SeedableRng};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::mpsc;
@@ -379,6 +379,8 @@ pub struct TickOutcome {
     pub decisions: Vec<DecisionRecord>,
     /// Number of agents that died (were removed) this tick.
     pub deaths: usize,
+    /// Number of agents born (spawned) this tick.
+    pub births: usize,
 }
 
 /// Process one tick (Pass A perception → B route → C act → D systems) for all
@@ -473,31 +475,58 @@ async fn process_tick_inner(
     }
 
     // Pass D: condition systems. Skipped when none are registered. Emotions are
-    // mirrored into properties first; a Death event removes the agent.
+    // mirrored into properties first; Death events remove the agent, Birth events
+    // spawn a newborn (age 0) at the parent's position.
     let mut deaths = 0;
+    let mut births = 0;
     if plugins.enabled_count() > 0 {
         let plugin_ctx = ctx.to_plugin_context(config.seed);
         let mut agents = agents.write();
         let mut dead = Vec::new();
+        let mut newborns: Vec<(AgentId, (f32, f32))> = Vec::new(); // (parent, position)
         for (id, agent) in agents.iter_mut() {
-            let died = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let events = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 agent.sync_properties();
-                let events = plugins.apply_all(&mut agent.core, &plugin_ctx);
-                events.iter().any(|e| matches!(e, popgen_core::AnyEvent::Death { .. }))
+                plugins.apply_all(&mut agent.core, &plugin_ctx)
             }))
-            .unwrap_or(false);
-            if died {
-                dead.push(*id);
+            .unwrap_or_default();
+            for ev in &events {
+                match ev {
+                    popgen_core::AnyEvent::Death { .. } => dead.push(*id),
+                    popgen_core::AnyEvent::Birth { .. } => newborns.push((*id, agent.position)),
+                    _ => {}
+                }
             }
         }
+
         deaths = dead.len();
         for id in dead {
             agents.remove(&id);
             pool.remove(&id);
         }
+
+        births = newborns.len();
+        for (parent, pos) in newborns {
+            // Deterministic newborn RNG, decorrelated from the parent's movement RNG.
+            let mut rng = agent_rng(config.seed, tick ^ 0xB17B_B17B, parent);
+            let id = AgentId::from_rng(&mut rng);
+            let mut core = CoreState {
+                id,
+                name: format!("born_{}", &id.0.to_string()[..8]),
+                traits: popgen_core::traits::Traits::random(&mut rng),
+                ..Default::default()
+            };
+            core.properties.insert("age".to_string(), "0".to_string());
+            let gender = if rng.gen::<bool>() { "female" } else { "male" };
+            core.properties.insert("gender".to_string(), gender.to_string());
+
+            let (sender, receiver) = create_inbox(config.inbox_capacity);
+            pool.insert(AgentHandle::new(id, sender));
+            agents.insert(id, AgentActor::with_position(core, receiver, pos.0, pos.1));
+        }
     }
 
-    TickOutcome { decisions: records, deaths }
+    TickOutcome { decisions: records, deaths, births }
 }
 
 /// Derive a deterministic per-agent, per-tick RNG from the runtime master seed.
