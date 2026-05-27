@@ -92,6 +92,7 @@ pub async fn run_experiment(
     seeds: Vec<u64>,
     policies: Vec<String>,
     ticks_override: Option<u64>,
+    noise_floor: bool,
 ) -> anyhow::Result<()> {
     let path = Path::new(scenario_path);
     if !path.exists() {
@@ -125,6 +126,17 @@ pub async fn run_experiment(
                 r.tokens,
                 r.tiers
             );
+            results.push(r);
+        }
+
+        // Noise floor: a second independent all-T3 run. Its disagreement vs the
+        // reference is the irreducible floor from LLM sampling (+ resulting
+        // trajectory drift) — any policy near it is as faithful as the LLM is to
+        // itself.
+        if noise_floor {
+            let mut r = run_one(scenario_path, seed, "static-t3", ticks_override).await?;
+            r.policy = "t3-noise-floor".to_string();
+            tracing::info!("  → noise floor (t3 vs t3): pop {} | calls {}", r.population, r.calls);
             results.push(r);
         }
     }

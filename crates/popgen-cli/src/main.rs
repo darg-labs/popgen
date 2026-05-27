@@ -125,6 +125,9 @@ enum Commands {
         /// Override the scenario's tick count.
         #[arg(long)]
         ticks: Option<u64>,
+        /// Also run a second all-T3 pass per seed to measure the LLM noise floor.
+        #[arg(long)]
+        noise_floor: bool,
     },
     /// Train the learned router on reference (full-LLM) runs.
     Train {
@@ -815,8 +818,9 @@ async fn main() -> anyhow::Result<()> {
             seeds,
             policies,
             ticks,
+            noise_floor,
         }) => {
-            experiment::run_experiment(&scenario, out, seeds, policies, ticks).await?;
+            experiment::run_experiment(&scenario, out, seeds, policies, ticks, noise_floor).await?;
         }
         Some(Commands::Train {
             scenario,
