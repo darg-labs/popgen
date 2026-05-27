@@ -29,6 +29,15 @@ use crate::scenario::{LlmSettings, RoutingSettings, Scenario};
 /// The reference policy every other policy is compared against.
 const REFERENCE_POLICY: &str = "static-t3";
 
+/// Canonical action classes for the distilled multiclass predictor (M7).
+const ACTION_CLASSES: [&str; 6] = ["eat", "sleep", "talk", "work", "walk", "other"];
+
+/// Index of an action string's canonical class.
+fn action_class(action: &str) -> usize {
+    let label = action_label(action);
+    ACTION_CLASSES.iter().position(|&c| c == label).unwrap_or(5)
+}
+
 /// Outcome of a single (policy, seed) run.
 struct RunResult {
     policy: String,
@@ -165,7 +174,9 @@ pub async fn train(
         .clone()
         .ok_or_else(|| anyhow::anyhow!("train requires an [llm] section"))?;
 
-    let mut samples: Vec<(Vec<f32>, f32)> = Vec::new();
+    let mut samples: Vec<(Vec<f32>, f32)> = Vec::new(); // divergence labels (M6 router)
+    let mut action_samples: Vec<(Vec<f32>, usize)> = Vec::new(); // action labels (M7 distill)
+    let (mut heuristic_correct, mut total) = (0usize, 0usize);
     for &seed in &seeds {
         tracing::info!("Collecting reference samples: seed={}", seed);
         let mut scenario = Scenario::load(path)?;
@@ -208,19 +219,26 @@ pub async fn train(
                         esteem: rec.features.needs[3],
                         financial: rec.features.needs[4],
                     };
-                    // Label = the heuristic disagrees with the LLM (reference action).
-                    let diverges =
-                        action_label(needs.heuristic_action()) != action_label(&rec.action);
-                    samples.push((x, if diverges { 1.0 } else { 0.0 }));
+                    let ref_class = action_class(&rec.action);
+                    let heuristic_class = action_class(needs.heuristic_action());
+                    // M6: divergence label (heuristic disagrees with the LLM).
+                    samples.push((x.clone(), if heuristic_class != ref_class { 1.0 } else { 0.0 }));
+                    // M7: distillation target (the LLM's action class).
+                    action_samples.push((x, ref_class));
+                    if heuristic_class == ref_class {
+                        heuristic_correct += 1;
+                    }
+                    total += 1;
                 }
             })
             .await;
     }
 
+    // M6 — divergence router weights.
     let (w, b) = crate::learned::train_logreg(&samples, FEATURE_DIM, 400, 0.5, 1e-4);
     let (acc, pos_rate) = crate::learned::report(&samples, &w, b, threshold);
     tracing::info!(
-        "Trained on {} samples (divergence rate {:.3}); train accuracy {:.3}",
+        "Router trained on {} samples (divergence rate {:.3}); train accuracy {:.3}",
         samples.len(),
         pos_rate,
         acc
@@ -229,7 +247,22 @@ pub async fn train(
         &crate::learned::Weights { weights: w, bias: b, threshold },
         &out,
     )?;
-    tracing::info!("Wrote learned weights to {}", out.display());
+    tracing::info!("Wrote learned router weights to {}", out.display());
+
+    // M7 — distillation: how well can a cheap model reproduce the LLM's action,
+    // and does it beat the free heuristic? (The core "what does the LLM add?".)
+    let distilled = crate::learned::train_multiclass(&action_samples, ACTION_CLASSES.len(), FEATURE_DIM, 400, 0.5, 1e-4);
+    let distilled_correct = action_samples
+        .iter()
+        .filter(|(x, y)| crate::learned::predict_class(&distilled, x) == *y)
+        .count();
+    let denom = total.max(1) as f64;
+    tracing::info!(
+        "Distillation (vs LLM reference): heuristic action accuracy {:.1}% | distilled action accuracy {:.1}% \
+         — the gap is what the LLM adds over a cheap learned policy",
+        100.0 * heuristic_correct as f64 / denom,
+        100.0 * distilled_correct as f64 / denom,
+    );
     Ok(())
 }
 

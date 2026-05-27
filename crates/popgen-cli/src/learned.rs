@@ -68,6 +68,44 @@ pub fn train_logreg(
     (w, b)
 }
 
+/// Train a one-vs-rest multiclass classifier (a logistic regression per class).
+/// This is the distilled action predictor (M7): features → the LLM's action.
+pub fn train_multiclass(
+    samples: &[(Vec<f32>, usize)],
+    num_classes: usize,
+    dim: usize,
+    epochs: usize,
+    lr: f32,
+    l2: f32,
+) -> Vec<(Vec<f32>, f32)> {
+    (0..num_classes)
+        .map(|c| {
+            let binary: Vec<(Vec<f32>, f32)> = samples
+                .iter()
+                .map(|(x, y)| (x.clone(), if *y == c { 1.0 } else { 0.0 }))
+                .collect();
+            train_logreg(&binary, dim, epochs, lr, l2)
+        })
+        .collect()
+}
+
+/// Predicted class = argmax of the per-class logits.
+pub fn predict_class(models: &[(Vec<f32>, f32)], x: &[f32]) -> usize {
+    let mut best = 0usize;
+    let mut best_score = f32::NEG_INFINITY;
+    for (i, (w, b)) in models.iter().enumerate() {
+        let mut z = *b;
+        for j in 0..w.len() {
+            z += w[j] * x[j];
+        }
+        if z > best_score {
+            best_score = z;
+            best = i;
+        }
+    }
+    best
+}
+
 /// Training-set accuracy and positive rate, for a quick sanity report.
 pub fn report(samples: &[(Vec<f32>, f32)], w: &[f32], b: f32, threshold: f32) -> (f64, f64) {
     if samples.is_empty() {
