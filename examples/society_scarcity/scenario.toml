@@ -1,0 +1,50 @@
+# Scarcity regime: needs decay 2x faster, so agents near the edge cannot keep all
+# needs satisfied — decisions become genuine tradeoffs. With a heterogeneous
+# population (resilient / mid / vulnerable), the greedy heuristic saves some
+# near-threshold agents (~33% end depressed). Does the noisier LLM tip a
+# DIFFERENT fraction over the edge — i.e. is the divergence consequential here?
+#
+#   cargo run --release -- experiment examples/society_scarcity/scenario.toml \
+#       --seeds 1 --policies static-t0 --ticks 100
+name = "Society (scarcity)"
+
+[simulation]
+agents = 30
+ticks_per_second = 200
+ticks = 100
+seed = 1
+need_decay_scale = 2.0
+
+[world]
+width = 600.0
+height = 600.0
+
+[systems]
+enabled = true
+ticks_per_day = 1
+
+[llm]
+provider = "ollama"
+model = "gpt-oss:20b"
+temperature = 0.0
+
+[routing]
+clusters = 8
+variation = 0.15
+
+[templates.resilient]
+needs = { physiological = 0.85, safety = 0.85, social = 0.85, esteem = 0.85, financial = 0.85 }
+[templates.mid]
+needs = { physiological = 0.55, safety = 0.55, social = 0.55, esteem = 0.55, financial = 0.55 }
+[templates.vulnerable]
+needs = { physiological = 0.3, safety = 0.3, social = 0.3, esteem = 0.3, financial = 0.3 }
+
+[[population]]
+template = "resilient"
+count = 10
+[[population]]
+template = "mid"
+count = 10
+[[population]]
+template = "vulnerable"
+count = 10

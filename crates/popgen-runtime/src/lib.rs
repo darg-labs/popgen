@@ -412,6 +412,7 @@ async fn process_tick_inner(
                 agent.process_inbox(&ctx);
                 agent.update_needs(config);
                 agent.update_emotions(config.emotion_decay_factor);
+                agent.apply_need_pressure();
             }));
             if res.is_err() {
                 tracing::error!(agent_id = %id, "Agent panicked during perception, removing");

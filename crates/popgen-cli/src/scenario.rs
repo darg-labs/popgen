@@ -156,6 +156,24 @@ pub struct SimulationConfig {
 
     /// RNG seed for reproducible runs.
     pub seed: Option<u64>,
+
+    /// Multiplier on the default need-decay rates. >1 creates scarcity (needs
+    /// decay faster than one action/tick can replenish across all needs), making
+    /// decision quality consequential. `None` = engine default (no scaling).
+    pub need_decay_scale: Option<f32>,
+}
+
+/// Need-decay factors, optionally scaled to create scarcity.
+pub fn need_decay_factors(scale: Option<f32>) -> popgen_core::cognitive::NeedDecayFactors {
+    let mut nd = popgen_core::cognitive::NeedDecayFactors::default();
+    if let Some(s) = scale {
+        nd.physiological *= s;
+        nd.safety *= s;
+        nd.social *= s;
+        nd.esteem *= s;
+        nd.financial *= s;
+    }
+    nd
 }
 
 impl Default for SimulationConfig {
@@ -165,6 +183,7 @@ impl Default for SimulationConfig {
             ticks_per_second: default_tps(),
             ticks: None,
             seed: None,
+            need_decay_scale: None,
         }
     }
 }

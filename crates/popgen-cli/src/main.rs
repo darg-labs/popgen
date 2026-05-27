@@ -397,6 +397,7 @@ async fn run_simulation(
     let config = popgen_runtime::RuntimeConfig {
         ticks_per_second: scenario.simulation.ticks_per_second,
         seed: scenario.simulation.seed.unwrap_or(0),
+        need_decay: scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         ..popgen_runtime::RuntimeConfig::default()
     };
     let mut builder = popgen_runtime::RuntimeBuilder::new().config(config);

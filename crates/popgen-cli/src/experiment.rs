@@ -187,6 +187,7 @@ pub async fn train(
         let config = RuntimeConfig {
             ticks_per_second: scenario.simulation.ticks_per_second,
             seed,
+            need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
             ..RuntimeConfig::default()
         };
         let runtime = RuntimeBuilder::new()
@@ -285,6 +286,7 @@ async fn run_one(
     let config = RuntimeConfig {
         ticks_per_second: scenario.simulation.ticks_per_second,
         seed,
+        need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         ..RuntimeConfig::default()
     };
     let runtime = RuntimeBuilder::new()

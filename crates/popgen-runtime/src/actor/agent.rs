@@ -358,6 +358,28 @@ impl AgentActor {
         self.emotions.clamp();
     }
 
+    /// Couple emotional state to need satisfaction (Maslow → affect): chronically
+    /// unmet needs depress mood. Mean need 0.5 → neutral; low needs pull pleasure
+    /// and arousal down (sadness/lethargy → depression risk); high needs lift
+    /// pleasure. This makes *decision quality* (how well an agent keeps its needs
+    /// satisfied) feed the mental-health condition systems, so the choice of
+    /// decision-maker (heuristic vs LLM) can affect emergent macro-statistics.
+    pub fn apply_need_pressure(&mut self) {
+        let mean = (self.needs.physiological
+            + self.needs.safety
+            + self.needs.social
+            + self.needs.esteem
+            + self.needs.financial)
+            / 5.0;
+        // Pleasure relaxes toward a need-driven target (inertia 0.9).
+        let target_pleasure = ((mean - 0.5) * 2.0).clamp(-1.0, 1.0);
+        self.emotions.pleasure = 0.9 * self.emotions.pleasure + 0.1 * target_pleasure;
+        // Sustained deprivation → low arousal (withdrawal), the depression path.
+        let target_arousal = if mean < 0.4 { -0.4 } else { 0.0 };
+        self.emotions.arousal = 0.9 * self.emotions.arousal + 0.1 * target_arousal;
+        self.emotions.clamp();
+    }
+
     /// Canonical action vocabulary, matching the keywords [`Self::execute_activity`]
     /// recognizes. Kept here so the heuristic, the LLM prompt, and the activity
     /// executor agree on the same set.
