@@ -45,7 +45,10 @@ pub use popgen_runtime::integration::{
     Decision, DecisionRequest, DecisionRouter, LlmService, RoutedDecision, Tier,
 };
 pub use archetype::{ArchetypeClusterer, KMeansClusterer};
-pub use routing::{Budget, RouteContext, RoutingPolicy, StaticPolicy, ThresholdPolicy, TieredRouter};
+pub use routing::{
+    feature_vector, Budget, LearnedPolicy, RouteContext, RoutingPolicy, StaticPolicy,
+    ThresholdPolicy, TieredRouter, FEATURE_DIM,
+};
 pub use service::{GenericLlmService, LlmMetrics, MockLlmService, OpenAiLlmService};
 
 /// Create a provider from configuration

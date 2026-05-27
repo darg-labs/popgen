@@ -363,6 +363,22 @@ impl AgentActor {
     /// executor agree on the same set.
     pub const ACTIONS: [&'static str; 5] = ["eat", "sleep", "talk", "work", "walk"];
 
+    /// Compact structured features for clustering / learned routing.
+    pub fn features(&self) -> crate::integration::AgentFeatures {
+        crate::integration::AgentFeatures {
+            needs: [
+                self.needs.physiological,
+                self.needs.safety,
+                self.needs.social,
+                self.needs.esteem,
+                self.needs.financial,
+            ],
+            pleasure: self.emotions.pleasure,
+            arousal: self.emotions.arousal,
+            extraversion: self.core.traits.extraversion,
+        }
+    }
+
     /// Build an owned decision request snapshot for LLM-tier routing.
     ///
     /// Owns all its data so the runtime can drop the agent-map lock before
@@ -401,23 +417,10 @@ impl AgentActor {
             .map(|m| m.description.clone())
             .collect();
 
-        let features = crate::integration::AgentFeatures {
-            needs: [
-                self.needs.physiological,
-                self.needs.safety,
-                self.needs.social,
-                self.needs.esteem,
-                self.needs.financial,
-            ],
-            pleasure: self.emotions.pleasure,
-            arousal: self.emotions.arousal,
-            extraversion: self.core.traits.extraversion,
-        };
-
         DecisionRequest {
             agent_id: self.core.id,
             archetype: self.core.archetype,
-            features,
+            features: self.features(),
             system_prompt,
             situation,
             memories,

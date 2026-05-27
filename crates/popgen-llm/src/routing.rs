@@ -12,12 +12,30 @@ use futures::future::join_all;
 use popgen_core::cognitive::NeedState;
 use popgen_core::AgentId;
 use popgen_runtime::integration::{
-    Decision, DecisionRequest, DecisionRouter, RoutedDecision, RoutingTickInfo, SharedLlmService,
-    Tier,
+    AgentFeatures, Decision, DecisionRequest, DecisionRouter, RoutedDecision, RoutingTickInfo,
+    SharedLlmService, Tier,
 };
 use std::collections::HashMap;
 
 use crate::archetype::{ArchetypeClusterer, KMeansClusterer};
+
+/// Dimensionality of the routing feature vector: 5 needs + pleasure + arousal +
+/// extraversion. Shared by clustering and the learned policy.
+pub const FEATURE_DIM: usize = 8;
+
+/// Canonical feature vector for clustering / learned routing (all in ~[0, 1]).
+pub fn feature_vector(f: &AgentFeatures) -> [f32; FEATURE_DIM] {
+    [
+        f.needs[0],
+        f.needs[1],
+        f.needs[2],
+        f.needs[3],
+        f.needs[4],
+        (f.pleasure + 1.0) * 0.5,
+        (f.arousal + 1.0) * 0.5,
+        f.extraversion,
+    ]
+}
 
 /// Per-request context a policy may consult when choosing a tier.
 pub struct RouteContext {
@@ -129,15 +147,81 @@ impl RoutingPolicy for ThresholdPolicy {
     }
 }
 
+/// Learned routing policy: a logistic regression predicting the probability
+/// that the cheap heuristic will *disagree* with the full LLM for a decision.
+///
+/// High predicted divergence → route to T3 (the LLM's edge matters); low → T0
+/// (the heuristic suffices). With a [`Budget`], the highest-divergence agents
+/// keep T3 — i.e. spend the LLM budget exactly where it changes the outcome.
+/// This is the RQ5 contribution; weights are trained offline on a reference run.
+pub struct LearnedPolicy {
+    weights: [f32; FEATURE_DIM],
+    bias: f32,
+    /// Predicted divergence probability at/above which to route to T3.
+    threshold: f32,
+}
+
+impl LearnedPolicy {
+    /// Build from trained weights, bias, and a T3 decision threshold.
+    pub fn new(weights: [f32; FEATURE_DIM], bias: f32, threshold: f32) -> Self {
+        Self { weights, bias, threshold }
+    }
+
+    /// Predicted P(heuristic disagrees with LLM) for this request.
+    fn divergence_prob(&self, request: &DecisionRequest) -> f32 {
+        let x = feature_vector(&request.features);
+        let mut z = self.bias;
+        for i in 0..FEATURE_DIM {
+            z += self.weights[i] * x[i];
+        }
+        1.0 / (1.0 + (-z).exp())
+    }
+}
+
+impl RoutingPolicy for LearnedPolicy {
+    fn route(&self, request: &DecisionRequest, ctx: &RouteContext) -> Tier {
+        if ctx.cache_hit {
+            return Tier::T1Cache;
+        }
+        if self.divergence_prob(request) >= self.threshold {
+            Tier::T3Full
+        } else {
+            Tier::T0Heuristic
+        }
+    }
+    fn priority(&self, request: &DecisionRequest, _ctx: &RouteContext) -> f32 {
+        self.divergence_prob(request)
+    }
+    fn name(&self) -> &str {
+        "learned"
+    }
+}
+
 /// Per-tick budget on expensive full (T3) LLM calls.
 ///
 /// When more requests want T3 than the cap allows, the lowest-priority ones are
-/// demoted to T2 (archetype-batched). T2/T1/T0 are the "cheap" tiers and are not
-/// capped in this model; a unified call/token budget is a later refinement.
+/// demoted to `demote_to`. The demotion target is a meaningful experimental
+/// knob: demoting to T2 (archetype batch) inherits batching error, whereas
+/// demoting to T0 (heuristic) falls back to the often-faithful heuristic.
 #[derive(Debug, Clone, Copy)]
 pub struct Budget {
     /// Maximum full (T3) calls allowed per tick.
     pub max_full_calls_per_tick: usize,
+    /// Tier the over-budget (lowest-priority) requests are demoted to.
+    pub demote_to: Tier,
+}
+
+impl Budget {
+    /// Budget that demotes over-budget T3 requests to T2 (archetype batch).
+    pub fn per_tick(max_full_calls_per_tick: usize) -> Self {
+        Self { max_full_calls_per_tick, demote_to: Tier::T2Batch }
+    }
+
+    /// Set the demotion target (e.g. `Tier::T0Heuristic`).
+    pub fn demoting_to(mut self, tier: Tier) -> Self {
+        self.demote_to = tier;
+        self
+    }
 }
 
 /// Resolves a [`RoutingPolicy`] against an [`LlmService`], applying a budget and
@@ -252,7 +336,7 @@ impl<P: RoutingPolicy> DecisionRouter for TieredRouter<P> {
                         .then(items[a].id.0.cmp(&items[c].id.0))
                 });
                 for &i in t3.iter().skip(b.max_full_calls_per_tick) {
-                    items[i].tier = Tier::T2Batch;
+                    items[i].tier = b.demote_to;
                 }
             }
         }
@@ -410,7 +494,7 @@ mod tests {
         let llm: SharedLlmService = mock.clone();
         let router = TieredRouter::new(llm, StaticPolicy::new(Tier::T3Full))
             .with_clusters(1)
-            .with_budget(Budget { max_full_calls_per_tick: 10 });
+            .with_budget(Budget::per_tick(10));
 
         let batch: Vec<_> = (0..50).map(|i| req([(i as f32) / 50.0, 0.5, 0.5, 0.5, 0.5])).collect();
         let out = router.decide_batch(&info(), batch).await;

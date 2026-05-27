@@ -368,6 +368,8 @@ pub struct DecisionRecord {
     pub tier: Option<Tier>,
     /// The activity the agent ended the tick with.
     pub action: String,
+    /// The agent's features at decision time (for learned-router training).
+    pub features: crate::integration::AgentFeatures,
 }
 
 /// The result of processing a single tick.
@@ -462,6 +464,7 @@ async fn process_tick_inner(
                     .current_activity
                     .clone()
                     .unwrap_or_else(|| "idle".to_string()),
+                features: agent.features(),
             });
         }
         for id in panicked {

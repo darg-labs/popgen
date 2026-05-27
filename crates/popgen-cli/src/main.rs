@@ -1,6 +1,7 @@
 //! PopGen CLI - Command-line interface for running simulations
 
 mod experiment;
+mod learned;
 mod metrics;
 mod scenario;
 
@@ -124,6 +125,23 @@ enum Commands {
         /// Override the scenario's tick count.
         #[arg(long)]
         ticks: Option<u64>,
+    },
+    /// Train the learned router on reference (full-LLM) runs.
+    Train {
+        /// Scenario file (must include an [llm] section).
+        scenario: String,
+        /// Output weights file.
+        #[arg(long, default_value = "learned_weights.json")]
+        out: PathBuf,
+        /// Seeds whose reference runs provide training data.
+        #[arg(long, value_delimiter = ',', default_value = "0")]
+        seeds: Vec<u64>,
+        /// Override the scenario's tick count.
+        #[arg(long)]
+        ticks: Option<u64>,
+        /// Divergence-probability threshold for routing to T3 at inference.
+        #[arg(long, default_value = "0.5")]
+        threshold: f32,
     },
     /// Validate configuration files
     Validate {
@@ -519,7 +537,7 @@ fn build_llm_router(
     let with_extras = |mut r: TieredRouter<StaticPolicy>| {
         r = r.with_clusters(k).with_variation(v);
         if let Some(b) = budget {
-            r = r.with_budget(Budget { max_full_calls_per_tick: b });
+            r = r.with_budget(Budget::per_tick(b));
         }
         r
     };
@@ -534,7 +552,7 @@ fn build_llm_router(
                 .with_clusters(k)
                 .with_variation(v);
             if let Some(b) = budget {
-                r = r.with_budget(Budget { max_full_calls_per_tick: b });
+                r = r.with_budget(Budget::per_tick(b));
             }
             Arc::new(r)
         }
@@ -799,6 +817,15 @@ async fn main() -> anyhow::Result<()> {
             ticks,
         }) => {
             experiment::run_experiment(&scenario, out, seeds, policies, ticks).await?;
+        }
+        Some(Commands::Train {
+            scenario,
+            out,
+            seeds,
+            ticks,
+            threshold,
+        }) => {
+            experiment::train(&scenario, out, seeds, ticks, threshold).await?;
         }
         Some(Commands::Validate { files }) => {
             validate_files(&files)?;

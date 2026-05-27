@@ -14,10 +14,11 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use popgen_core::agent::CoreState;
+use popgen_core::cognitive::NeedState;
 use popgen_core::AgentId;
 use popgen_llm::{
-    Budget, GenericLlmService, LlmConfig, ProviderConfig, StaticPolicy, ThresholdPolicy, Tier,
-    TieredRouter,
+    Budget, GenericLlmService, LearnedPolicy, LlmConfig, ProviderConfig, StaticPolicy,
+    ThresholdPolicy, Tier, TieredRouter, FEATURE_DIM,
 };
 use popgen_runtime::integration::{SharedDecisionRouter, SharedLlmService};
 use popgen_runtime::{RuntimeBuilder, RuntimeConfig};
@@ -133,6 +134,93 @@ pub async fn run_experiment(
     Ok(())
 }
 
+/// Train the learned router on reference (full-LLM) runs.
+///
+/// Runs `static-t3` over the given seeds, labeling each decision by whether the
+/// need-driven heuristic disagrees with the LLM, then fits a logistic regression
+/// and writes the weights for `learned:<path>` routing.
+pub async fn train(
+    scenario_path: &str,
+    out: PathBuf,
+    seeds: Vec<u64>,
+    ticks_override: Option<u64>,
+    threshold: f32,
+) -> anyhow::Result<()> {
+    let path = Path::new(scenario_path);
+    let base = Scenario::load(path)?;
+    let llm = base
+        .llm
+        .clone()
+        .ok_or_else(|| anyhow::anyhow!("train requires an [llm] section"))?;
+
+    let mut samples: Vec<(Vec<f32>, f32)> = Vec::new();
+    for &seed in &seeds {
+        tracing::info!("Collecting reference samples: seed={}", seed);
+        let mut scenario = Scenario::load(path)?;
+        scenario.simulation.seed = Some(seed);
+        let ticks = ticks_override.or(scenario.simulation.ticks).unwrap_or(200);
+
+        let (_svc, router) = build_service_and_router(&llm, "static-t3", &scenario.routing)?;
+        let config = RuntimeConfig {
+            ticks_per_second: scenario.simulation.ticks_per_second,
+            seed,
+            ..RuntimeConfig::default()
+        };
+        let runtime = RuntimeBuilder::new()
+            .config(config)
+            .decision_router(router)
+            .build()
+            .map_err(|e| anyhow::anyhow!("build runtime: {}", e))?;
+        if scenario.systems.enabled {
+            let registry = runtime.plugin_registry();
+            for system in popgen_systems::SystemsRegistry::with_defaults_ticks_per_day(
+                scenario.systems.ticks_per_day,
+            )
+            .into_systems()
+            {
+                registry.register(system);
+            }
+        }
+        for spec in scenario.build_agents(None) {
+            runtime.spawn_agent_full(spec.core, spec.x, spec.y, spec.needs, spec.emotions);
+        }
+
+        runtime
+            .run_steplocked(ticks, |_tick, outcome| {
+                for rec in &outcome.decisions {
+                    let x = popgen_llm::feature_vector(&rec.features).to_vec();
+                    let needs = NeedState {
+                        physiological: rec.features.needs[0],
+                        safety: rec.features.needs[1],
+                        social: rec.features.needs[2],
+                        esteem: rec.features.needs[3],
+                        financial: rec.features.needs[4],
+                    };
+                    // Label = the heuristic disagrees with the LLM (reference action).
+                    let diverges =
+                        action_label(needs.heuristic_action()) != action_label(&rec.action);
+                    samples.push((x, if diverges { 1.0 } else { 0.0 }));
+                }
+            })
+            .await;
+    }
+
+    let (w, b) = crate::learned::train_logreg(&samples, FEATURE_DIM, 400, 0.5, 1e-4);
+    let (acc, pos_rate) = crate::learned::report(&samples, &w, b, threshold);
+    tracing::info!(
+        "Trained on {} samples (divergence rate {:.3}); train accuracy {:.3}",
+        samples.len(),
+        pos_rate,
+        acc
+    );
+    crate::learned::save(
+        &crate::learned::Weights { weights: w, bias: b, threshold },
+        &out,
+    )?;
+    tracing::info!("Wrote learned weights to {}", out.display());
+    Ok(())
+}
+
 /// Run one (policy, seed) simulation step-locked and collect its metrics.
 async fn run_one(
     scenario_path: &str,
@@ -241,7 +329,7 @@ fn build_service_and_router(
     let apply_budget = |mut r: TieredRouter<StaticPolicy>| {
         r = r.with_clusters(k).with_variation(v);
         if let Some(b) = budget {
-            r = r.with_budget(Budget { max_full_calls_per_tick: b });
+            r = r.with_budget(Budget::per_tick(b));
         }
         r
     };
@@ -263,7 +351,32 @@ fn build_service_and_router(
                 .with_clusters(k)
                 .with_variation(v);
             if let Some(b) = budget_n {
-                r = r.with_budget(Budget { max_full_calls_per_tick: b });
+                r = r.with_budget(Budget::per_tick(b));
+            }
+            Arc::new(r)
+        }
+        // "learned:<weights.json>[:N]" — the trained router, optional budget N.
+        p if p.starts_with("learned:") => {
+            let rest = p.strip_prefix("learned:").unwrap();
+            let (path, budget_n) = match rest.rsplit_once(':') {
+                Some((path, n)) if n.parse::<usize>().is_ok() => {
+                    (path, n.parse::<usize>().ok())
+                }
+                _ => (rest, budget),
+            };
+            let w = crate::learned::load(Path::new(path))?;
+            let arr: [f32; FEATURE_DIM] = w
+                .weights
+                .clone()
+                .try_into()
+                .map_err(|_| anyhow::anyhow!("weights length must be {}", FEATURE_DIM))?;
+            let mut r = TieredRouter::new(svc, LearnedPolicy::new(arr, w.bias, w.threshold))
+                .with_clusters(k)
+                .with_variation(v);
+            if let Some(b) = budget_n {
+                // The learned router's cheap tier is the (faithful) heuristic, so
+                // over-budget demotions fall back to T0, not lossy T2 batching.
+                r = r.with_budget(Budget::per_tick(b).demoting_to(Tier::T0Heuristic));
             }
             Arc::new(r)
         }
