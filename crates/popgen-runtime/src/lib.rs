@@ -403,6 +403,19 @@ async fn process_tick_inner(
     let ctx = TickContext::new(tick, time, config.sim_delta());
 
     // Pass A: perception + state update; snapshot decision requests under lock.
+    //
+    // For the Schelling-style conformity study (config.social_signal), we
+    // first snapshot every agent's position + current activity under a brief
+    // read lock so that during the write-locked main loop we can compute each
+    // agent's "neighbor doing signal_action" count without re-borrowing.
+    let neighbor_snapshot: Option<Vec<(AgentId, (f32, f32), Option<String>)>> =
+        config.social_signal.as_ref().map(|_| {
+            let r = agents.read();
+            r.iter()
+                .map(|(id, a)| (*id, a.position, a.current_activity.clone()))
+                .collect()
+        });
+
     let requests: Vec<(AgentId, DecisionRequest)> = {
         let mut agents = agents.write();
         let mut panicked = Vec::new();
@@ -420,7 +433,20 @@ async fn process_tick_inner(
                 continue;
             }
             if router.is_some() {
-                reqs.push((*id, agent.build_decision_request(&config.decision_actions)));
+                // Build per-agent extras (neighbor signal for the Schelling
+                // study; other rows of the taxonomy can add their own keys
+                // here). Heuristic tier ignores extras entirely; the LLM tier
+                // sees them via DecisionRequest.context.
+                let extras = neighbor_signal_extras(
+                    *id,
+                    agent.position,
+                    config.social_signal.as_ref(),
+                    neighbor_snapshot.as_deref(),
+                );
+                reqs.push((
+                    *id,
+                    agent.build_decision_request(&config.decision_actions, extras.as_ref()),
+                ));
             }
         }
         for id in &panicked {
@@ -536,6 +562,60 @@ async fn process_tick_inner(
 /// order in which agents are iterated (the agent map is a `HashMap`), so runs
 /// with the same seed are reproducible. The canonical decision/activity site is
 /// the `agent_task` in [`Runtime::run`].
+/// Build the per-agent neighbor-signal context for the Schelling-style
+/// conformity study (row 4 of the decision taxonomy).
+///
+/// When `social_signal` is `Some`, scans the `snapshot` of (id, position,
+/// activity) for agents within `radius` of `me_pos` (excluding `me_id`),
+/// counts how many are currently doing `signal_action`, and emits two
+/// context keys: a human-readable `"social_signal"` line and a structured
+/// `"neighbor_signal_fraction"` (used by analysis). Returns `None` when no
+/// social signal is configured, so the heuristic path is exactly unchanged.
+fn neighbor_signal_extras(
+    me_id: AgentId,
+    me_pos: (f32, f32),
+    social_signal: Option<&crate::config::SocialSignalConfig>,
+    snapshot: Option<&[(AgentId, (f32, f32), Option<String>)]>,
+) -> Option<HashMap<String, String>> {
+    let cfg = social_signal?;
+    let snap = snapshot?;
+    let radius2 = cfg.radius * cfg.radius;
+    let (mut nearby, mut signaling) = (0usize, 0usize);
+    for (other_id, other_pos, other_activity) in snap {
+        if *other_id == me_id {
+            continue;
+        }
+        let dx = other_pos.0 - me_pos.0;
+        let dy = other_pos.1 - me_pos.1;
+        if dx * dx + dy * dy > radius2 {
+            continue;
+        }
+        nearby += 1;
+        if other_activity
+            .as_deref()
+            .map(|a| a.contains(&cfg.signal_action))
+            .unwrap_or(false)
+        {
+            signaling += 1;
+        }
+    }
+    let mut m = HashMap::new();
+    m.insert(
+        "social_signal".to_string(),
+        format!(
+            "Of {} nearby people, {} are currently {}.",
+            nearby, signaling, cfg.signal_action
+        ),
+    );
+    let frac = if nearby == 0 {
+        0.0
+    } else {
+        signaling as f32 / nearby as f32
+    };
+    m.insert("neighbor_signal_fraction".to_string(), format!("{:.3}", frac));
+    Some(m)
+}
+
 fn agent_rng(seed: u64, tick: u64, id: AgentId) -> rand::rngs::StdRng {
     let uuid = id.0.as_u128();
     let id_mix = (uuid as u64) ^ ((uuid >> 64) as u64);

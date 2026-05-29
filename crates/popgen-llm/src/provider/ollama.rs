@@ -7,7 +7,9 @@ use crate::error::{LlmError, LlmResult};
 use crate::provider::{ChatRequest, ChatResponse, Choice, HealthStatus, LlmProvider, Message, ResponseMessage, Usage};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Semaphore;
 use tracing::{debug, warn};
 
 /// Ollama provider configuration
@@ -30,6 +32,11 @@ pub struct OllamaConfig {
     pub max_retries: u32,
     /// Retry delay base (exponential backoff)
     pub retry_delay: Duration,
+    /// Maximum concurrent in-flight requests against the endpoint. Hosted
+    /// endpoints (Ollama Cloud) rate-limit by RPM and don't handle large
+    /// bursts well; capping concurrency here means a 16-agent simulation
+    /// won't fire 16 requests in lockstep. Local Ollama can go higher.
+    pub max_concurrent: usize,
 }
 
 impl Default for OllamaConfig {
@@ -40,9 +47,21 @@ impl Default for OllamaConfig {
             api_key: None,
             max_tokens: 256,
             temperature: 0.7,
-            timeout: Duration::from_secs(60),
-            max_retries: 3,
+            timeout: Duration::from_secs(120),
+            max_retries: 2,
             retry_delay: Duration::from_millis(1000),
+            // 2 in-flight requests + at most 2 retries per call: a deliberate
+            // tradeoff after empirically characterising gpt-oss:20b on Ollama
+            // Cloud at this account tier. The model returns HTTP 200 with
+            // empty `content` ~20% of calls (it burns its budget in
+            // `thinking`). At higher concurrency the rate climbs and the
+            // per-minute window throws 429s; with too many retries the
+            // wallclock balloons (we saw 2h+ for one 1280-call run). This
+            // setting lets a 16-agent / 40-tick experiment complete in well
+            // under an hour; agents whose calls fail past 2 retries fall
+            // through to the heuristic and the fallback rate is reported as
+            // a measurement caveat. Local Ollama can override upward.
+            max_concurrent: 2,
         }
     }
 }
@@ -51,6 +70,8 @@ impl Default for OllamaConfig {
 pub struct OllamaProvider {
     client: Client,
     config: OllamaConfig,
+    /// Semaphore bounding concurrent requests against the endpoint.
+    inflight: Arc<Semaphore>,
 }
 
 impl OllamaProvider {
@@ -63,7 +84,12 @@ impl OllamaProvider {
             .build()
             .map_err(|e| LlmError::ConfigError(e.to_string()))?;
 
-        Ok(Self { client, config })
+        let inflight = Arc::new(Semaphore::new(config.max_concurrent.max(1)));
+        Ok(Self {
+            client,
+            config,
+            inflight,
+        })
     }
 
     /// Validate configuration
@@ -137,9 +163,38 @@ impl OllamaProvider {
         let status = response.status();
 
         if status.is_success() {
-            let chat_response: OllamaChatResponse =
-                response.json().await.map_err(LlmError::from)?;
-            Ok(chat_response)
+            // Read the body as text first so we can surface it in any parse
+            // error (the diagnostic dies as "EOF at line 1 column 0" otherwise,
+            // and we can't tell empty-body from malformed-JSON from
+            // unexpected-shape).
+            let body = response.text().await.map_err(LlmError::from)?;
+            match serde_json::from_str::<OllamaChatResponse>(&body) {
+                Ok(parsed) => {
+                    // Under burst load, Ollama Cloud sometimes returns a
+                    // well-formed envelope (done=true, eval_count>0, even
+                    // a non-empty `thinking` field) but with `content`
+                    // empty — a soft-rate-limit signature. Treat that as
+                    // a retryable transient failure so the retry loop's
+                    // 60-second backoff has a chance to recover.
+                    if parsed.message.content.trim().is_empty() {
+                        return Err(LlmError::Unavailable(
+                            "Empty content from upstream (likely soft rate-limit)"
+                                .to_string(),
+                        ));
+                    }
+                    Ok(parsed)
+                }
+                Err(e) => {
+                    let preview: String =
+                        body.chars().take(200).collect();
+                    Err(LlmError::ParseError(format!(
+                        "{} | body[{}]={:?}",
+                        e,
+                        body.len(),
+                        preview
+                    )))
+                }
+            }
         } else if status.as_u16() == 429 {
             Err(LlmError::RateLimited {
                 retry_after_ms: 60000,
@@ -222,14 +277,39 @@ impl LlmProvider for OllamaProvider {
         };
 
         let mut last_error = None;
-        for attempt in 0..=self.config.max_retries {
-            if attempt > 0 {
-                let delay = self.config.retry_delay * 2u32.pow(attempt - 1);
-                debug!(attempt, delay_ms = delay.as_millis(), "Retrying Ollama request");
-                tokio::time::sleep(delay).await;
+        // Compute the next-retry delay from the *kind* of failure: rate-limit
+        // responses ship a server-suggested wait (typically 60s on Ollama
+        // Cloud); generic transient failures and HTTP-200-with-empty-body
+        // (parse errors — symptoms of soft rate-limiting from a saturated
+        // hosted endpoint) get a jittered linear backoff that's long enough
+        // to let the upstream RPM window roll over.
+        let mut next_delay = |attempt: u32, err: &LlmError| -> Duration {
+            match err {
+                LlmError::RateLimited { retry_after_ms } => {
+                    Duration::from_millis(*retry_after_ms)
+                }
+                LlmError::ParseError(_) | LlmError::Unavailable(_) | LlmError::ApiError { .. } => {
+                    // 10s, 15s, 20s, … — slow enough to let the per-minute
+                    // RPM/TPM window drain on bursty Ollama Cloud loads.
+                    Duration::from_millis(10_000 + 5_000 * attempt as u64)
+                }
+                _ => self.config.retry_delay * 2u32.pow(attempt.min(6)),
             }
-
-            match self.send_chat(&ollama_request).await {
+        };
+        for attempt in 0..=self.config.max_retries {
+            // Hold the semaphore for the HTTP send only; release before the
+            // retry sleep so other agents in flight can make progress while
+            // this agent waits out a 60s rate-limit backoff.
+            let result = {
+                let _permit = self
+                    .inflight
+                    .acquire()
+                    .await
+                    .map_err(|e| LlmError::Unavailable(format!("semaphore closed: {}", e)))?;
+                self.send_chat(&ollama_request).await
+                // _permit dropped here, before we possibly sleep below
+            };
+            match result {
                 Ok(response) => {
                     return Ok(ChatResponse {
                         id: response.created_at,
@@ -252,14 +332,16 @@ impl LlmProvider for OllamaProvider {
                     });
                 }
                 Err(e) => {
+                    if matches!(e, LlmError::ConfigError(_)) {
+                        // Non-recoverable.
+                        return Err(e);
+                    }
                     warn!(attempt, error = %e, "Ollama request failed");
+                    let delay = next_delay(attempt, &e);
                     last_error = Some(e);
-
-                    if let Some(ref err) = last_error {
-                        match err {
-                            LlmError::ConfigError(_) | LlmError::ParseError(_) => break,
-                            _ => {}
-                        }
+                    if attempt < self.config.max_retries {
+                        debug!(attempt, delay_ms = delay.as_millis(), "Retrying Ollama request");
+                        tokio::time::sleep(delay).await;
                     }
                 }
             }

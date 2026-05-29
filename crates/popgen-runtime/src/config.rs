@@ -50,6 +50,25 @@ pub struct RuntimeConfig {
     /// menu (e.g. a prosocial "help") lets it represent decisions the heuristic
     /// structurally cannot, which is the positive ("consequential") case.
     pub decision_actions: Vec<String>,
+
+    /// Optional social-context signal injected into each LLM decision prompt:
+    /// the count of nearby agents currently doing `signal_action` and the total
+    /// count of agents within `radius`. The heuristic tier cannot see this; the
+    /// LLM tier can. Used for the Schelling-style conformity experiment (row 4
+    /// of the decision taxonomy).
+    pub social_signal: Option<SocialSignalConfig>,
+}
+
+/// Configuration for the neighbor-action social signal (row 4 / Schelling
+/// study). When set on a scenario, runtime Pass A computes, for each agent,
+/// how many other agents within `radius` are currently doing `signal_action`
+/// and surfaces the count into the agent's decision-request context.
+#[derive(Clone, Debug)]
+pub struct SocialSignalConfig {
+    /// The action whose neighbor prevalence is reported (e.g. `"attend_event"`).
+    pub signal_action: String,
+    /// Euclidean radius for "nearby" in world units.
+    pub radius: f32,
 }
 
 impl Default for RuntimeConfig {
@@ -71,6 +90,7 @@ impl Default for RuntimeConfig {
                 .iter()
                 .map(|s| s.to_string())
                 .collect(),
+            social_signal: None,
         }
     }
 }

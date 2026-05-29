@@ -267,9 +267,16 @@ impl LlmService for OpenAiLlmService {
     }
 }
 
-/// Parse a decision from JSON response
+/// Parse a decision from JSON response.
+///
+/// Reasoning models (notably `gpt-oss:20b` on Ollama Cloud) often wrap the
+/// JSON object in a markdown code fence (```json … ```), even when the system
+/// prompt explicitly asks for raw JSON. Rather than fail those responses
+/// (which silently demote agents to the heuristic and contaminates LLM-vs-
+/// heuristic comparisons), we strip the fence first.
 fn parse_decision(content: &str) -> LlmResult<Decision> {
-    let value: serde_json::Value = serde_json::from_str(content)
+    let cleaned = extract_json_object(content);
+    let value: serde_json::Value = serde_json::from_str(cleaned)
         .map_err(|e| LlmError::ParseError(format!("Invalid JSON: {}", e)))?;
 
     let action = value
@@ -317,6 +324,29 @@ fn parse_decision(content: &str) -> LlmResult<Decision> {
         dialogue,
         confidence,
     })
+}
+
+/// Strip a possible markdown code fence and return the JSON object substring.
+///
+/// Handles three common cases:
+/// 1. Raw JSON object — returned as-is (after trim).
+/// 2. ```json … ``` fenced — strip the fence; the model's thinking-trail
+///    sometimes precedes the fence, so we anchor on the first `{` after the
+///    fence opener.
+/// 3. Free text with an embedded JSON object — locate the first `{` and the
+///    matching last `}` (last byte-aligned slice that parses as JSON).
+fn extract_json_object(s: &str) -> &str {
+    let trimmed = s.trim();
+    if trimmed.starts_with('{') {
+        return trimmed;
+    }
+    // Find a JSON-ish window between the first '{' and the last '}'.
+    if let (Some(start), Some(end)) = (trimmed.find('{'), trimmed.rfind('}')) {
+        if end > start {
+            return &trimmed[start..=end];
+        }
+    }
+    trimmed
 }
 
 /// Mock LLM service for testing

@@ -22,8 +22,18 @@ pub fn action_label(action: &str) -> &'static str {
         "work"
     } else if action.contains("walk") {
         "walk"
-    } else if action.contains("help") || action.contains("cooperat") {
+    } else if action.contains("help") {
         "help"
+    } else if action.contains("cooperate") {
+        "cooperate"
+    } else if action.contains("defect") {
+        "defect"
+    } else if action.contains("attend_event") {
+        "attend_event"
+    } else if action.contains("stay_home") {
+        "stay_home"
+    } else if action.contains("invest") {
+        "invest"
     } else {
         "other"
     }

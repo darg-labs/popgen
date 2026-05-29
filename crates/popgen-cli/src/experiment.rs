@@ -57,6 +57,15 @@ struct RunResult {
     /// Fraction of decisions that were the prosocial "help" action (the
     /// cooperation rate — the macro-statistic for the positive case).
     help_rate: f64,
+    /// Fraction of decisions that were the "attend_event" action (the
+    /// conformity rate — the macro-statistic for the Schelling / row-4 study).
+    attend_event_rate: f64,
+    /// Fraction of decisions that were "cooperate" (the cooperation rate —
+    /// the macro-statistic for the IPD / row-3 study).
+    cooperate_rate: f64,
+    /// Fraction of decisions that were "invest" (the savings/planning rate —
+    /// the macro-statistic for the row-5 study).
+    invest_rate: f64,
 }
 
 /// Fraction of decisions that disagree with the reference, matched by
@@ -105,6 +114,7 @@ pub async fn run_experiment(
     policies: Vec<String>,
     ticks_override: Option<u64>,
     noise_floor: bool,
+    model_override: Option<String>,
 ) -> anyhow::Result<()> {
     let path = Path::new(scenario_path);
     if !path.exists() {
@@ -130,7 +140,9 @@ pub async fn run_experiment(
     for &seed in &seeds {
         for policy in &policy_list {
             tracing::info!("Running policy={} seed={}", policy, seed);
-            let r = run_one(scenario_path, seed, policy, ticks_override).await?;
+            let r =
+                run_one(scenario_path, seed, policy, ticks_override, model_override.as_deref())
+                    .await?;
             tracing::info!(
                 "  → pop {} | calls {} | tokens {} | tiers {:?}",
                 r.population,
@@ -146,7 +158,9 @@ pub async fn run_experiment(
         // trajectory drift) — any policy near it is as faithful as the LLM is to
         // itself.
         if noise_floor {
-            let mut r = run_one(scenario_path, seed, "static-t3", ticks_override).await?;
+            let mut r =
+                run_one(scenario_path, seed, "static-t3", ticks_override, model_override.as_deref())
+                    .await?;
             r.policy = "t3-noise-floor".to_string();
             tracing::info!("  → noise floor (t3 vs t3): pop {} | calls {}", r.population, r.calls);
             results.push(r);
@@ -192,6 +206,7 @@ pub async fn train(
             seed,
             need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
             decision_actions: crate::scenario::decision_actions(&scenario.routing),
+            social_signal: crate::scenario::social_signal_config(&scenario.social),
             ..RuntimeConfig::default()
         };
         let runtime = RuntimeBuilder::new()
@@ -277,12 +292,20 @@ async fn run_one(
     seed: u64,
     policy: &str,
     ticks_override: Option<u64>,
+    model_override: Option<&str>,
 ) -> anyhow::Result<RunResult> {
     let mut scenario = Scenario::load(Path::new(scenario_path))?;
     scenario.simulation.seed = Some(seed); // drives agent generation
     let ticks = ticks_override
         .or(scenario.simulation.ticks)
         .unwrap_or(200);
+
+    // Cross-model ablation: --model overrides the scenario's llm.model. The
+    // rest of the scenario (action menu, social signal, world, seed) stays
+    // fixed so the only varying factor is the model under test.
+    if let (Some(name), Some(llm_cfg)) = (model_override, scenario.llm.as_mut()) {
+        llm_cfg.model = name.to_string();
+    }
 
     let llm = scenario.llm.clone().expect("checked present");
     let (service, router) = build_service_and_router(&llm, policy, &scenario.routing)?;
@@ -292,6 +315,7 @@ async fn run_one(
         seed,
         need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         decision_actions: crate::scenario::decision_actions(&scenario.routing),
+        social_signal: crate::scenario::social_signal_config(&scenario.social),
         ..RuntimeConfig::default()
     };
     let runtime = RuntimeBuilder::new()
@@ -332,7 +356,13 @@ async fn run_one(
 
     let m = service.metrics();
     let total_actions: u64 = actions.values().sum();
-    let help_rate = actions.get("help").copied().unwrap_or(0) as f64 / total_actions.max(1) as f64;
+    let rate = |label: &str| -> f64 {
+        actions.get(label).copied().unwrap_or(0) as f64 / total_actions.max(1) as f64
+    };
+    let help_rate = rate("help");
+    let attend_event_rate = rate("attend_event");
+    let cooperate_rate = rate("cooperate");
+    let invest_rate = rate("invest");
     Ok(RunResult {
         policy: policy.to_string(),
         seed,
@@ -344,6 +374,9 @@ async fn run_one(
         macro_frac: macro_fractions(&snapshot),
         per_decision,
         help_rate,
+        attend_event_rate,
+        cooperate_rate,
+        invest_rate,
     })
 }
 
@@ -473,7 +506,8 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
     // Per-run rows.
     let mut csv = String::from(
         "policy,seed,population,calls,tokens,disagree_vs_ref,action_js_vs_ref,macro_l1_vs_ref,\
-         help_rate,employed,depressed,anxious,incarcerated\n",
+         help_rate,attend_event_rate,cooperate_rate,invest_rate,\
+         employed,depressed,anxious,incarcerated\n",
     );
     // Collect per-policy series for aggregation.
     let mut by_policy: BTreeMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)> = BTreeMap::new(); // tokens, disagree, calls
@@ -488,9 +522,10 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         };
         let f = |k: &str| r.macro_frac.get(k).copied().unwrap_or(0.0);
         csv.push_str(&format!(
-            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{:.3}\n",
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}\n",
             r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
-            r.help_rate, f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
+            r.help_rate, r.attend_event_rate, r.cooperate_rate, r.invest_rate,
+            f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
         ));
         let e = by_policy.entry(r.policy.clone()).or_default();
         e.0.push(r.tokens as f64);

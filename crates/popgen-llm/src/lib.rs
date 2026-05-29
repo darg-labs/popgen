@@ -82,6 +82,7 @@ pub fn create_provider(
                 timeout: config.timeout,
                 max_retries: config.max_retries,
                 retry_delay: config.retry_delay,
+                ..provider::OllamaConfig::default()
             };
             let provider = provider::OllamaProvider::new(ollama_config)?;
             Ok(Box::new(provider))

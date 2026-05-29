@@ -404,9 +404,17 @@ impl AgentActor {
     /// Build an owned decision request snapshot for LLM-tier routing.
     ///
     /// `available_actions` is the menu offered to the LLM (which may be richer
-    /// than the heuristic's need-only vocabulary). Owns all its data so the
-    /// runtime can drop the agent-map lock before awaiting LLM calls.
-    pub fn build_decision_request(&self, available_actions: &[String]) -> DecisionRequest {
+    /// than the heuristic's need-only vocabulary). `extras`, if `Some`, are
+    /// merged into the request's `context` map — used by routing to surface
+    /// per-agent signals (neighbor-action histogram for the conformity study;
+    /// partner-interaction history for the reciprocity study). Owns all its
+    /// data so the runtime can drop the agent-map lock before awaiting LLM
+    /// calls.
+    pub fn build_decision_request(
+        &self,
+        available_actions: &[String],
+        extras: Option<&HashMap<String, String>>,
+    ) -> DecisionRequest {
         let t = &self.core.traits;
         let system_prompt = format!(
             "You are {}, a person in a small town. Personality (Big Five, 0-1): \
@@ -442,6 +450,13 @@ impl AgentActor {
             .map(|m| m.description.clone())
             .collect();
 
+        let mut context = HashMap::new();
+        if let Some(e) = extras {
+            for (k, v) in e {
+                context.insert(k.clone(), v.clone());
+            }
+        }
+
         DecisionRequest {
             agent_id: self.core.id,
             archetype: self.core.archetype,
@@ -452,7 +467,7 @@ impl AgentActor {
             needs_summary,
             emotions_summary: self.emotions.describe().to_string(),
             available_actions: available_actions.to_vec(),
-            context: HashMap::new(),
+            context,
         }
     }
 
@@ -513,6 +528,16 @@ impl AgentActor {
                 // Prosocial action: self-worth (esteem) and belonging (social).
                 self.needs.esteem = (self.needs.esteem + 0.05).min(1.0);
                 self.needs.social = (self.needs.social + 0.03).min(1.0);
+            } else if activity.contains("attend_event") {
+                // Conformity / public-attendance action — small social bump,
+                // intentionally close to need-neutral so the heuristic has no
+                // need-driven reason to pick it. The "right" reason is the
+                // neighbor signal, which only the LLM tier sees.
+                self.needs.social = (self.needs.social + 0.02).min(1.0);
+            } else if activity.contains("stay_home") {
+                // Private alternative to attend_event: small safety bump,
+                // similarly need-neutral.
+                self.needs.safety = (self.needs.safety + 0.02).min(1.0);
             }
         }
 

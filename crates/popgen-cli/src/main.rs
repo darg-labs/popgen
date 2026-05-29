@@ -133,6 +133,11 @@ enum Commands {
         /// Also run a second all-T3 pass per seed to measure the LLM noise floor.
         #[arg(long)]
         noise_floor: bool,
+        /// Override the scenario's `llm.model` (e.g. `gemma3:27b`,
+        /// `gpt-oss:120b`). Used to ablate the same scenario across multiple
+        /// Ollama Cloud models.
+        #[arg(long)]
+        model: Option<String>,
     },
     /// Train the learned router on reference (full-LLM) runs.
     Train {
@@ -399,6 +404,7 @@ async fn run_simulation(
         seed: scenario.simulation.seed.unwrap_or(0),
         need_decay: scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         decision_actions: scenario::decision_actions(&scenario.routing),
+        social_signal: scenario::social_signal_config(&scenario.social),
         ..popgen_runtime::RuntimeConfig::default()
     };
     let mut builder = popgen_runtime::RuntimeBuilder::new().config(config);
@@ -909,8 +915,18 @@ async fn main() -> anyhow::Result<()> {
             policies,
             ticks,
             noise_floor,
+            model,
         }) => {
-            experiment::run_experiment(&scenario, out, seeds, policies, ticks, noise_floor).await?;
+            experiment::run_experiment(
+                &scenario,
+                out,
+                seeds,
+                policies,
+                ticks,
+                noise_floor,
+                model,
+            )
+            .await?;
         }
         Some(Commands::Train {
             scenario,

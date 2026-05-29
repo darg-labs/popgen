@@ -74,6 +74,31 @@ pub struct Scenario {
     /// Decision-tier routing settings (used only when `llm` is set).
     #[serde(default)]
     pub routing: RoutingSettings,
+
+    /// Optional social-context signal (Schelling / row-4 study). When set,
+    /// each LLM decision prompt is augmented with the count of nearby agents
+    /// currently doing `signal_action` within `radius`. The heuristic ignores
+    /// this — that's the structural gap the experiment tests.
+    pub social: Option<SocialSettings>,
+}
+
+/// Configuration for the neighbor-action social signal (row 4 / Schelling).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SocialSettings {
+    /// Which action to count among nearby agents (e.g. `"attend_event"`).
+    pub signal_action: String,
+    /// Euclidean radius for "nearby" in world units.
+    pub radius: f32,
+}
+
+/// Convert the scenario-level social settings into the runtime-level config.
+pub fn social_signal_config(
+    s: &Option<SocialSettings>,
+) -> Option<popgen_runtime::config::SocialSignalConfig> {
+    s.as_ref().map(|x| popgen_runtime::config::SocialSignalConfig {
+        signal_action: x.signal_action.clone(),
+        radius: x.radius,
+    })
 }
 
 /// LLM provider settings.

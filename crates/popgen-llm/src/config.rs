@@ -84,8 +84,11 @@ impl Default for LlmConfig {
             },
             max_tokens: 256,
             temperature: 0.7,
-            timeout: Duration::from_secs(30),
-            max_retries: 3,
+            timeout: Duration::from_secs(60),
+            // Fail-fast: 2 retries (3 total attempts) per call. Beyond that
+            // the agent falls back to the heuristic for that tick. See
+            // OllamaConfig docs for the empirical reasoning.
+            max_retries: 2,
             retry_delay: Duration::from_millis(1000),
             rate_limit_rpm: 60,
             rate_limit_tpm: 90000,
