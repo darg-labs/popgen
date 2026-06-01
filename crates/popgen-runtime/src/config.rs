@@ -57,6 +57,12 @@ pub struct RuntimeConfig {
     /// LLM tier can. Used for the Schelling-style conformity experiment (row 4
     /// of the decision taxonomy).
     pub social_signal: Option<SocialSignalConfig>,
+
+    /// Optional dyadic-pairing scheduler (row-3 / reciprocity study). When
+    /// `Some`, each tick pairs agents up randomly and surfaces partner
+    /// interaction history into paired agents' prompts. The heuristic tier
+    /// is stateless and ignores this.
+    pub dyadic_pairing: Option<DyadicPairingConfig>,
 }
 
 /// Configuration for the neighbor-action social signal (row 4 / Schelling
@@ -69,6 +75,19 @@ pub struct SocialSignalConfig {
     pub signal_action: String,
     /// Euclidean radius for "nearby" in world units.
     pub radius: f32,
+}
+
+/// Configuration for the per-tick dyadic pairing scheduler (row-3 /
+/// reciprocity / IPD study). When set, runtime Pass A pairs agents up
+/// deterministically (seeded by `(seed, tick)`), surfaces each paired
+/// agent's recent interaction history with its current partner into the
+/// LLM's decision-request context, and Pass C logs the resulting (paired)
+/// actions into both agents' dyadic histories.
+#[derive(Clone, Debug)]
+pub struct DyadicPairingConfig {
+    /// How many recent interactions with the current partner to surface in
+    /// the LLM's prompt (typically 3).
+    pub history_depth: usize,
 }
 
 impl Default for RuntimeConfig {
@@ -91,6 +110,7 @@ impl Default for RuntimeConfig {
                 .map(|s| s.to_string())
                 .collect(),
             social_signal: None,
+            dyadic_pairing: None,
         }
     }
 }

@@ -66,6 +66,12 @@ struct RunResult {
     /// Fraction of decisions that were "invest" (the savings/planning rate —
     /// the macro-statistic for the row-5 study).
     invest_rate: f64,
+    /// P(cooperate | partner cooperated last with me). NaN if no such pair.
+    /// Headline number for the row-3 / reciprocity study; tit-for-tat
+    /// produces high `cond_coop_given_coop` and low `cond_coop_given_defect`.
+    cond_coop_given_coop: f64,
+    /// P(cooperate | partner defected last with me). NaN if no such pair.
+    cond_coop_given_defect: f64,
 }
 
 /// Fraction of decisions that disagree with the reference, matched by
@@ -207,6 +213,7 @@ pub async fn train(
             need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
             decision_actions: crate::scenario::decision_actions(&scenario.routing),
             social_signal: crate::scenario::social_signal_config(&scenario.social),
+        dyadic_pairing: crate::scenario::dyadic_pairing_config(&scenario.reciprocity),
             ..RuntimeConfig::default()
         };
         let runtime = RuntimeBuilder::new()
@@ -316,6 +323,7 @@ async fn run_one(
         need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         decision_actions: crate::scenario::decision_actions(&scenario.routing),
         social_signal: crate::scenario::social_signal_config(&scenario.social),
+        dyadic_pairing: crate::scenario::dyadic_pairing_config(&scenario.reciprocity),
         ..RuntimeConfig::default()
     };
     let runtime = RuntimeBuilder::new()
@@ -363,6 +371,13 @@ async fn run_one(
     let attend_event_rate = rate("attend_event");
     let cooperate_rate = rate("cooperate");
     let invest_rate = rate("invest");
+
+    // Row-3 / reciprocity statistics: conditional cooperation rates derived
+    // from the dyadic histories. For each agent, walk its (partner, my,
+    // theirs, tick) entries chronologically; for each entry with a same-
+    // partner predecessor, classify by the partner's previous action.
+    let (cond_coop_given_coop, cond_coop_given_defect) = conditional_cooperation(&runtime);
+
     Ok(RunResult {
         policy: policy.to_string(),
         seed,
@@ -377,7 +392,58 @@ async fn run_one(
         attend_event_rate,
         cooperate_rate,
         invest_rate,
+        cond_coop_given_coop,
+        cond_coop_given_defect,
     })
+}
+
+/// Compute conditional cooperation rates from dyadic histories (row-3 study).
+/// Returns (P(cooperate | partner cooperated last with me),
+///          P(cooperate | partner defected last with me)).
+/// The Axelrod-style reciprocity signal is the asymmetry between the two.
+fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
+    use std::collections::HashMap as HM;
+    // Per-(agent, partner) chronological lists of entries.
+    let mut by_pair: HM<(popgen_core::AgentId, popgen_core::AgentId),
+                       Vec<popgen_runtime::actor::DyadicEntry>> = HM::new();
+    for (agent, entry) in runtime.dyadic_entries() {
+        by_pair.entry((agent, entry.partner)).or_default().push(entry);
+    }
+    // Sort each pair's entries by tick to be safe.
+    for v in by_pair.values_mut() {
+        v.sort_by_key(|e| e.tick);
+    }
+    let (mut coop_given_coop, mut tot_given_coop) = (0u64, 0u64);
+    let (mut coop_given_defect, mut tot_given_defect) = (0u64, 0u64);
+    for entries in by_pair.values() {
+        for w in entries.windows(2) {
+            let prev = &w[0]; // partner's action then
+            let curr = &w[1]; // my action now
+            let me_coop = curr.my_action.contains("cooperate");
+            if prev.partner_action.contains("cooperate") {
+                tot_given_coop += 1;
+                if me_coop {
+                    coop_given_coop += 1;
+                }
+            } else if prev.partner_action.contains("defect") {
+                tot_given_defect += 1;
+                if me_coop {
+                    coop_given_defect += 1;
+                }
+            }
+        }
+    }
+    let p_c = if tot_given_coop == 0 {
+        f64::NAN
+    } else {
+        coop_given_coop as f64 / tot_given_coop as f64
+    };
+    let p_d = if tot_given_defect == 0 {
+        f64::NAN
+    } else {
+        coop_given_defect as f64 / tot_given_defect as f64
+    };
+    (p_c, p_d)
 }
 
 /// Build a fresh LLM service (kept concrete for cost metrics) and a router for
@@ -507,6 +573,7 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
     let mut csv = String::from(
         "policy,seed,population,calls,tokens,disagree_vs_ref,action_js_vs_ref,macro_l1_vs_ref,\
          help_rate,attend_event_rate,cooperate_rate,invest_rate,\
+         cond_coop_given_coop,cond_coop_given_defect,\
          employed,depressed,anxious,incarcerated\n",
     );
     // Collect per-policy series for aggregation.
@@ -521,10 +588,14 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
             None => (f64::NAN, f64::NAN, f64::NAN),
         };
         let f = |k: &str| r.macro_frac.get(k).copied().unwrap_or(0.0);
+        // Render NaN as empty (CSV-friendly) for the conditional-cooperation
+        // cells when a model never paired or never had a same-partner repeat.
+        let nan_str = |x: f64| if x.is_nan() { String::new() } else { format!("{:.3}", x) };
         csv.push_str(&format!(
-            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}\n",
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{},{},{:.3},{:.3},{:.3},{:.3}\n",
             r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
             r.help_rate, r.attend_event_rate, r.cooperate_rate, r.invest_rate,
+            nan_str(r.cond_coop_given_coop), nan_str(r.cond_coop_given_defect),
             f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
         ));
         let e = by_policy.entry(r.policy.clone()).or_default();

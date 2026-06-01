@@ -357,6 +357,21 @@ impl Runtime {
         let agents = self.agents.read();
         agents.values().map(|a| (a.core.clone(), a.position)).collect()
     }
+
+    /// Snapshot of every agent's dyadic interaction history (row-3 /
+    /// reciprocity study). Returned as a flat list of `(agent, entry)`
+    /// pairs so the experiment harness can compute conditional-cooperation
+    /// rates and other dyadic statistics without exposing the actor types.
+    pub fn dyadic_entries(&self) -> Vec<(AgentId, crate::actor::DyadicEntry)> {
+        let agents = self.agents.read();
+        let mut out = Vec::new();
+        for (id, actor) in agents.iter() {
+            for e in actor.dyadic.entries() {
+                out.push((*id, e.clone()));
+            }
+        }
+        out
+    }
 }
 
 /// One agent's applied decision for a tick (for experiment logging).
@@ -416,6 +431,32 @@ async fn process_tick_inner(
                 .collect()
         });
 
+    // Dyadic-pairing scheduler for the reciprocity / row-3 study. A
+    // deterministic random pairing of agents per tick (seeded by `(seed,
+    // tick)`); each paired agent gets its partner's id surfaced into its
+    // decision-request context, with the last few interactions inlined.
+    // Unpaired agents (the odd one out) fall through to ordinary decisions.
+    let pairing: Option<HashMap<AgentId, AgentId>> = config.dyadic_pairing.as_ref().map(|_| {
+        let mut ids: Vec<AgentId> = agents.read().keys().copied().collect();
+        ids.sort_by_key(|id| id.0.as_u128()); // deterministic input order
+        let mut rng = rand::rngs::StdRng::seed_from_u64(
+            config
+                .seed
+                .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+                ^ tick.wrapping_mul(0xD1B5_4A32_D192_ED03),
+        );
+        use rand::seq::SliceRandom;
+        ids.shuffle(&mut rng);
+        let mut pairs = HashMap::new();
+        for chunk in ids.chunks(2) {
+            if chunk.len() == 2 {
+                pairs.insert(chunk[0], chunk[1]);
+                pairs.insert(chunk[1], chunk[0]);
+            }
+        }
+        pairs
+    });
+
     let requests: Vec<(AgentId, DecisionRequest)> = {
         let mut agents = agents.write();
         let mut panicked = Vec::new();
@@ -433,19 +474,29 @@ async fn process_tick_inner(
                 continue;
             }
             if router.is_some() {
-                // Build per-agent extras (neighbor signal for the Schelling
-                // study; other rows of the taxonomy can add their own keys
-                // here). Heuristic tier ignores extras entirely; the LLM tier
-                // sees them via DecisionRequest.context.
-                let extras = neighbor_signal_extras(
+                // Build per-agent extras: neighbor signal for the Schelling
+                // study, partner-history for the reciprocity study. Both
+                // surface into DecisionRequest.context, which the LLM sees
+                // and the heuristic ignores. Either or both may be present.
+                let mut extras = neighbor_signal_extras(
                     *id,
                     agent.position,
                     config.social_signal.as_ref(),
                     neighbor_snapshot.as_deref(),
-                );
+                )
+                .unwrap_or_default();
+                if let (Some(pairs), Some(cfg)) =
+                    (pairing.as_ref(), config.dyadic_pairing.as_ref())
+                {
+                    if let Some(partner) = pairs.get(id) {
+                        let history = format_partner_history(agent, *partner, cfg.history_depth);
+                        extras.insert("partner".to_string(), history);
+                    }
+                }
+                let extras_opt = if extras.is_empty() { None } else { Some(&extras) };
                 reqs.push((
                     *id,
-                    agent.build_decision_request(&config.decision_actions, extras.as_ref()),
+                    agent.build_decision_request(&config.decision_actions, extras_opt),
                 ));
             }
         }
@@ -498,6 +549,32 @@ async fn process_tick_inner(
         }
         for id in panicked {
             agents.remove(&id);
+        }
+
+        // Dyadic logging (row-3 / reciprocity): after all decisions are
+        // applied, snapshot each paired agent's just-set current_activity and
+        // push the (me, them, tick) tuple into both agents' dyadic histories.
+        // The double push (id->partner and partner->id) means each agent's
+        // history is symmetric from its own perspective.
+        if let Some(pairs) = pairing.as_ref() {
+            let actions: HashMap<AgentId, String> = agents
+                .iter()
+                .filter_map(|(id, a)| a.current_activity.clone().map(|act| (*id, act)))
+                .collect();
+            for (id, partner) in pairs {
+                let my_a = actions.get(id).cloned();
+                let their_a = actions.get(partner).cloned();
+                if let (Some(my_action), Some(partner_action)) = (my_a, their_a) {
+                    if let Some(actor) = agents.get_mut(id) {
+                        actor.dyadic.push(crate::actor::DyadicEntry {
+                            partner: *partner,
+                            my_action,
+                            partner_action,
+                            tick,
+                        });
+                    }
+                }
+            }
         }
     }
 
@@ -614,6 +691,43 @@ fn neighbor_signal_extras(
     };
     m.insert("neighbor_signal_fraction".to_string(), format!("{:.3}", frac));
     Some(m)
+}
+
+/// Format an agent's recent interaction history with `partner` into a single
+/// natural-language string for the LLM's decision-request context (row-3 /
+/// reciprocity study). Returns a "first interaction" sentence when no prior
+/// entries exist with this partner, so the LLM prompt is always informative.
+fn format_partner_history(
+    agent: &AgentActor,
+    partner: AgentId,
+    depth: usize,
+) -> String {
+    // Use only the first 8 hex chars of the UUID so the prompt is compact
+    // and the LLM can refer back to the same id consistently across ticks.
+    let partner_label = {
+        let s = partner.0.to_string();
+        s.chars().take(8).collect::<String>()
+    };
+    let recent = agent.dyadic.recent_with(partner, depth);
+    if recent.is_empty() {
+        return format!(
+            "You are interacting with Agent {} for the first time. \
+             Choose 'cooperate' or 'defect'.",
+            partner_label
+        );
+    }
+    // Recent is newest-first; reverse to chronological for the prompt.
+    let parts: Vec<String> = recent
+        .iter()
+        .rev()
+        .map(|e| format!("I {} / they {}", e.my_action, e.partner_action))
+        .collect();
+    format!(
+        "You are interacting with Agent {} again. Past interactions \
+         (oldest first): {}. Choose 'cooperate' or 'defect'.",
+        partner_label,
+        parts.join("; ")
+    )
 }
 
 fn agent_rng(seed: u64, tick: u64, id: AgentId) -> rand::rngs::StdRng {

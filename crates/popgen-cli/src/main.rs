@@ -405,6 +405,7 @@ async fn run_simulation(
         need_decay: scenario::need_decay_factors(scenario.simulation.need_decay_scale),
         decision_actions: scenario::decision_actions(&scenario.routing),
         social_signal: scenario::social_signal_config(&scenario.social),
+        dyadic_pairing: scenario::dyadic_pairing_config(&scenario.reciprocity),
         ..popgen_runtime::RuntimeConfig::default()
     };
     let mut builder = popgen_runtime::RuntimeBuilder::new().config(config);

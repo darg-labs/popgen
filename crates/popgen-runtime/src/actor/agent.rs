@@ -66,6 +66,12 @@ pub struct AgentActor {
     /// Memory stream (most recent first)
     pub memories: VecDeque<Memory>,
 
+    /// Dyadic interaction memory (last N (partner, my-action, their-action,
+    /// tick) tuples). Populated by the runtime's pairing scheduler when the
+    /// reciprocity / row-3 experiment is enabled; otherwise stays empty.
+    /// The LLM tier reads this to do tit-for-tat; the heuristic tier cannot.
+    pub dyadic: super::dyadic::DyadicHistory,
+
     /// Plugin states (type-erased)
     pub plugin_states: HashMap<ConditionId, Box<dyn Any + Send + Sync>>,
 
@@ -93,6 +99,7 @@ impl AgentActor {
             emotions: EmotionalState::default(),
             needs: NeedState::default(),
             memories: VecDeque::with_capacity(100),
+            dyadic: super::dyadic::DyadicHistory::default(),
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (0.0, 0.0),
@@ -109,6 +116,7 @@ impl AgentActor {
             emotions: EmotionalState::default(),
             needs: NeedState::default(),
             memories: VecDeque::with_capacity(100),
+            dyadic: super::dyadic::DyadicHistory::default(),
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (x, y),
@@ -538,6 +546,17 @@ impl AgentActor {
                 // Private alternative to attend_event: small safety bump,
                 // similarly need-neutral.
                 self.needs.safety = (self.needs.safety + 0.02).min(1.0);
+            } else if activity.contains("cooperate") {
+                // Reciprocity / IPD experiment (row 3). Both cooperate and
+                // defect carry deliberately-tiny need bumps so the heuristic
+                // has no need-driven reason to prefer either; the "right"
+                // reason to cooperate or defect is the agent's partner-
+                // interaction history, which only the LLM tier sees.
+                self.needs.social = (self.needs.social + 0.01).min(1.0);
+            } else if activity.contains("defect") {
+                // Symmetric small bump on a different need so the choice is
+                // not need-pinned.
+                self.needs.esteem = (self.needs.esteem + 0.01).min(1.0);
             }
         }
 

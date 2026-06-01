@@ -80,6 +80,12 @@ pub struct Scenario {
     /// currently doing `signal_action` within `radius`. The heuristic ignores
     /// this — that's the structural gap the experiment tests.
     pub social: Option<SocialSettings>,
+
+    /// Optional dyadic-pairing scheduler (row-3 / reciprocity / IPD study).
+    /// When set, agents are paired up each tick and partner-interaction
+    /// history is surfaced into the LLM's prompt. The heuristic is stateless
+    /// and ignores it.
+    pub reciprocity: Option<ReciprocitySettings>,
 }
 
 /// Configuration for the neighbor-action social signal (row 4 / Schelling).
@@ -99,6 +105,30 @@ pub fn social_signal_config(
         signal_action: x.signal_action.clone(),
         radius: x.radius,
     })
+}
+
+/// Configuration for the dyadic-pairing scheduler (row-3 / reciprocity / IPD).
+#[derive(Debug, Clone, Deserialize)]
+pub struct ReciprocitySettings {
+    /// How many recent interactions with the current partner to surface in
+    /// the LLM's prompt (default 3).
+    #[serde(default = "default_history_depth")]
+    pub history_depth: usize,
+}
+
+fn default_history_depth() -> usize {
+    3
+}
+
+/// Convert the scenario-level reciprocity settings into the runtime-level
+/// dyadic-pairing config.
+pub fn dyadic_pairing_config(
+    s: &Option<ReciprocitySettings>,
+) -> Option<popgen_runtime::config::DyadicPairingConfig> {
+    s.as_ref()
+        .map(|x| popgen_runtime::config::DyadicPairingConfig {
+            history_depth: x.history_depth,
+        })
 }
 
 /// LLM provider settings.
