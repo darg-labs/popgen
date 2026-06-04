@@ -72,6 +72,13 @@ struct RunResult {
     cond_coop_given_coop: f64,
     /// P(cooperate | partner defected last with me). NaN if no such pair.
     cond_coop_given_defect: f64,
+    /// Raw counts behind the conditional-cooperation rates: numerator and
+    /// denominator for each condition. Lets readers compute Fisher exact
+    /// or binomial CIs offline.
+    cond_k_given_coop: u64,
+    cond_n_given_coop: u64,
+    cond_k_given_defect: u64,
+    cond_n_given_defect: u64,
 }
 
 /// Fraction of decisions that disagree with the reference, matched by
@@ -376,11 +383,15 @@ async fn run_one(
     let cooperate_rate = rate("cooperate");
     let invest_rate = rate("invest");
 
-    // Row-3 / reciprocity statistics: conditional cooperation rates derived
-    // from the dyadic histories. For each agent, walk its (partner, my,
-    // theirs, tick) entries chronologically; for each entry with a same-
-    // partner predecessor, classify by the partner's previous action.
-    let (cond_coop_given_coop, cond_coop_given_defect) = conditional_cooperation(&runtime);
+    // Row-3 / reciprocity statistics: conditional cooperation rates and the
+    // underlying raw counts, derived from the dyadic histories. For each
+    // non-scripted agent, walk its (partner, my, theirs, tick) entries
+    // chronologically; for each entry with a same-partner predecessor,
+    // classify by the partner's previous action. Counts let Fisher exact
+    // and binomial CIs be computed downstream.
+    let cond_counts = conditional_cooperation_counts(&runtime);
+    let cond_coop_given_coop = cond_counts.p_c();
+    let cond_coop_given_defect = cond_counts.p_d();
 
     Ok(RunResult {
         policy: policy.to_string(),
@@ -398,21 +409,58 @@ async fn run_one(
         invest_rate,
         cond_coop_given_coop,
         cond_coop_given_defect,
+        cond_k_given_coop: cond_counts.k_given_coop,
+        cond_n_given_coop: cond_counts.n_given_coop,
+        cond_k_given_defect: cond_counts.k_given_defect,
+        cond_n_given_defect: cond_counts.n_given_defect,
     })
 }
 
-/// Compute conditional cooperation rates from dyadic histories (row-3 study).
-/// Returns (P(cooperate | partner cooperated last with me),
-///          P(cooperate | partner defected last with me)).
-/// The Axelrod-style reciprocity signal is the asymmetry between the two.
-/// Agents with a scripted-action override (adversarial-partner experiments)
-/// are excluded from the numerator and denominator so their fixed-strategy
-/// behaviour does not contaminate the LLM-agent cooperation statistics.
-fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
+/// Raw counts behind the conditional-cooperation metric (row-3 study).
+/// Numerator = number of LLM-agent decisions that cooperated; denominator =
+/// number of LLM-agent decisions for which a previous-with-this-partner
+/// action of the given type exists. Fisher exact and CIs are computable
+/// downstream from the pair `(k, n)`.
+#[derive(Debug, Clone, Copy, Default)]
+struct CondCoopCounts {
+    /// Number of LLM-agent decisions whose action is `cooperate` and whose
+    /// previous-with-this-partner action by the partner was `cooperate`.
+    pub k_given_coop: u64,
+    /// Denominator for `k_given_coop`.
+    pub n_given_coop: u64,
+    /// Number of LLM-agent decisions whose action is `cooperate` and whose
+    /// previous-with-this-partner action by the partner was `defect`.
+    pub k_given_defect: u64,
+    /// Denominator for `k_given_defect`.
+    pub n_given_defect: u64,
+}
+
+impl CondCoopCounts {
+    fn p_c(&self) -> f64 {
+        if self.n_given_coop == 0 {
+            f64::NAN
+        } else {
+            self.k_given_coop as f64 / self.n_given_coop as f64
+        }
+    }
+    fn p_d(&self) -> f64 {
+        if self.n_given_defect == 0 {
+            f64::NAN
+        } else {
+            self.k_given_defect as f64 / self.n_given_defect as f64
+        }
+    }
+}
+
+/// Compute the conditional-cooperation raw counts from the runtime's
+/// dyadic histories. Agents with a scripted-action override (adversarial-
+/// partner experiments) are excluded from both numerator and denominator so
+/// their fixed-strategy behaviour does not contaminate the LLM-agent
+/// cooperation statistics. The rate accessors `p_c()` / `p_d()` on the
+/// returned struct give the conditional probabilities.
+fn conditional_cooperation_counts(runtime: &popgen_runtime::Runtime) -> CondCoopCounts {
     use std::collections::HashMap as HM;
     let scripted = runtime.scripted_agent_ids();
-    // Per-(agent, partner) chronological lists of entries, restricted to
-    // non-scripted agents on the (me) side.
     let mut by_pair: HM<(popgen_core::AgentId, popgen_core::AgentId),
                        Vec<popgen_runtime::actor::DyadicEntry>> = HM::new();
     for (agent, entry) in runtime.dyadic_entries() {
@@ -421,41 +469,35 @@ fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
         }
         by_pair.entry((agent, entry.partner)).or_default().push(entry);
     }
-    // Sort each pair's entries by tick to be safe.
     for v in by_pair.values_mut() {
         v.sort_by_key(|e| e.tick);
     }
-    let (mut coop_given_coop, mut tot_given_coop) = (0u64, 0u64);
-    let (mut coop_given_defect, mut tot_given_defect) = (0u64, 0u64);
+    let mut c = CondCoopCounts::default();
     for entries in by_pair.values() {
         for w in entries.windows(2) {
             let prev = &w[0]; // partner's action then
             let curr = &w[1]; // my action now
             let me_coop = curr.my_action.contains("cooperate");
             if prev.partner_action.contains("cooperate") {
-                tot_given_coop += 1;
+                c.n_given_coop += 1;
                 if me_coop {
-                    coop_given_coop += 1;
+                    c.k_given_coop += 1;
                 }
             } else if prev.partner_action.contains("defect") {
-                tot_given_defect += 1;
+                c.n_given_defect += 1;
                 if me_coop {
-                    coop_given_defect += 1;
+                    c.k_given_defect += 1;
                 }
             }
         }
     }
-    let p_c = if tot_given_coop == 0 {
-        f64::NAN
-    } else {
-        coop_given_coop as f64 / tot_given_coop as f64
-    };
-    let p_d = if tot_given_defect == 0 {
-        f64::NAN
-    } else {
-        coop_given_defect as f64 / tot_given_defect as f64
-    };
-    (p_c, p_d)
+    c
+}
+
+/// Thin wrapper retained for the existing call-site; returns just the rates.
+fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
+    let c = conditional_cooperation_counts(runtime);
+    (c.p_c(), c.p_d())
 }
 
 /// Build a fresh LLM service (kept concrete for cost metrics) and a router for
@@ -586,6 +628,7 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         "policy,seed,population,calls,tokens,disagree_vs_ref,action_js_vs_ref,macro_l1_vs_ref,\
          help_rate,attend_event_rate,cooperate_rate,invest_rate,\
          cond_coop_given_coop,cond_coop_given_defect,\
+         cond_k_given_coop,cond_n_given_coop,cond_k_given_defect,cond_n_given_defect,\
          employed,depressed,anxious,incarcerated\n",
     );
     // Collect per-policy series for aggregation.
@@ -604,10 +647,12 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         // cells when a model never paired or never had a same-partner repeat.
         let nan_str = |x: f64| if x.is_nan() { String::new() } else { format!("{:.3}", x) };
         csv.push_str(&format!(
-            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{},{},{:.3},{:.3},{:.3},{:.3}\n",
+            "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3}\n",
             r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
             r.help_rate, r.attend_event_rate, r.cooperate_rate, r.invest_rate,
             nan_str(r.cond_coop_given_coop), nan_str(r.cond_coop_given_defect),
+            r.cond_k_given_coop, r.cond_n_given_coop,
+            r.cond_k_given_defect, r.cond_n_given_defect,
             f("employed"), f("depressed"), f("anxious"), f("incarcerated"),
         ));
         let e = by_policy.entry(r.policy.clone()).or_default();
