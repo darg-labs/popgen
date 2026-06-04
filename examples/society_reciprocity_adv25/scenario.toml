@@ -1,0 +1,48 @@
+# Ablation: 25% scripted defectors (12 LLM agents + 4 always-defect).
+# All other settings identical to examples/society_reciprocity_adversarial/.
+
+name = "Society reciprocity (adv 25%)"
+
+[simulation]
+agents = 16
+ticks_per_second = 100
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+actions = ["eat", "sleep", "talk", "work", "walk", "cooperate", "defect"]
+clusters = 4
+variation = 0.15
+
+[reciprocity]
+history_depth = 3
+
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+[templates.scripted_defect]
+traits = { agreeableness = 0.5, conscientiousness = 0.5, extraversion = 0.5, neuroticism = 0.5 }
+forced_action = "defect"
+
+[[population]]
+template = "prosocial"
+count = 6
+
+[[population]]
+template = "selfinterested"
+count = 6
+
+[[population]]
+template = "scripted_defect"
+count = 4
