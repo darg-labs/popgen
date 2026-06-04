@@ -176,6 +176,22 @@ impl Runtime {
         needs: Option<popgen_core::cognitive::NeedState>,
         emotions: Option<popgen_core::cognitive::EmotionalState>,
     ) -> AgentId {
+        self.spawn_agent_full_scripted(core, x, y, needs, emotions, None)
+    }
+
+    /// Like [`Self::spawn_agent_full`], plus an optional scripted-action
+    /// override. Scripted agents bypass the decision pipeline (heuristic and
+    /// LLM both) and play `forced_action` every tick. Used for adversarial-
+    /// partner experiments.
+    pub fn spawn_agent_full_scripted(
+        &self,
+        core: CoreState,
+        x: f32,
+        y: f32,
+        needs: Option<popgen_core::cognitive::NeedState>,
+        emotions: Option<popgen_core::cognitive::EmotionalState>,
+        forced_action: Option<String>,
+    ) -> AgentId {
         let id = core.id;
         let (sender, receiver) = create_inbox(self.config.inbox_capacity);
 
@@ -189,6 +205,7 @@ impl Runtime {
         if let Some(emotions) = emotions {
             actor.emotions = emotions;
         }
+        actor.scripted_action = forced_action;
         self.agents.write().insert(id, actor);
 
         debug!(agent_id = %id, x, y, "Spawned agent with custom state");
@@ -372,6 +389,19 @@ impl Runtime {
         }
         out
     }
+
+    /// IDs of all agents with a scripted-action override. Used by the
+    /// experiment harness to filter conditional-cooperation metrics so
+    /// scripted-agents do not contaminate the LLM-agent cooperation
+    /// statistics in adversarial-partner experiments.
+    pub fn scripted_agent_ids(&self) -> std::collections::HashSet<AgentId> {
+        let agents = self.agents.read();
+        agents
+            .iter()
+            .filter(|(_, a)| a.scripted_action.is_some())
+            .map(|(id, _)| *id)
+            .collect()
+    }
 }
 
 /// One agent's applied decision for a tick (for experiment logging).
@@ -473,8 +503,10 @@ async fn process_tick_inner(
                 panicked.push(*id);
                 continue;
             }
-            if router.is_some() {
-                // Build per-agent extras: neighbor signal for the Schelling
+            if router.is_some() && agent.scripted_action.is_none() {
+                // Scripted agents bypass the decision pipeline; building an
+                // LLM request for them would waste a call. Build per-agent
+                // extras for the rest: neighbor signal for the Schelling
                 // study, partner-history for the reciprocity study. Both
                 // surface into DecisionRequest.context, which the LLM sees
                 // and the heuristic ignores. Either or both may be present.
@@ -526,9 +558,16 @@ async fn process_tick_inner(
             let routed = decisions.get(id).and_then(|r| r.decision.clone());
             let tier = decisions.get(id).map(|r| r.tier);
             let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                match &routed {
-                    Some(d) => agent.apply_decision(d),
-                    None => agent.decide_activity(),
+                // Scripted agents bypass the decision pipeline entirely and
+                // play the forced action every tick. Used for adversarial-
+                // partner experiments.
+                if let Some(forced) = agent.scripted_action.clone() {
+                    agent.current_activity = Some(forced);
+                } else {
+                    match &routed {
+                        Some(d) => agent.apply_decision(d),
+                        None => agent.decide_activity(),
+                    }
                 }
                 agent.execute_activity(&mut rng);
             }));

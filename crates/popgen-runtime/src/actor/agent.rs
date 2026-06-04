@@ -72,6 +72,12 @@ pub struct AgentActor {
     /// The LLM tier reads this to do tit-for-tat; the heuristic tier cannot.
     pub dyadic: super::dyadic::DyadicHistory,
 
+    /// Scripted-action override for adversarial-partner experiments. When
+    /// `Some(s)`, Pass C sets the agent's `current_activity` to `s` instead
+    /// of calling `apply_decision` / `decide_activity`. Heuristic and LLM
+    /// decisions are bypassed entirely for this agent.
+    pub scripted_action: Option<String>,
+
     /// Plugin states (type-erased)
     pub plugin_states: HashMap<ConditionId, Box<dyn Any + Send + Sync>>,
 
@@ -100,6 +106,7 @@ impl AgentActor {
             needs: NeedState::default(),
             memories: VecDeque::with_capacity(100),
             dyadic: super::dyadic::DyadicHistory::default(),
+            scripted_action: None,
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (0.0, 0.0),
@@ -117,6 +124,7 @@ impl AgentActor {
             needs: NeedState::default(),
             memories: VecDeque::with_capacity(100),
             dyadic: super::dyadic::DyadicHistory::default(),
+            scripted_action: None,
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (x, y),

@@ -232,7 +232,9 @@ pub async fn train(
             }
         }
         for spec in scenario.build_agents(None) {
-            runtime.spawn_agent_full(spec.core, spec.x, spec.y, spec.needs, spec.emotions);
+            runtime.spawn_agent_full_scripted(
+            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action,
+        );
         }
 
         runtime
@@ -344,7 +346,9 @@ async fn run_one(
     }
 
     for spec in scenario.build_agents(None) {
-        runtime.spawn_agent_full(spec.core, spec.x, spec.y, spec.needs, spec.emotions);
+        runtime.spawn_agent_full_scripted(
+            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action,
+        );
     }
 
     let mut actions: BTreeMap<&'static str, u64> = BTreeMap::new();
@@ -401,12 +405,20 @@ async fn run_one(
 /// Returns (P(cooperate | partner cooperated last with me),
 ///          P(cooperate | partner defected last with me)).
 /// The Axelrod-style reciprocity signal is the asymmetry between the two.
+/// Agents with a scripted-action override (adversarial-partner experiments)
+/// are excluded from the numerator and denominator so their fixed-strategy
+/// behaviour does not contaminate the LLM-agent cooperation statistics.
 fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
     use std::collections::HashMap as HM;
-    // Per-(agent, partner) chronological lists of entries.
+    let scripted = runtime.scripted_agent_ids();
+    // Per-(agent, partner) chronological lists of entries, restricted to
+    // non-scripted agents on the (me) side.
     let mut by_pair: HM<(popgen_core::AgentId, popgen_core::AgentId),
                        Vec<popgen_runtime::actor::DyadicEntry>> = HM::new();
     for (agent, entry) in runtime.dyadic_entries() {
+        if scripted.contains(&agent) {
+            continue;
+        }
         by_pair.entry((agent, entry.partner)).or_default().push(entry);
     }
     // Sort each pair's entries by tick to be safe.

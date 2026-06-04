@@ -288,6 +288,12 @@ pub struct Template {
     /// Initial need overrides (unspecified needs use defaults).
     #[serde(default)]
     pub needs: NeedsSpec,
+    /// Optional scripted-action override. Agents from this template ignore
+    /// the decision pipeline (heuristic and LLM both) and play `forced_action`
+    /// every tick. Used for adversarial-partner experiments such as
+    /// `examples/society_reciprocity_adversarial/scenario.toml` where one
+    /// half of the population is a hard-coded always-defect baseline.
+    pub forced_action: Option<String>,
 }
 
 /// Optional Big Five trait overrides.
@@ -381,6 +387,10 @@ pub struct AgentSpec {
     pub y: f32,
     pub needs: Option<NeedState>,
     pub emotions: Option<EmotionalState>,
+    /// Optional scripted-action override. When `Some(s)`, the agent ignores
+    /// the decision pipeline (heuristic and LLM both) and plays `s` every
+    /// tick. Used for adversarial-partner experiments.
+    pub forced_action: Option<String>,
 }
 
 impl Scenario {
@@ -476,12 +486,14 @@ impl Scenario {
                 }
                 let x = rng.gen::<f32>() * self.world.width;
                 let y = rng.gen::<f32>() * self.world.height;
+                let forced_action = template.and_then(|t| t.forced_action.clone());
                 specs.push(AgentSpec {
                     core,
                     x,
                     y,
                     needs: Some(needs),
                     emotions: None,
+                    forced_action,
                 });
                 index += 1;
             }
