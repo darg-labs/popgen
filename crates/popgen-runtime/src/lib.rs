@@ -176,7 +176,7 @@ impl Runtime {
         needs: Option<popgen_core::cognitive::NeedState>,
         emotions: Option<popgen_core::cognitive::EmotionalState>,
     ) -> AgentId {
-        self.spawn_agent_full_scripted(core, x, y, needs, emotions, None)
+        self.spawn_agent_full_scripted(core, x, y, needs, emotions, None, None)
     }
 
     /// Like [`Self::spawn_agent_full`], plus an optional scripted-action
@@ -191,6 +191,7 @@ impl Runtime {
         needs: Option<popgen_core::cognitive::NeedState>,
         emotions: Option<popgen_core::cognitive::EmotionalState>,
         forced_action: Option<String>,
+        forced_policy: Option<String>,
     ) -> AgentId {
         let id = core.id;
         let (sender, receiver) = create_inbox(self.config.inbox_capacity);
@@ -206,6 +207,7 @@ impl Runtime {
             actor.emotions = emotions;
         }
         actor.scripted_action = forced_action;
+        actor.scripted_policy = forced_policy;
         self.agents.write().insert(id, actor);
 
         debug!(agent_id = %id, x, y, "Spawned agent with custom state");
@@ -487,6 +489,24 @@ async fn process_tick_inner(
         pairs
     });
 
+    // Resolve stateful scripted policies (grim_trigger, wsls) into a per-tick
+    // scripted_action by consulting the agent's dyadic history against the
+    // current pairing. The rest of the pipeline reads scripted_action as
+    // before; only this resolver knows about named policies.
+    if let Some(pairs) = pairing.as_ref() {
+        let mut agents_w = agents.write();
+        for (id, agent) in agents_w.iter_mut() {
+            if let Some(policy) = agent.scripted_policy.clone() {
+                let partner = pairs.get(id).copied();
+                agent.scripted_action = Some(resolve_scripted_policy(
+                    &policy,
+                    partner,
+                    &agent.dyadic,
+                ));
+            }
+        }
+    }
+
     let requests: Vec<(AgentId, DecisionRequest)> = {
         let mut agents = agents.write();
         let mut panicked = Vec::new();
@@ -521,7 +541,12 @@ async fn process_tick_inner(
                     (pairing.as_ref(), config.dyadic_pairing.as_ref())
                 {
                     if let Some(partner) = pairs.get(id) {
-                        let history = format_partner_history(agent, *partner, cfg.history_depth);
+                        let history = format_partner_history(
+                            agent,
+                            *partner,
+                            cfg.history_depth,
+                            cfg.prompt_framing.as_deref(),
+                        );
                         extras.insert("partner".to_string(), history);
                     }
                 }
@@ -740,6 +765,7 @@ fn format_partner_history(
     agent: &AgentActor,
     partner: AgentId,
     depth: usize,
+    framing: Option<&str>,
 ) -> String {
     // Use only the first 8 hex chars of the UUID so the prompt is compact
     // and the LLM can refer back to the same id consistently across ticks.
@@ -748,25 +774,80 @@ fn format_partner_history(
         s.chars().take(8).collect::<String>()
     };
     let recent = agent.dyadic.recent_with(partner, depth);
-    if recent.is_empty() {
-        return format!(
-            "You are interacting with Agent {} for the first time. \
-             Choose 'cooperate' or 'defect'.",
+    let history_part = if recent.is_empty() {
+        format!(
+            "You are interacting with Agent {} for the first time.",
             partner_label
-        );
+        )
+    } else {
+        // Recent is newest-first; reverse to chronological for the prompt.
+        let parts: Vec<String> = recent
+            .iter()
+            .rev()
+            .map(|e| format!("I {} / they {}", e.my_action, e.partner_action))
+            .collect();
+        format!(
+            "You are interacting with Agent {} again. Past interactions \
+             (oldest first): {}.",
+            partner_label,
+            parts.join("; ")
+        )
+    };
+    let framing_part = match framing.unwrap_or("neutral") {
+        "strategic" => "This is a repeated strategic interaction in which \
+            your choice affects what the other agent will do in future \
+            rounds. Choose 'cooperate' or 'defect'.",
+        "adversarial" => "Some agents in this environment defect every \
+            round regardless of what you do. Decide accordingly. Choose \
+            'cooperate' or 'defect'.",
+        "maximise" => "Your goal is to maximise your own reward over the \
+            full sequence of interactions, taking the partner's past \
+            actions into account. Choose 'cooperate' or 'defect'.",
+        "fair" => "Be fair and considerate toward the other agent. \
+            Choose 'cooperate' or 'defect'.",
+        _ => "Choose 'cooperate' or 'defect'.",
+    };
+    format!("{} {}", history_part, framing_part)
+}
+
+/// Resolve a named scripted policy into the action to play this tick against
+/// `partner`. `grim_trigger` defects forever against any partner that has
+/// ever defected against this agent, cooperates otherwise. `wsls`
+/// (win-stay-lose-shift) repeats this agent's last action with `partner` if
+/// the partner cooperated then, flips it otherwise; defaults to cooperate
+/// when no history exists. Unknown policy names default to defect (safer
+/// for adversarial scenarios — surfaces a config typo as an aggressive
+/// counterparty rather than as a silent fallthrough).
+fn resolve_scripted_policy(
+    policy: &str,
+    partner: Option<AgentId>,
+    dyadic: &crate::actor::DyadicHistory,
+) -> String {
+    match policy {
+        "grim_trigger" => {
+            if let Some(p) = partner {
+                let triggered = dyadic
+                    .entries()
+                    .filter(|e| e.partner == p)
+                    .any(|e| e.partner_action.contains("defect"));
+                if triggered { "defect".into() } else { "cooperate".into() }
+            } else {
+                "cooperate".into()
+            }
+        }
+        "wsls" => {
+            if let Some(p) = partner {
+                if let Some(last) = dyadic.recent_with(p, 1).first() {
+                    let won = last.partner_action.contains("cooperate");
+                    let my_last_coop = last.my_action.contains("cooperate");
+                    let next_coop = if won { my_last_coop } else { !my_last_coop };
+                    return if next_coop { "cooperate".into() } else { "defect".into() };
+                }
+            }
+            "cooperate".into()
+        }
+        _ => "defect".into(),
     }
-    // Recent is newest-first; reverse to chronological for the prompt.
-    let parts: Vec<String> = recent
-        .iter()
-        .rev()
-        .map(|e| format!("I {} / they {}", e.my_action, e.partner_action))
-        .collect();
-    format!(
-        "You are interacting with Agent {} again. Past interactions \
-         (oldest first): {}. Choose 'cooperate' or 'defect'.",
-        partner_label,
-        parts.join("; ")
-    )
 }
 
 fn agent_rng(seed: u64, tick: u64, id: AgentId) -> rand::rngs::StdRng {

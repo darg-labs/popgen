@@ -78,6 +78,13 @@ pub struct AgentActor {
     /// decisions are bypassed entirely for this agent.
     pub scripted_action: Option<String>,
 
+    /// Optional stateful scripted policy (`"grim_trigger"` or `"wsls"`).
+    /// When set, the runtime recomputes `scripted_action` at the start of
+    /// each tick based on the current pairing and this agent's dyadic
+    /// history with that partner. Mutually exclusive with a fixed
+    /// `scripted_action`; if both are set, the policy wins.
+    pub scripted_policy: Option<String>,
+
     /// Plugin states (type-erased)
     pub plugin_states: HashMap<ConditionId, Box<dyn Any + Send + Sync>>,
 
@@ -107,6 +114,7 @@ impl AgentActor {
             memories: VecDeque::with_capacity(100),
             dyadic: super::dyadic::DyadicHistory::default(),
             scripted_action: None,
+            scripted_policy: None,
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (0.0, 0.0),
@@ -125,6 +133,7 @@ impl AgentActor {
             memories: VecDeque::with_capacity(100),
             dyadic: super::dyadic::DyadicHistory::default(),
             scripted_action: None,
+            scripted_policy: None,
             plugin_states: HashMap::new(),
             current_activity: None,
             position: (x, y),

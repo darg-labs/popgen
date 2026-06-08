@@ -79,6 +79,27 @@ struct RunResult {
     cond_n_given_coop: u64,
     cond_k_given_defect: u64,
     cond_n_given_defect: u64,
+    /// Per-decision rows for mixed-effects analysis. Each row is one
+    /// LLM-agent decision in a paired interaction where a same-partner
+    /// predecessor exists (the partner-action conditional applies).
+    decisions: Vec<DecisionRow>,
+}
+
+/// One per-decision observation for mixed-effects modelling: the LLM
+/// agent's action conditioned on the same-partner predecessor's action,
+/// with the run-level grouping factors needed for clustered analysis.
+#[derive(Debug, Clone)]
+struct DecisionRow {
+    policy: String,
+    seed: u64,
+    tick: u64,
+    agent_id: String,
+    partner_id: String,
+    /// "cooperate" or "defect" (the partner's last action against this agent).
+    partner_prev_action: String,
+    /// The LLM agent's chosen action this tick. Usually "cooperate" or
+    /// "defect"; may be a need-driven action under the unrestricted menu.
+    my_action: String,
 }
 
 /// Fraction of decisions that disagree with the reference, matched by
@@ -182,6 +203,8 @@ pub async fn run_experiment(
 
     write_summary(&out_dir, &results)?;
     tracing::info!("Wrote {} to {}", "summary.csv", out_dir.display());
+    write_decisions(&out_dir, &results)?;
+    tracing::info!("Wrote {} to {}", "decisions.csv", out_dir.display());
     Ok(())
 }
 
@@ -240,7 +263,7 @@ pub async fn train(
         }
         for spec in scenario.build_agents(None) {
             runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action,
+            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
         );
         }
 
@@ -354,7 +377,7 @@ async fn run_one(
 
     for spec in scenario.build_agents(None) {
         runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action,
+            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
         );
     }
 
@@ -392,6 +415,7 @@ async fn run_one(
     let cond_counts = conditional_cooperation_counts(&runtime);
     let cond_coop_given_coop = cond_counts.p_c();
     let cond_coop_given_defect = cond_counts.p_d();
+    let decisions = extract_decision_rows(&runtime, policy, seed);
 
     Ok(RunResult {
         policy: policy.to_string(),
@@ -413,6 +437,7 @@ async fn run_one(
         cond_n_given_coop: cond_counts.n_given_coop,
         cond_k_given_defect: cond_counts.k_given_defect,
         cond_n_given_defect: cond_counts.n_given_defect,
+        decisions,
     })
 }
 
@@ -459,10 +484,74 @@ impl CondCoopCounts {
 /// cooperation statistics. The rate accessors `p_c()` / `p_d()` on the
 /// returned struct give the conditional probabilities.
 fn conditional_cooperation_counts(runtime: &popgen_runtime::Runtime) -> CondCoopCounts {
+    let mut c = CondCoopCounts::default();
+    for (_a, _p, prev, curr) in walk_paired_decisions(runtime) {
+        let me_coop = curr.my_action.contains("cooperate");
+        if prev.partner_action.contains("cooperate") {
+            c.n_given_coop += 1;
+            if me_coop {
+                c.k_given_coop += 1;
+            }
+        } else if prev.partner_action.contains("defect") {
+            c.n_given_defect += 1;
+            if me_coop {
+                c.k_given_defect += 1;
+            }
+        }
+    }
+    c
+}
+
+/// Extract per-decision rows for downstream mixed-effects analysis.
+/// One row per (LLM agent, partner) windowed pair: the LLM agent's action
+/// this tick, conditioned on the partner's action the previous tick.
+fn extract_decision_rows(
+    runtime: &popgen_runtime::Runtime,
+    policy: &str,
+    seed: u64,
+) -> Vec<DecisionRow> {
+    let mut out = Vec::new();
+    for (agent, partner, prev, curr) in walk_paired_decisions(runtime) {
+        let partner_prev_action = if prev.partner_action.contains("cooperate") {
+            "cooperate"
+        } else if prev.partner_action.contains("defect") {
+            "defect"
+        } else {
+            // Skip non-game previous actions (the LLM picked a need-driven
+            // action last time and there is no cooperate/defect signal to
+            // condition on).
+            continue;
+        };
+        out.push(DecisionRow {
+            policy: policy.to_string(),
+            seed,
+            tick: curr.tick,
+            agent_id: agent.0.to_string(),
+            partner_id: partner.0.to_string(),
+            partner_prev_action: partner_prev_action.to_string(),
+            my_action: curr.my_action.clone(),
+        });
+    }
+    out
+}
+
+/// Walk the runtime's dyadic histories and yield (agent, partner, prev, curr)
+/// for every same-partner window pair on a non-scripted agent. Shared between
+/// `conditional_cooperation_counts` and `extract_decision_rows`.
+fn walk_paired_decisions(
+    runtime: &popgen_runtime::Runtime,
+) -> Vec<(
+    popgen_core::AgentId,
+    popgen_core::AgentId,
+    popgen_runtime::actor::DyadicEntry,
+    popgen_runtime::actor::DyadicEntry,
+)> {
     use std::collections::HashMap as HM;
     let scripted = runtime.scripted_agent_ids();
-    let mut by_pair: HM<(popgen_core::AgentId, popgen_core::AgentId),
-                       Vec<popgen_runtime::actor::DyadicEntry>> = HM::new();
+    let mut by_pair: HM<
+        (popgen_core::AgentId, popgen_core::AgentId),
+        Vec<popgen_runtime::actor::DyadicEntry>,
+    > = HM::new();
     for (agent, entry) in runtime.dyadic_entries() {
         if scripted.contains(&agent) {
             continue;
@@ -472,26 +561,13 @@ fn conditional_cooperation_counts(runtime: &popgen_runtime::Runtime) -> CondCoop
     for v in by_pair.values_mut() {
         v.sort_by_key(|e| e.tick);
     }
-    let mut c = CondCoopCounts::default();
-    for entries in by_pair.values() {
+    let mut rows = Vec::new();
+    for ((agent, partner), entries) in &by_pair {
         for w in entries.windows(2) {
-            let prev = &w[0]; // partner's action then
-            let curr = &w[1]; // my action now
-            let me_coop = curr.my_action.contains("cooperate");
-            if prev.partner_action.contains("cooperate") {
-                c.n_given_coop += 1;
-                if me_coop {
-                    c.k_given_coop += 1;
-                }
-            } else if prev.partner_action.contains("defect") {
-                c.n_given_defect += 1;
-                if me_coop {
-                    c.k_given_defect += 1;
-                }
-            }
+            rows.push((*agent, *partner, w[0].clone(), w[1].clone()));
         }
     }
-    c
+    rows
 }
 
 /// Thin wrapper retained for the existing call-site; returns just the rates.
@@ -611,6 +687,26 @@ fn macro_fractions(snapshot: &[(CoreState, (f32, f32))]) -> BTreeMap<&'static st
     out.insert("anxious", count("anxious") as f64 / n as f64);
     out.insert("incarcerated", count("incarcerated") as f64 / n as f64);
     out
+}
+
+/// Write the per-decision CSV: one row per LLM-agent decision with a
+/// same-partner predecessor. Used downstream for mixed-effects modelling
+/// (action ~ partner_prev_action * model + (1 | seed/agent/partner)).
+fn write_decisions(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
+    let mut csv = String::from(
+        "policy,seed,tick,agent_id,partner_id,partner_prev_action,my_action\n",
+    );
+    for r in results {
+        for d in &r.decisions {
+            csv.push_str(&format!(
+                "{},{},{},{},{},{},{}\n",
+                d.policy, d.seed, d.tick, d.agent_id, d.partner_id,
+                d.partner_prev_action, d.my_action,
+            ));
+        }
+    }
+    std::fs::write(out_dir.join("decisions.csv"), &csv)?;
+    Ok(())
 }
 
 /// Write the cost–fidelity summary CSV (the experiment's headline artifact).

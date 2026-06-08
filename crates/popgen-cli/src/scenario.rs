@@ -114,6 +114,10 @@ pub struct ReciprocitySettings {
     /// the LLM's prompt (default 3).
     #[serde(default = "default_history_depth")]
     pub history_depth: usize,
+    /// Optional prompt-framing variant. One of `"neutral"` (default),
+    /// `"strategic"`, `"adversarial"`, `"maximise"`, `"fair"`. Used by the
+    /// prompt-framing ablation.
+    pub prompt_framing: Option<String>,
 }
 
 fn default_history_depth() -> usize {
@@ -128,6 +132,7 @@ pub fn dyadic_pairing_config(
     s.as_ref()
         .map(|x| popgen_runtime::config::DyadicPairingConfig {
             history_depth: x.history_depth,
+            prompt_framing: x.prompt_framing.clone(),
         })
 }
 
@@ -294,6 +299,13 @@ pub struct Template {
     /// `examples/society_reciprocity_adversarial/scenario.toml` where one
     /// half of the population is a hard-coded always-defect baseline.
     pub forced_action: Option<String>,
+    /// Optional named scripted policy. Stateful per-partner adversaries:
+    /// `"grim_trigger"` (cooperate until partner ever defects against this
+    /// agent, then defect forever against that partner) and
+    /// `"wsls"` (win-stay-lose-shift: repeat last own action if the partner
+    /// cooperated last, switch otherwise). Mutually exclusive with
+    /// `forced_action`; if both are set, `forced_policy` wins.
+    pub forced_policy: Option<String>,
 }
 
 /// Optional Big Five trait overrides.
@@ -391,6 +403,11 @@ pub struct AgentSpec {
     /// the decision pipeline (heuristic and LLM both) and plays `s` every
     /// tick. Used for adversarial-partner experiments.
     pub forced_action: Option<String>,
+    /// Optional named scripted policy (`"grim_trigger"` or `"wsls"`).
+    /// Stateful per-partner; resolved each tick by the runtime against
+    /// the current pairing and the agent's dyadic history with that
+    /// partner.
+    pub forced_policy: Option<String>,
 }
 
 impl Scenario {
@@ -487,6 +504,7 @@ impl Scenario {
                 let x = rng.gen::<f32>() * self.world.width;
                 let y = rng.gen::<f32>() * self.world.height;
                 let forced_action = template.and_then(|t| t.forced_action.clone());
+                let forced_policy = template.and_then(|t| t.forced_policy.clone());
                 specs.push(AgentSpec {
                     core,
                     x,
@@ -494,6 +512,7 @@ impl Scenario {
                     needs: Some(needs),
                     emotions: None,
                     forced_action,
+                    forced_policy,
                 });
                 index += 1;
             }

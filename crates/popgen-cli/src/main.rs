@@ -440,7 +440,7 @@ async fn run_simulation(
     let spawned = specs.len();
     for spec in specs {
         runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action,
+            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
         );
     }
     tracing::info!("Spawned {} agents", spawned);

@@ -88,6 +88,13 @@ pub struct DyadicPairingConfig {
     /// How many recent interactions with the current partner to surface in
     /// the LLM's prompt (typically 3).
     pub history_depth: usize,
+    /// Optional prompt-framing variant for the partner-history context line.
+    /// One of `"neutral"` (default; equivalent to None), `"strategic"`
+    /// (explicit game-theoretic framing), `"adversarial"` (warns the model
+    /// about adversarial counterparties), `"maximise"` (maximise-own-reward),
+    /// `"fair"` (be fair / cooperative). Used by Paper 3b's prompt-framing
+    /// ablation.
+    pub prompt_framing: Option<String>,
 }
 
 impl Default for RuntimeConfig {
