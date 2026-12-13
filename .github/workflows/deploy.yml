@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Deploy API to CapRover
-        uses: caprover/deploy-from-github@v1.1.2
+        uses: caprover/deploy-from-github@v2.0.0
         with:
           server: ${{ secrets.CAPROVER_SERVER }}
           app: popgen-api
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Deploy Web to CapRover
-        uses: caprover/deploy-from-github@v1.1.2
+        uses: caprover/deploy-from-github@v2.0.0
         with:
           server: ${{ secrets.CAPROVER_SERVER }}
           app: popgen-web
