@@ -232,7 +232,7 @@ mod tests {
     fn test_circuit_closes_after_successes() {
         let cb = CircuitBreaker::with_config(CircuitBreakerConfig {
             failure_threshold: 1,
-            reset_timeout: Duration::from_millis(0),
+            reset_timeout: Duration::from_millis(500),
             half_open_successes: 2,
             half_open_rate: 100,
         });
