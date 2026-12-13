@@ -1,8 +1,12 @@
 name: Deploy to CapRover
 
+# Disabled: this workflow cannot succeed as written. No CAPROVER_* secrets are
+# configured, no step builds/pushes the ghcr.io images it deploys, and
+# Dockerfile.api needs Rust >= 1.85 and frontend/dist. Kept for reference and
+# manual use only. Add an image build/push step and the secrets before
+# re-enabling the push trigger.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-api:
