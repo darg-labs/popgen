@@ -31,7 +31,7 @@ futures = "0.3"
 rkyv = { version = "0.7", features = ["validation", "strict"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1.2"
 
 # Storage
 sled = "0.34"
@@ -42,17 +42,17 @@ nng = "1.0"
 # Data structures
 dashmap = "6"
 smallvec = { version = "1", features = ["serde"] }
-ordered-float = "4"
+ordered-float = "5"
 indexmap = { version = "2", features = ["serde"] }
-petgraph = "0.6"
+petgraph = "0.8"
 
 # Parsing
 pest = "2"
 pest_derive = "2"
 
 # HTTP / LLM
-reqwest = { version = "0.12", features = ["json"] }
-tiktoken-rs = "0.6"
+reqwest = { version = "0.13", features = ["json"] }
+tiktoken-rs = "0.12"
 
 # IDs and time
 uuid = { version = "1", features = ["v4", "v7", "serde"] }
@@ -70,11 +70,11 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 
 # Random
-rand = "0.8"
+rand = "0.10"
 rand_chacha = "0.3"
 
 # Testing
-criterion = "0.5"
+criterion = "0.8"
 
 [profile.release]
 lto = true
