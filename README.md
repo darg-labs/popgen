@@ -4,6 +4,57 @@
 
 PopGen is a Rust-based simulation framework for modeling hundreds of thousands of autonomous agents with realistic human behavior, driven by LLMs with a custom DSL. Inspired by Erlang's actor model with cheap green threads and message passing.
 
+## RL environments
+
+PopGen is also a reinforcement-learning world. One or a few **focal** agents
+act inside a seeded **background** population that the simulator runs itself.
+The simulator computes rewards from its own state, so nothing is
+model-judged, and a seed plus an action sequence replays exactly.
+
+Episode return, mean ± 95% CI over 30 seeds ([`docs/baselines.md`](docs/baselines.md)):
+
+| ID | tier | random | best heuristic | privileged oracle |
+|---|---|---|---|---|
+| `Popgen/Wellbeing-v0` | easy | 186.2 ± 7.0 | 243.1 ± 7.5 (most-urgent need) | — (ceiling 300) |
+| `Popgen/Reciprocity-v0` | medium | 319.9 ± 7.7 | 484.5 ± 4.4 (tit-for-tat) | 546.4 ± 5.4 |
+| `Popgen/ReciprocityCrowd-v0` | hard | 679.7 ± 25.1 | 826.5 ± 30.5 (always-defect) | 906.8 ± 26.2 |
+
+On ReciprocityCrowd, unconditional defection is the strongest simple policy.
+Compare learners against it, not against random.
+
+```bash
+pip install ./crates/popgen-gym
+```
+
+```python
+import gymnasium as gym
+
+import popgen_gym  # noqa: F401  (registers the Popgen/* IDs)
+from popgen_gym.policies import ipd_tit_for_tat
+
+env = gym.make("Popgen/Reciprocity-v0")
+obs, info = env.reset(seed=1000)
+total, done = 0.0, False
+while not done:
+    action = ipd_tit_for_tat(env, obs, None)  # or env.action_space.sample()
+    obs, reward, terminated, truncated, info = env.step(action)
+    total += reward
+    done = terminated or truncated
+print(f"tit-for-tat: return {total:.0f} over {info['tick']} ticks")
+```
+
+| ID | What the focal agent does | Reward (computed by the simulator) |
+|---|---|---|
+| `Popgen/Wellbeing-v0` | picks `eat` / `sleep` / `talk` / `work` / `walk` each tick among 63 heuristic agents | mean of its five need levels |
+| `Popgen/Reciprocity-v0` | plays `cooperate` / `defect` with the partner the runtime pairs it with; 7 scripted partners (grim-trigger, WSLS, always-defect, always-cooperate) | prisoner's-dilemma payoff of the recorded interaction |
+| `Popgen/ReciprocityCrowd-v0` | the same, among 31 partners whose types are drawn per episode | as above |
+
+Multi-agent runs use the PettingZoo `ParallelEnv` factories
+`popgen_gym.parallel.reciprocity_parallel_v0()` and `wellbeing_parallel_v0()`.
+The contract (spaces, rewards, determinism scope, limitations) is in
+[`docs/environment.md`](docs/environment.md). The baselines and how to
+reproduce them are in [`docs/baselines.md`](docs/baselines.md).
+
 ## Features
 
 - **Massive Scale**: Simulate 100K+ agents using LLM archetypes and efficient batching
