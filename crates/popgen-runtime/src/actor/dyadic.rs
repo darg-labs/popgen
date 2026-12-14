@@ -1,5 +1,5 @@
 //! Per-agent dyadic interaction memory for the reciprocity / IPD experiment
-//! (row-3 of the decision-class taxonomy of [Sarkar 2026, Paper 1]).
+//! (the dyadic, repeated-interaction decision class).
 //!
 //! Each agent keeps a small ring buffer of (partner, my_action, partner_action,
 //! tick) entries. These are logged in `process_tick_inner` Pass C whenever the

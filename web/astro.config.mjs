@@ -11,5 +11,4 @@ export default defineConfig({
     }),
   ],
   output: 'static',
-  site: 'https://popgen.skelfresearch.com',
 });

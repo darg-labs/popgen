@@ -37,6 +37,15 @@ jobs:
       - name: Validate example scenarios
         run: cargo run -p popgen-cli -- validate examples/*/scenario.toml
 
+  licenses:
+    name: Dependency licences (cargo-deny)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses
+
   python-env:
     name: Gymnasium / PettingZoo env (Python ${{ matrix.python }})
     runs-on: ubuntu-latest

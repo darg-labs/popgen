@@ -1,5 +1,12 @@
 # PopGen DSL Reference
 
+> **Status: design document.** Scenario files (see
+> [`examples/village/scenario.toml`](../examples/village/scenario.toml)) and
+> their agent templates work today. The rule layer and most of the syntax
+> below are planned and not yet implemented (`popgen-dsl` is a placeholder),
+> and the CLI currently supports the `ollama` and `mock` LLM providers only.
+> See the [README](../README.md#status).
+
 This document provides a complete reference for PopGen's domain-specific language.
 
 ## Overview

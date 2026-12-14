@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use PopGen in your research, please cite the software as below."
+type: software
+title: "PopGen: a seeded population simulator with reinforcement-learning environments"
+abstract: >-
+  PopGen is a population simulator written in Rust: agents with needs,
+  personality and dyadic interaction memory act inside a seeded world, driven
+  by a need-based heuristic, scripted strategies or an LLM decision tier. It
+  provides Gymnasium and PettingZoo environments in which focal agents act
+  among a simulated background population and the simulator computes the
+  reward, with random and heuristic baselines over 30 seeds.
+authors:
+  - name: "Skelf Labs"
+repository-code: "https://github.com/skelf-labs/popgen"
+url: "https://github.com/skelf-labs/popgen"
+license:
+  - MIT
+  - Apache-2.0
+keywords:
+  - reinforcement learning
+  - multi-agent
+  - gymnasium
+  - pettingzoo
+  - agent-based simulation
+  - iterated prisoner's dilemma
+  - benchmark

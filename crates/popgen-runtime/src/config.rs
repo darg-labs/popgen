@@ -92,8 +92,7 @@ pub struct DyadicPairingConfig {
     /// One of `"neutral"` (default; equivalent to None), `"strategic"`
     /// (explicit game-theoretic framing), `"adversarial"` (warns the model
     /// about adversarial counterparties), `"maximise"` (maximise-own-reward),
-    /// `"fair"` (be fair / cooperative). Used by Paper 3b's prompt-framing
-    /// ablation.
+    /// `"fair"` (be fair / cooperative). Used for prompt-framing ablations.
     pub prompt_framing: Option<String>,
 }
 

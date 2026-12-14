@@ -2,7 +2,7 @@
 #
 # Identical to society_reciprocity_adversarial except the action menu
 # offered to the LLM is restricted to {cooperate, defect}. This closes
-# the reviewer's confound that the gemma-3 family's apparent
+# the confound that the gemma-3 family's apparent
 # conditional-history blindness could be an artefact of the model
 # picking need-driven actions (eat, sleep, talk, work, walk) instead
 # of conditioning on partner-history when faced with the wider menu.

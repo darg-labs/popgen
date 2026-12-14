@@ -1,5 +1,4 @@
 /target
-Cargo.lock
 
 # Node
 node_modules/
@@ -31,10 +30,6 @@ Thumbs.db
 
 # Claude
 .claude/
-
-# Misc
-memista.*
-*.usearch
 
 # Python (crates/popgen-gym)
 __pycache__/

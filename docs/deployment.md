@@ -1,5 +1,11 @@
 # PopGen Deployment Guide
 
+> **Status: design document.** Single-node runs (`popgen run`, `popgen serve`,
+> `popgen experiment`) work today. The cluster deployment below (`worker` /
+> `coordinator`, Docker Compose, Kubernetes) is the planned design and is not
+> yet implemented; the CLI currently supports the `ollama` and `mock` LLM
+> providers only. See the [README](../README.md#status).
+
 This guide covers single-node and cluster deployment of PopGen simulations.
 
 ## Prerequisites
@@ -25,7 +31,7 @@ This guide covers single-node and cluster deployment of PopGen simulations.
 
 ### Software Dependencies
 
-- Rust 1.75+ (for building)
+- Rust 1.89+ (for building)
 - OpenSSL development libraries
 - LLM API access (OpenAI, Anthropic, or local)
 

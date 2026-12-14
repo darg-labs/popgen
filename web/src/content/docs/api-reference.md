@@ -72,7 +72,7 @@ GET /api/metrics/performance
 
 ## WebSocket Protocol
 
-Connect to `wss://popgen-api.skelfresearch.com/ws`
+Connect to `ws://localhost:8080/ws`
 
 ### Client → Server Messages
 

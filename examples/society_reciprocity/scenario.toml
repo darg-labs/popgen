@@ -14,13 +14,13 @@
 #   - cond_coop_given_defect        P(cooperate | partner defected last)
 # Tit-for-tat-style reciprocity is the asymmetry between the two conditionals.
 #
-# Run (recommended: deepseek-v3.1:671b for clean signal, 100% content-success
-# in our Phase 1 ablation):
+# Run (deepseek-v3.1:671b gave a clean signal and well-formed responses in
+# our runs):
 #
 #   cargo run --release -- experiment examples/society_reciprocity/scenario.toml \
 #       --seeds 1 --policies static-t0,static-t3 --ticks 60 \
 #       --model deepseek-v3.1:671b \
-#       --out /home/dipankar/Code/popgen-paper/results/reciprocity
+#       --out results/reciprocity
 
 name = "Society reciprocity"
 

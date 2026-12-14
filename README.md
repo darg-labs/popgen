@@ -1,17 +1,47 @@
+<div align="center">
+
 # PopGen
 
-**Hyper-efficient distributed simulation of human-like agents at scale**
+**A seeded population simulator in Rust, with reinforcement-learning environments in which an agent acts among a simulated population and the simulator computes its reward.**
 
-PopGen is a Rust-based simulation framework for modeling hundreds of thousands of autonomous agents with realistic human behavior, driven by LLMs with a custom DSL. Inspired by Erlang's actor model with cheap green threads and message passing.
+[![CI](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
+[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg?style=flat-square)](Cargo.toml)
+[![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
+[![Gymnasium](https://img.shields.io/badge/gymnasium-Popgen%2F*--v0-9cf.svg?style=flat-square)](docs/environment.md)
+[![Status](https://img.shields.io/badge/status-research-yellow.svg?style=flat-square)](#status)
 
-## RL environments
+[Quickstart](#quickstart) ·
+[Environments](#environments) ·
+[Contract](docs/environment.md) ·
+[Baselines](docs/baselines.md) ·
+[Simulator](#the-simulator) ·
+[Cite](#citation)
 
-PopGen is also a reinforcement-learning world. One or a few **focal** agents
-act inside a seeded **background** population that the simulator runs itself.
-The simulator computes rewards from its own state, so nothing is
-model-judged, and a seed plus an action sequence replays exactly.
+</div>
 
-Episode return, mean ± 95% CI over 30 seeds ([`docs/baselines.md`](docs/baselines.md)):
+---
+
+## The problem
+
+Agents that act among other agents (negotiating, cooperating, competing) need
+training and evaluation worlds with a population in them. Most open options
+are either a two-player matrix game with nothing around it, or a social
+scenario scored by another language model. Neither gives a learner a reward it
+can trust or a run it can replay.
+
+PopGen puts one or a few **focal** agents inside a seeded **background**
+population that the simulator runs itself. The reward is a number the
+simulator computes from its own state (need levels, recorded
+prisoner's-dilemma payoffs), nothing is model-judged, and a seed plus an
+action sequence replays byte-for-byte.
+
+## Results
+
+Episode return, mean ± 95% CI over 30 seeds (1000–1029). Every number comes
+from a committed run: [`benchmark.py`](crates/popgen-gym/benchmark.py), raw
+rows in [`baselines_v0.csv`](crates/popgen-gym/results/baselines_v0.csv),
+method and all policies in [`docs/baselines.md`](docs/baselines.md).
 
 | ID | tier | random | best heuristic | privileged oracle |
 |---|---|---|---|---|
@@ -19,11 +49,28 @@ Episode return, mean ± 95% CI over 30 seeds ([`docs/baselines.md`](docs/baselin
 | `Popgen/Reciprocity-v0` | medium | 319.9 ± 7.7 | 484.5 ± 4.4 (tit-for-tat) | 546.4 ± 5.4 |
 | `Popgen/ReciprocityCrowd-v0` | hard | 679.7 ± 25.1 | 826.5 ± 30.5 (always-defect) | 906.8 ± 26.2 |
 
-On ReciprocityCrowd, unconditional defection is the strongest simple policy.
-Compare learners against it, not against random.
+- **Every task separates random from the best heuristic, on 30 of 30 seeds.**
+  The paired differences are +56.9 ± 4.4, +164.7 ± 8.0 and +146.8 ± 13.9.
+- **On ReciprocityCrowd, unconditional defection is the strongest simple
+  policy.** Compare learners against it, not against random. The oracle's
+  +80.3 ± 12.7 over always-defect comes from cooperating with grim-trigger
+  partners, so a learner that only reaches always-defect has learned nothing
+  partner-specific.
+- **The oracle knows each partner's type**: it is a reference, not an upper
+  bound. No upper bound is computed for Wellbeing; its return ceiling is 300.
+- No learned (RL or LLM) agent results are reported yet.
+
+## Quickstart
+
+Building the Python package compiles the Rust extension, so you need a
+[Rust toolchain](https://rustup.rs) (1.89 or newer) and Python 3.10–3.13.
 
 ```bash
-pip install ./crates/popgen-gym
+git clone https://github.com/skelf-labs/popgen.git
+cd popgen
+python -m venv .venv && . .venv/bin/activate
+pip install ./crates/popgen-gym          # builds the extension with maturin; installs gymnasium and numpy
+python examples/python/quickstart.py     # the script below
 ```
 
 ```python
@@ -43,71 +90,74 @@ while not done:
 print(f"tit-for-tat: return {total:.0f} over {info['tick']} ticks")
 ```
 
-| ID | What the focal agent does | Reward (computed by the simulator) |
-|---|---|---|
-| `Popgen/Wellbeing-v0` | picks `eat` / `sleep` / `talk` / `work` / `walk` each tick among 63 heuristic agents | mean of its five need levels |
-| `Popgen/Reciprocity-v0` | plays `cooperate` / `defect` with the partner the runtime pairs it with; 7 scripted partners (grim-trigger, WSLS, always-defect, always-cooperate) | prisoner's-dilemma payoff of the recorded interaction |
-| `Popgen/ReciprocityCrowd-v0` | the same, among 31 partners whose types are drawn per episode | as above |
+For the PettingZoo environments and the tests, install
+`"./crates/popgen-gym[test]"` and run `python -m pytest -q crates/popgen-gym/python/tests`.
 
-Multi-agent runs use the PettingZoo `ParallelEnv` factories
-`popgen_gym.parallel.reciprocity_parallel_v0()` and `wellbeing_parallel_v0()`.
-The contract (spaces, rewards, determinism scope, limitations) is in
-[`docs/environment.md`](docs/environment.md). The baselines and how to
-reproduce them are in [`docs/baselines.md`](docs/baselines.md).
+## Environments
 
-## Features
+`import popgen_gym` registers the IDs. The full contract (spaces, reward
+formulas, episode end, `info` keys, seeding and determinism scope, isolation,
+limitations) is in [`docs/environment.md`](docs/environment.md), written from
+the code.
 
-- **Massive Scale**: Simulate 100K+ agents using LLM archetypes and efficient batching
-- **Human-like Cognition**: Memory, emotions, needs, personality traits based on psychological research
-- **LLM-Driven Decisions**: Agents reason and converse using language models
-- **Extensible Human Condition**: Plugin architecture for modeling any aspect of human life
-- **Distributed Execution**: Hierarchical region-based clustering via NNG
-- **Persistent State**: WAL + Sled for durable, recoverable simulations
-- **Custom DSL**: TOML-based agent templates + declarative world rules
+| ID | Population | Horizon | Actions | Reward (computed by the simulator) |
+|---|---|---|---|---|
+| `Popgen/Wellbeing-v0` | 1 focal + 63 heuristic agents | 300 ticks | `eat` / `sleep` / `talk` / `work` / `walk` | mean of the focal agent's five need levels, in [0, 1] per tick |
+| `Popgen/Reciprocity-v0` | 1 focal + 7 scripted partners (grim-trigger, WSLS, always-defect, always-cooperate) | 200 ticks | `cooperate` / `defect` with the partner the runtime pairs it with | prisoner's-dilemma payoff of the recorded interaction (T=5, R=3, P=1, S=0) |
+| `Popgen/ReciprocityCrowd-v0` | 1 focal + 31 partners whose types are drawn per episode | 300 ticks | as above | as above |
 
-## Architecture
+- **Spaces.** `Discrete` actions; `Box(0, 1)` observations: needs, emotion and
+  previous action for Wellbeing; the last four interactions and cooperation
+  rates with the upcoming, anonymous partner for the reciprocity tasks.
+- **Episode end.** After `horizon` ticks, reported as `terminated=True`. The
+  elapsed fraction is in the observation.
+- **Determinism.** The same seed and action sequence give byte-identical
+  observations, rewards and `info` for a fixed package version, across
+  instances and processes; tests check this. Only Linux x86-64 is tested in CI.
+- **Multi-agent.** PettingZoo `ParallelEnv` factories
+  `popgen_gym.parallel.reciprocity_parallel_v0()` and `wellbeing_parallel_v0()`.
+- **Checks in CI.** `gymnasium.utils.env_checker.check_env` on every ID,
+  `pettingzoo.test.parallel_api_test`, determinism tests, this quickstart, and
+  a benchmark smoke run.
+- **Versioning.** A `-vN` ID's trajectories never change; a behaviour change
+  bumps the version.
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Cluster                                  │
-├─────────────────────────────────────────────────────────────────┤
-│  ┌────────────┐     ┌────────────┐     ┌────────────┐          │
-│  │  Region A  │◄───►│  Region B  │◄───►│  Region C  │          │
-│  │  (Worker)  │     │  (Worker)  │     │  (Worker)  │          │
-│  └─────┬──────┘     └─────┬──────┘     └─────┬──────┘          │
-│        │                  │                  │                  │
-│  ┌─────▼──────┐     ┌─────▼──────┐     ┌─────▼──────┐          │
-│  │  Agents    │     │  Agents    │     │  Agents    │          │
-│  │  ┌──────┐  │     │  ┌──────┐  │     │  ┌──────┐  │          │
-│  │  │Memory│  │     │  │Memory│  │     │  │Memory│  │          │
-│  │  │Emotion│ │     │  │Emotion│ │     │  │Emotion│ │          │
-│  │  │Needs │  │     │  │Needs │  │     │  │Needs │  │          │
-│  │  └──────┘  │     │  └──────┘  │     │  └──────┘  │          │
-│  └────────────┘     └────────────┘     └────────────┘          │
-│                                                                  │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │                    LLM Layer                              │   │
-│  │  Archetypes → Batching → Rate Limiting → Cache → API     │   │
-│  └──────────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────────┘
-```
+The agents are abstract need and payoff models, not validated models of human
+behaviour. Results on these tasks must not be presented as findings about real
+people or populations.
 
-## Quick Start
+## Baselines
 
-### Prerequisites
-
-- Rust 1.75+
-- OpenAI API key (or compatible LLM API)
-
-### Installation
+Random, the simulator's own heuristic, several non-learned heuristics
+(most-urgent need, greedy lookahead, tit-for-tat, WSLS, a prober,
+always-cooperate, always-defect) and a privileged oracle, with paired
+comparisons. To reproduce the tables:
 
 ```bash
-git clone https://github.com/skelf-labs/popgen
-cd popgen
-cargo build --release
+pip install "./crates/popgen-gym[test]"
+python crates/popgen-gym/benchmark.py --seeds 30     # writes crates/popgen-gym/results/
 ```
 
-### Running a Simulation
+See [`docs/baselines.md`](docs/baselines.md) for the full tables and per-partner
+breakdowns.
+
+## The simulator
+
+PopGen's core is a Rust simulation of human-like agents: needs, emotions,
+personality and per-partner interaction memory, advanced tick by tick by a
+scheduler inspired by Erlang's actor model. Each agent's next activity comes
+from a need-driven heuristic, a scripted strategy, or an LLM decision tier
+(Ollama, or a deterministic `mock` provider), with routing between tiers and
+archetype batching for LLM calls.
+
+### Status
+
+| | |
+|---|---|
+| **Works today** | Scenario TOML files; headless runs with live population stats and resumable snapshots; seeded, step-locked runs; life systems (demographics, economy, mental health, crime, transport); LLM decision tier and `experiment` sweeps over policies × seeds; REST/WebSocket API server with an embedded viewer (`popgen serve`); the RL environments above. |
+| **Not yet implemented** | The rule DSL (`popgen-dsl` is a placeholder); distributed `worker` / `coordinator` modes; validated large-scale (100K-agent) runs. Parts of [`docs/`](docs) describe this planned design and say so. |
+
+### Running a simulation
 
 ```bash
 # Run the bundled village scenario headlessly (prints live population stats)
@@ -116,24 +166,21 @@ cargo run --release -- run examples/village/scenario.toml
 # Run for a fixed number of ticks, then save a resumable snapshot
 cargo run --release -- run examples/village/scenario.toml --ticks 1000 --snapshot data/snapshot.json
 
-# Override the agent count (when the scenario has no [[population]] groups)
-cargo run --release -- --agents 500 run examples/village/scenario.toml
-
 # Check a scenario file parses and references valid templates
 cargo run --release -- validate examples/village/scenario.toml
 
 # Generate a world graph
 cargo run --release -- generate --output world.json --homes 100 --layout districts
 
-# Serve the web UI (resumes data/snapshot.json if present, else spawns demo agents)
+# Serve the API and web UI on 127.0.0.1:8080 (resumes data/snapshot.json if present)
 cargo run --release -- serve --open
 ```
 
-The simulation runs until it reaches the scenario's `ticks` count (or `--ticks`),
-or until you press `Ctrl-C`. A snapshot written by `run --snapshot` can be loaded
-by `serve` to visualize a previously computed run.
-
-### Scenario Configuration
+The simulation runs until it reaches the scenario's `ticks` count (or
+`--ticks`), or until you press `Ctrl-C`. The `examples/society*` scenarios use
+the LLM tier through Ollama: set `OLLAMA_API_KEY` for Ollama Cloud, or point
+the scenario at a local Ollama daemon. Headless `run` uses the need-driven
+heuristic.
 
 A scenario is a TOML file describing the population and timing. See
 [`examples/village/scenario.toml`](examples/village/scenario.toml):
@@ -162,97 +209,62 @@ template = "villager"
 count = 100
 ```
 
-> **Note:** LLM-driven decisions are not yet wired into the headless runner —
-> agents currently act on a need-driven heuristic (eat / sleep / work / talk /
-> wander). Distributed `worker`/`coordinator` modes are also not yet implemented.
-
-## Agent Definition DSL
-
-Define agent templates using TOML:
-
-```toml
-[agent.template "villager"]
-traits.openness = 0.6
-traits.conscientiousness = 0.7
-traits.extraversion = 0.5
-traits.agreeableness = 0.6
-traits.neuroticism = 0.4
-
-needs.social = 0.8
-needs.safety = 0.5
-needs.financial = 0.5
-
-goals = ["maintain_relationships", "find_work", "stay_healthy"]
-
-[agent.template "merchant"]
-extends = "villager"
-traits.extraversion = 0.8
-traits.conscientiousness = 0.8
-goals = ["maximize_profit", "build_reputation", "expand_network"]
-```
-
-## World Rules DSL
-
-Define emergent behaviors with declarative rules:
+### Architecture
 
 ```
-rule morning_routine {
-    when: time.hour >= 6 && time.hour < 9 && agent.is_home()
-    probability: 0.9
-    effect: {
-        satisfy_need(agent, "physiological", 0.3)
-        schedule_action(agent, "commute_to_work", delay: "30m")
-    }
-}
-
-rule gossip_spread {
-    when: agent.relationship(other).trust > 0.5 && agent.has_news()
-    probability: 0.3
-    effect: {
-        share_knowledge(agent, other, agent.recent_observation())
-        update_relationship(agent, other, +0.05)
-    }
-    llm_prompt: "{{agent.name}} shares gossip with {{other.name}}..."
-}
-
-rule desperation_behavior {
-    when: agent.needs.financial < 0.2 && agent.traits.conscientiousness < 0.4
-    probability: (0.2 - agent.needs.financial) * 0.5
-    effect: {
-        attempt_theft(agent, nearby_target())
-        update_stress(agent, +0.3)
-    }
-}
+┌─────────────────────────────────────────────────────────────────┐
+│                         Cluster                                  │
+├─────────────────────────────────────────────────────────────────┤
+│  ┌────────────┐     ┌────────────┐     ┌────────────┐          │
+│  │  Region A  │◄───►│  Region B  │◄───►│  Region C  │          │
+│  │  (Worker)  │     │  (Worker)  │     │  (Worker)  │          │
+│  └─────┬──────┘     └─────┬──────┘     └─────┬──────┘          │
+│        │                  │                  │                  │
+│  ┌─────▼──────┐     ┌─────▼──────┐     ┌─────▼──────┐          │
+│  │  Agents    │     │  Agents    │     │  Agents    │          │
+│  │  ┌──────┐  │     │  ┌──────┐  │     │  ┌──────┐  │          │
+│  │  │Memory│  │     │  │Memory│  │     │  │Memory│  │          │
+│  │  │Emotion│ │     │  │Emotion│ │     │  │Emotion│ │          │
+│  │  │Needs │  │     │  │Needs │  │     │  │Needs │  │          │
+│  │  └──────┘  │     │  └──────┘  │     │  └──────┘  │          │
+│  └────────────┘     └────────────┘     └────────────┘          │
+│                                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │                    LLM Layer                              │   │
+│  │  Archetypes → Batching → Rate Limiting → Cache → API     │   │
+│  └──────────────────────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-## Cognitive Model
+The cluster layer shown above is the target design; today a simulation runs
+on a single node.
+
+### Cognitive model
 
 Each agent has a rich cognitive model based on psychological research:
 
-### Memory System (Stanford Generative Agents)
+#### Memory system (Stanford Generative Agents)
 
 - **Memory Stream**: Complete record of experiences in natural language
 - **Retrieval Scoring**: `score = recency + importance + relevance`
 - **Reflection**: Periodic synthesis of memories into higher-level insights
 - **Tiered Storage**: Working memory → Compressed context → Archival (sled)
 
-### Emotional Model (PAD)
+#### Emotional model (PAD)
 
 - **Pleasure**: Negative to positive valence
 - **Arousal**: Calm to excited
 - **Dominance**: Submissive to dominant
 
-### Needs (Maslow-inspired)
+#### Needs (Maslow-inspired)
 
 - Physiological, Safety, Social, Esteem, Financial
 
-### Personality (Big Five)
+#### Personality (Big Five)
 
 - Openness, Conscientiousness, Extraversion, Agreeableness, Neuroticism
 
-## Life Simulation Systems
-
-PopGen includes built-in systems for realistic human simulation:
+### Life systems
 
 | System | Description |
 |--------|-------------|
@@ -263,7 +275,7 @@ PopGen includes built-in systems for realistic human simulation:
 | **Transportation** | Movement, commuting, pathfinding |
 | **Relationships** | Trust, closeness, sentiment, relationship types |
 
-## Extensibility
+### Extensibility
 
 Create custom condition systems to model any aspect of human life:
 
@@ -288,20 +300,9 @@ impl ConditionSystem for ReligionSystem {
 }
 ```
 
-## Scaling with LLM Archetypes
+### Research foundations
 
-For 100K+ agents, PopGen uses the archetype system inspired by MIT AgentTorch:
-
-1. **Cluster agents** by demographic/behavioral similarity
-2. **Query LLM once per archetype** per decision type
-3. **Apply decisions with variation** to individual agents
-4. **Cache archetype responses** for repeated situations
-
-This reduces LLM API calls by 1000x+ while maintaining behavioral diversity.
-
-## Research Foundations
-
-PopGen incorporates insights from recent research:
+PopGen draws on:
 
 - [Stanford Generative Agents](https://arxiv.org/abs/2304.03442) - Memory, retrieval, reflection
 - [Generative Agent Simulations of 1,000 People](https://arxiv.org/abs/2411.10109) - Validation methodology
@@ -309,29 +310,59 @@ PopGen incorporates insights from recent research:
 - [AgentTorch (MIT AAMAS 2025)](https://www.media.mit.edu/posts/new-paper-on-limits-of-agency-at-aamas-2025/) - LLM archetypes
 - [MemGPT](https://memgpt.ai) - Tiered memory architecture
 
-## Crate Structure
+### Crates
 
 ```
-popgen/
+crates/
 ├── popgen-core      # Agent types, cognitive model, plugin traits
-├── popgen-runtime   # Async scheduler, event loop, tokio integration
-├── popgen-llm       # LLM integration, batching, archetypes
-├── popgen-dsl       # DSL parser and compiler
-├── popgen-world     # Graph-based world, transportation
-├── popgen-systems   # Built-in condition systems
-├── popgen-persist   # Sled, WAL, serialization
-├── popgen-cluster   # NNG, distribution, regions
-└── popgen-cli       # Command-line interface
+├── popgen-runtime   # Tick scheduler, actors, event bus, decision tiers
+├── popgen-llm       # LLM providers (Ollama, mock), batching, cache
+├── popgen-dsl       # Rule DSL (placeholder, not yet implemented)
+├── popgen-world     # Graph-based world, layouts, pathfinding
+├── popgen-systems   # Life systems
+├── popgen-persist   # Sled, WAL, snapshots
+├── popgen-cluster   # Cluster protocol and regions (single-node today)
+├── popgen-api       # REST/WebSocket API server
+├── popgen-cli       # `popgen` command-line interface
+├── popgen-env       # Reset/step core for the RL environments
+└── popgen-gym       # Python package: Gymnasium and PettingZoo environments
 ```
 
-## Documentation
+### Documentation
 
-- [Architecture](docs/architecture.md) - Detailed system design
-- [DSL Reference](docs/dsl-reference.md) - Full DSL syntax
-- [Life Systems](docs/life-systems.md) - Built-in simulation systems
-- [Plugin Guide](docs/plugin-guide.md) - Creating custom condition systems
-- [Deployment](docs/deployment.md) - Single-node and cluster setup
+- [Environment contract](docs/environment.md) and [baselines](docs/baselines.md)
+- [Architecture](docs/architecture.md): system design
+- [Life systems](docs/life-systems.md): built-in simulation systems
+- [Plugin guide](docs/plugin-guide.md): custom condition systems
+- [DSL reference](docs/dsl-reference.md) and [deployment](docs/deployment.md): planned design, partly not yet implemented
+
+## Citation
+
+If you use PopGen in your research, please cite it (see also [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@software{popgen2026,
+  title  = {PopGen: a seeded population simulator with reinforcement-learning environments},
+  author = {{Skelf Labs}},
+  url    = {https://github.com/skelf-labs/popgen},
+  year   = {2026}
+}
+```
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately, as
+described in [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-MIT OR Apache-2.0
+Licensed under either of
+
+- Apache License, Version 2.0 ([`LICENSE-APACHE`](LICENSE-APACHE))
+- MIT license ([`LICENSE-MIT`](LICENSE-MIT))
+
+at your option. Unless you explicitly state otherwise, any contribution
+intentionally submitted for inclusion in the work by you, as defined in the
+Apache-2.0 license, shall be dual-licensed as above, without any additional
+terms or conditions.

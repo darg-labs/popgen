@@ -1,7 +1,7 @@
 # PopGen API Server Dockerfile
 # Builds the Rust CLI and runs the API server with embedded runtime
 
-FROM rust:1.75 AS builder
+FROM rust:1.89 AS builder
 
 WORKDIR /app
 
@@ -11,6 +11,9 @@ RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/li
 # Copy workspace Cargo files first for layer caching
 COPY Cargo.toml Cargo.lock ./
 COPY crates/ ./crates/
+# The API server embeds the viewer from frontend/dist at compile time
+# (build it first with `cd frontend && npm ci && npm run build`).
+COPY frontend/dist/ ./frontend/dist/
 
 # Build the CLI binary
 RUN cargo build --release -p popgen-cli
