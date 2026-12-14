@@ -404,6 +404,60 @@ impl Runtime {
             .map(|(id, _)| *id)
             .collect()
     }
+
+    /// Process exactly one tick at simulation time `time` and return its
+    /// outcome.
+    ///
+    /// This is the single-tick form of [`Self::run_steplocked`]: the same
+    /// per-tick pipeline, but the caller chooses the tick number and the
+    /// timestamp. External drivers (an RL environment stepping the world one
+    /// tick per action) pass a fixed epoch plus `tick * sim_delta` so that no
+    /// wall-clock time enters the run.
+    pub async fn step_tick(
+        &self,
+        tick: u64,
+        time: chrono::DateTime<chrono::Utc>,
+    ) -> TickOutcome {
+        process_tick_inner(
+            tick,
+            time,
+            &self.agents,
+            &self.config,
+            &self.decision_router,
+            &self.plugin_registry,
+            &self.pool,
+        )
+        .await
+    }
+
+    /// The runtime configuration.
+    pub fn config(&self) -> &RuntimeConfig {
+        &self.config
+    }
+
+    /// Ids of all live agents, sorted (deterministic order).
+    pub fn agent_ids(&self) -> Vec<AgentId> {
+        let mut ids: Vec<AgentId> = self.agents.read().keys().copied().collect();
+        ids.sort_by_key(|id| id.0.as_u128());
+        ids
+    }
+
+    /// Run `f` on a shared borrow of one agent's actor, if it exists.
+    pub fn with_agent<R>(&self, id: &AgentId, f: impl FnOnce(&AgentActor) -> R) -> Option<R> {
+        self.agents.read().get(id).map(f)
+    }
+
+    /// Run `f` on a mutable borrow of one agent's actor, if it exists.
+    ///
+    /// Used by external drivers to set an agent's `scripted_action` (the
+    /// action it plays on the next tick) before calling [`Self::step_tick`].
+    pub fn with_agent_mut<R>(
+        &self,
+        id: &AgentId,
+        f: impl FnOnce(&mut AgentActor) -> R,
+    ) -> Option<R> {
+        self.agents.write().get_mut(id).map(f)
+    }
 }
 
 /// One agent's applied decision for a tick (for experiment logging).
@@ -428,6 +482,38 @@ pub struct TickOutcome {
     pub deaths: usize,
     /// Number of agents born (spawned) this tick.
     pub births: usize,
+}
+
+/// The dyadic pairing the runtime uses for `tick` (reciprocity / IPD study).
+///
+/// A deterministic function of `(seed, tick)` and the *set* of live agent ids:
+/// the ids are sorted, shuffled with an RNG seeded from `(seed, tick)`, and
+/// paired off in consecutive chunks of two. With an odd count the last agent
+/// is unpaired. The map holds both directions (`a -> b` and `b -> a`).
+///
+/// Exposed so that external drivers (e.g. an RL environment) can tell an agent
+/// who it will face *before* the tick runs; [`Runtime::step_tick`] uses the
+/// same function, so the two always agree.
+pub fn dyadic_pairing_for_tick(
+    seed: u64,
+    tick: u64,
+    ids: impl IntoIterator<Item = AgentId>,
+) -> HashMap<AgentId, AgentId> {
+    let mut ids: Vec<AgentId> = ids.into_iter().collect();
+    ids.sort_by_key(|id| id.0.as_u128()); // deterministic input order
+    let mut rng = rand::rngs::StdRng::seed_from_u64(
+        seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ tick.wrapping_mul(0xD1B5_4A32_D192_ED03),
+    );
+    use rand::seq::SliceRandom;
+    ids.shuffle(&mut rng);
+    let mut pairs = HashMap::new();
+    for chunk in ids.chunks(2) {
+        if chunk.len() == 2 {
+            pairs.insert(chunk[0], chunk[1]);
+            pairs.insert(chunk[1], chunk[0]);
+        }
+    }
+    pairs
 }
 
 /// Process one tick (Pass A perception → B route → C act → D systems) for all
@@ -469,24 +555,8 @@ async fn process_tick_inner(
     // decision-request context, with the last few interactions inlined.
     // Unpaired agents (the odd one out) fall through to ordinary decisions.
     let pairing: Option<HashMap<AgentId, AgentId>> = config.dyadic_pairing.as_ref().map(|_| {
-        let mut ids: Vec<AgentId> = agents.read().keys().copied().collect();
-        ids.sort_by_key(|id| id.0.as_u128()); // deterministic input order
-        let mut rng = rand::rngs::StdRng::seed_from_u64(
-            config
-                .seed
-                .wrapping_mul(0x9E37_79B9_7F4A_7C15)
-                ^ tick.wrapping_mul(0xD1B5_4A32_D192_ED03),
-        );
-        use rand::seq::SliceRandom;
-        ids.shuffle(&mut rng);
-        let mut pairs = HashMap::new();
-        for chunk in ids.chunks(2) {
-            if chunk.len() == 2 {
-                pairs.insert(chunk[0], chunk[1]);
-                pairs.insert(chunk[1], chunk[0]);
-            }
-        }
-        pairs
+        let ids: Vec<AgentId> = agents.read().keys().copied().collect();
+        dyadic_pairing_for_tick(config.seed, tick, ids)
     });
 
     // Resolve stateful scripted policies (grim_trigger, wsls) into a per-tick
