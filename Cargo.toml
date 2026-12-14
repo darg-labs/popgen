@@ -11,6 +11,8 @@ members = [
     "crates/popgen-cluster",
     "crates/popgen-api",
     "crates/popgen-cli",
+    "crates/popgen-env",
+    "crates/popgen-gym",
 ]
 
 [workspace.package]
@@ -80,6 +82,15 @@ criterion = "0.5"
 lto = true
 codegen-units = 1
 panic = "abort"
+
+# Python extension (crates/popgen-gym, built by maturin): release
+# optimisations, but unwinding panics so a Rust panic surfaces as a Python
+# exception instead of aborting the trainer process.
+[profile.pyext]
+inherits = "release"
+panic = "unwind"
+lto = "thin"
+codegen-units = 16
 
 [profile.dev]
 opt-level = 1

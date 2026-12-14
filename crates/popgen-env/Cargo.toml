@@ -1,0 +1,14 @@
+[package]
+name = "popgen-env"
+description = "Synchronous reset/step facade over the PopGen runtime: focal-versus-background RL tasks with simulator-computed rewards"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+popgen-runtime = { path = "../popgen-runtime" }
+rand.workspace = true
+chrono.workspace = true
+futures.workspace = true
