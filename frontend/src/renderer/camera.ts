@@ -10,7 +10,6 @@ export class Camera {
   private x = 0;
   private y = 0;
   private zoom = 1;
-  private targetZoom = 1;
 
   private isDragging = false;
   private lastMouseX = 0;
@@ -143,7 +142,6 @@ export class Camera {
   }
 
   getState(): CameraState {
-    const rect = this.canvas.getBoundingClientRect();
     return {
       x: -this.x,
       y: -this.y,

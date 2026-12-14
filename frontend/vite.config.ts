@@ -9,8 +9,10 @@ export default defineConfig({
     minify: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          pixi: ['pixi.js'],
+        // Keep pixi.js in its own chunk (the function form is required by
+        // Vite 8's bundler).
+        manualChunks(id: string) {
+          if (id.includes('/node_modules/pixi.js/')) return 'pixi';
         },
       },
     },

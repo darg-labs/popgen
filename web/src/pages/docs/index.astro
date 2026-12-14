@@ -28,7 +28,7 @@ docs.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0));
     <div class="grid gap-4">
       {docs.map((doc) => (
         <a
-          href={`/docs/${doc.slug}`}
+          href={`/docs/${doc.id}`}
           class="group block bg-popgen-panel border border-slate-700/50 rounded-xl p-6 hover:border-popgen-accent transition-all"
         >
           <div class="flex items-center justify-between gap-4">

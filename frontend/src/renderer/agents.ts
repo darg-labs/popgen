@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import type { AgentBrief } from '../types';
 import { AGENT_STATE_COLORS } from '../types';
 import { worldToScreen } from './isometric';
@@ -48,7 +48,7 @@ export class AgentRenderer {
     this.container.children.sort((a, b) => a.y - b.y);
   }
 
-  private createSprite(id: string): AgentSprite {
+  private createSprite(_id: string): AgentSprite {
     const container = new Container();
 
     // Agent body (circle)

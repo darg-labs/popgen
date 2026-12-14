@@ -1,18 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NavBar from '../../components/vue/NavBar.vue';
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 
 export async function getStaticPaths() {
   const docs = await getCollection('docs');
   return docs.map((doc) => ({
-    params: { slug: doc.slug },
+    params: { slug: doc.id },
     props: { doc },
   }));
 }
 
 const { doc } = Astro.props;
-const { Content } = await doc.render();
+const { Content } = await render(doc);
 const allDocs = await getCollection('docs');
 allDocs.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0));
 ---
@@ -41,10 +41,10 @@ allDocs.sort((a, b) => (a.data.order ?? 0) - (b.data.order ?? 0));
             </a>
             {allDocs.map((d) => (
               <a
-                href={`/docs/${d.slug}`}
+                href={`/docs/${d.id}`}
                 class:list={[
                   'block px-3 py-2 text-sm rounded-md transition-colors',
-                  d.slug === doc.slug
+                  d.id === doc.id
                     ? 'text-white bg-slate-800'
                     : 'text-popgen-muted hover:text-white hover:bg-slate-800',
                 ]}

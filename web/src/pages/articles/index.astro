@@ -28,7 +28,7 @@ articles.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
     <div class="grid gap-6">
       {articles.map((article) => (
         <a
-          href={`/articles/${article.slug}`}
+          href={`/articles/${article.id}`}
           class="group block bg-popgen-panel border border-slate-700/50 rounded-xl p-6 hover:border-popgen-accent transition-all"
         >
           <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-2">
