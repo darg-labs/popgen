@@ -3,7 +3,7 @@
 Reference results for the `Popgen/*-v0` environments: a random policy,
 non-learned heuristics and, for the reciprocity tasks, a privileged reference
 that knows each partner's type. Every number on this page comes from
-[`crates/popgen-gym/python/results/`](../crates/popgen-gym/python/results).
+[`crates/popgen-gym/results/`](../crates/popgen-gym/results).
 That directory holds the raw per-episode CSV (`baselines_v0.csv`) and the
 generated summary (`baselines_v0.md`), with paired tests for every policy.
 The task definitions are in [`environment.md`](environment.md).
@@ -92,12 +92,14 @@ Episode return, mean ± 95% CI over 30 seeds (1000–1029):
 - **Code version.** Generated from commit `e56bb19`, the environment and
   policies as committed, built with `pip install ./crates/popgen-gym` in a
   fresh venv (Python 3.12, Linux x86-64). A second build of the same code
-  (`maturin develop`) gave a byte-identical CSV.
+  (`maturin develop`) gave a byte-identical CSV. The script and results
+  were later moved from `crates/popgen-gym/python/` to `crates/popgen-gym/`
+  without changes to the code.
 - **Reproduce.** The run is deterministic. It takes about 20 s on 4 processes.
 
 ```bash
 pip install ./crates/popgen-gym
-python crates/popgen-gym/python/benchmark.py --seeds 30 --jobs 4
+python crates/popgen-gym/benchmark.py --seeds 30 --jobs 4
 ```
 
 ## What is not here

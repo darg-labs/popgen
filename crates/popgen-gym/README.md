@@ -22,4 +22,4 @@ Multi-agent: `popgen_gym.parallel.reciprocity_parallel_v0()` and
 
 - Contract (spaces, rewards, determinism): [`docs/environment.md`](../../docs/environment.md)
 - Baselines: [`docs/baselines.md`](../../docs/baselines.md)
-- Benchmark: `python crates/popgen-gym/python/benchmark.py --seeds 30`
+- Benchmark: `python crates/popgen-gym/benchmark.py --seeds 30`

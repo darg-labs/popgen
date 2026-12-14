@@ -13,7 +13,7 @@ Every policy sees the same seeds. The policy's own RNG (used only by
 ``random``) is seeded with the episode seed.
 
     pip install ./crates/popgen-gym
-    python crates/popgen-gym/python/benchmark.py --seeds 30 --jobs 8
+    python crates/popgen-gym/benchmark.py --seeds 30 --jobs 8
 """
 
 from __future__ import annotations

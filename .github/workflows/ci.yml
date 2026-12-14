@@ -67,7 +67,7 @@ jobs:
       - name: Benchmark smoke (2 seeds, 30-tick horizon)
         run: |
           . .venv/bin/activate
-          python crates/popgen-gym/python/benchmark.py --seeds 2 --horizon 30 --jobs 2 --out-dir /tmp/bench
+          python crates/popgen-gym/benchmark.py --seeds 2 --horizon 30 --jobs 2 --out-dir /tmp/bench
 
   web:
     name: Web build
