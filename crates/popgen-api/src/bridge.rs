@@ -3,7 +3,9 @@
 //! This module provides factory functions that create callbacks for the runtime's
 //! StateSync to push data into the API's AppState.
 
-use crate::state::{AgentStateIcon, AppState, SimEvent, SimEventKind, SimulationStatus, SpatialAgent};
+use crate::state::{
+    AgentStateIcon, AppState, SimEvent, SimEventKind, SimulationStatus, SpatialAgent,
+};
 use popgen_runtime::event::EventEnvelope;
 use popgen_runtime::state::{
     EventSyncCallback, SimulationStatus as RuntimeStatus, SpatialAgentData, SpatialSyncCallback,
@@ -105,9 +107,13 @@ fn extract_affected_agents(event: &popgen_core::AnyEvent) -> Vec<popgen_core::Ag
         AnyEvent::NeedChange { agent_id, .. } => vec![*agent_id],
         AnyEvent::ActivityChange { agent_id, .. } => vec![*agent_id],
         AnyEvent::MemoryCreated { agent_id, .. } => vec![*agent_id],
-        AnyEvent::RelationshipChange { agent_a, agent_b, .. } => vec![*agent_a, *agent_b],
+        AnyEvent::RelationshipChange {
+            agent_a, agent_b, ..
+        } => vec![*agent_a, *agent_b],
         AnyEvent::ConversationStart { participants, .. } => participants.clone(),
         AnyEvent::ConversationEnd { participants, .. } => participants.clone(),
-        AnyEvent::PluginEvent { affected_agents, .. } => affected_agents.clone(),
+        AnyEvent::PluginEvent {
+            affected_agents, ..
+        } => affected_agents.clone(),
     }
 }

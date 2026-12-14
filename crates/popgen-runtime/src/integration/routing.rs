@@ -58,12 +58,18 @@ pub struct RoutedDecision {
 impl RoutedDecision {
     /// Construct a heuristic-fallback outcome for the given tier.
     pub fn heuristic(tier: Tier) -> Self {
-        Self { tier, decision: None }
+        Self {
+            tier,
+            decision: None,
+        }
     }
 
     /// Construct an LLM-served outcome.
     pub fn llm(tier: Tier, decision: Decision) -> Self {
-        Self { tier, decision: Some(decision) }
+        Self {
+            tier,
+            decision: Some(decision),
+        }
     }
 }
 

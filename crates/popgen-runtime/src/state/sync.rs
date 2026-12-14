@@ -12,8 +12,7 @@ use popgen_core::AgentId;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::broadcast;
-use tracing::{debug, trace, warn};
+use tracing::trace;
 
 /// State sync configuration
 #[derive(Debug, Clone)]
@@ -39,19 +38,27 @@ impl Default for StateSyncConfig {
 /// Simulation status (mirroring API's SimulationStatus)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SimulationStatus {
+    /// Not running
     #[default]
     Stopped,
+    /// Ticking
     Running,
+    /// Paused; can be resumed
     Paused,
 }
 
 /// Spatial agent data for sync
 #[derive(Debug, Clone)]
 pub struct SpatialAgentData {
+    /// Agent id
     pub id: AgentId,
+    /// World x coordinate
     pub x: f32,
+    /// World y coordinate
     pub y: f32,
+    /// `AgentStateIcon` discriminant
     pub state_icon: u8,
+    /// Facing direction, 0-7 for the 8 compass directions
     pub direction: u8,
 }
 
@@ -139,7 +146,7 @@ impl StateSync {
         *self.current_time.write() = ctx.time;
 
         // Check if we should sync spatial data
-        if ctx.tick % self.config.spatial_sync_interval == 0 {
+        if ctx.tick.is_multiple_of(self.config.spatial_sync_interval) {
             self.sync_spatial().await;
         }
 
@@ -151,8 +158,8 @@ impl StateSync {
 
     /// Sync spatial data to API
     async fn sync_spatial(&self) {
-        let callback = self.on_spatial_sync.read();
-        if callback.is_none() {
+        // Do not hold the callback lock across the await below.
+        if self.on_spatial_sync.read().is_none() {
             return;
         }
 
@@ -160,7 +167,7 @@ impl StateSync {
         let agents = self.collect_agent_positions().await;
 
         // Call the callback
-        if let Some(ref cb) = *callback {
+        if let Some(ref cb) = *self.on_spatial_sync.read() {
             cb(agents);
         }
     }
@@ -178,11 +185,10 @@ impl StateSync {
                 let mut agents = Vec::new();
 
                 for handle in pool.shard_iter(shard_idx) {
-                    if let Ok(response) = handle.query_with_timeout(QueryKind::Brief, timeout).await
+                    if let Ok(QueryResponse::Brief(state)) =
+                        handle.query_with_timeout(QueryKind::Brief, timeout).await
                     {
-                        if let QueryResponse::Brief(state) = response {
-                            agents.push(SpatialAgentData::from(state));
-                        }
+                        agents.push(SpatialAgentData::from(state));
                     }
                 }
 
@@ -341,10 +347,7 @@ impl Default for StateSyncBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actor::create_inbox;
-    use crate::actor::AgentHandle;
     use std::sync::atomic::AtomicUsize;
-    use uuid::Uuid;
 
     #[test]
     fn test_state_sync_status() {
@@ -369,7 +372,7 @@ mod tests {
 
         let sync = StateSyncBuilder::new()
             .pool(pool)
-            .on_status_sync(move |status, tick, time| {
+            .on_status_sync(move |_status, _tick, _time| {
                 call_count_clone.fetch_add(1, Ordering::Relaxed);
             })
             .build()

@@ -145,51 +145,61 @@ pub struct RuntimeConfigBuilder {
 }
 
 impl RuntimeConfigBuilder {
+    /// Set the target tick rate (ticks per second of simulation time).
     pub fn ticks_per_second(mut self, tps: u32) -> Self {
         self.config.ticks_per_second = tps;
         self
     }
 
+    /// Set the real-time scale (1.0 = real time, 2.0 = twice as fast).
     pub fn time_scale(mut self, scale: f64) -> Self {
         self.config.time_scale = scale;
         self
     }
 
+    /// Set the number of agent shards for parallel processing.
     pub fn shard_count(mut self, count: usize) -> Self {
         self.config.shard_count = count.max(1);
         self
     }
 
+    /// Set the maximum number of agents processed per batch.
     pub fn batch_size(mut self, size: usize) -> Self {
         self.config.batch_size = size;
         self
     }
 
+    /// Set the inbox capacity per agent.
     pub fn inbox_capacity(mut self, capacity: usize) -> Self {
         self.config.inbox_capacity = capacity;
         self
     }
 
+    /// Enable or disable parallel agent updates.
     pub fn parallel_updates(mut self, enabled: bool) -> Self {
         self.config.parallel_updates = enabled;
         self
     }
 
+    /// Set the per-tick need decay factors.
     pub fn need_decay(mut self, factors: NeedDecayFactors) -> Self {
         self.config.need_decay = factors;
         self
     }
 
+    /// Set the per-tick emotion decay factor (toward neutral).
     pub fn emotion_decay_factor(mut self, factor: f32) -> Self {
         self.config.emotion_decay_factor = factor;
         self
     }
 
+    /// Set the master seed from which per-agent, per-tick RNGs are derived.
     pub fn seed(mut self, seed: u64) -> Self {
         self.config.seed = seed;
         self
     }
 
+    /// Finish building the configuration.
     pub fn build(self) -> RuntimeConfig {
         self.config
     }

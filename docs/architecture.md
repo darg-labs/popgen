@@ -1,5 +1,10 @@
 # PopGen Architecture
 
+> **Status:** parts of this document describe the planned design rather than
+> the current code: multi-node distribution (worker/coordinator), rkyv
+> zero-copy state transfer and tiered memory storage are not implemented.
+> Simulations run on a single node today. See the [README](../README.md#status).
+
 This document provides a detailed overview of PopGen's system architecture.
 
 ## System Overview

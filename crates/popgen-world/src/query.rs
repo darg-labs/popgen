@@ -4,8 +4,8 @@ use crate::{NodeType, World};
 use async_trait::async_trait;
 use popgen_core::{AgentId, NodeId};
 use popgen_runtime::integration::{
-    NodeInfo, PathSegment as RuntimePathSegment, WorldError as RuntimeWorldError, WorldPath as RuntimeWorldPath,
-    WorldQuery,
+    NodeInfo, PathSegment as RuntimePathSegment, WorldError as RuntimeWorldError,
+    WorldPath as RuntimeWorldPath, WorldQuery,
 };
 
 #[async_trait]
@@ -23,13 +23,23 @@ impl WorldQuery for World {
             position: node.position,
             capacity: node.capacity,
             current_occupancy: World::occupancy(self, id),
-            connections: self.graph().get_connections(id).into_iter().map(|(n, _)| n).collect(),
+            connections: self
+                .graph()
+                .get_connections(id)
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect(),
             properties: node.properties.clone(),
         })
     }
 
-    async fn find_path(&self, from: NodeId, to: NodeId) -> Result<RuntimeWorldPath, RuntimeWorldError> {
-        let path = World::find_path(self, from, to).map_err(|_| RuntimeWorldError::NoPath { from, to })?;
+    async fn find_path(
+        &self,
+        from: NodeId,
+        to: NodeId,
+    ) -> Result<RuntimeWorldPath, RuntimeWorldError> {
+        let path =
+            World::find_path(self, from, to).map_err(|_| RuntimeWorldError::NoPath { from, to })?;
 
         // Convert our WorldPath to runtime's WorldPath
         let segments: Vec<RuntimePathSegment> = path
@@ -55,13 +65,18 @@ impl WorldQuery for World {
         Ok(World::agents_at(self, location))
     }
 
-    async fn nearby_nodes(&self, from: NodeId, max_distance: f32) -> Result<Vec<NodeId>, RuntimeWorldError> {
+    async fn nearby_nodes(
+        &self,
+        from: NodeId,
+        max_distance: f32,
+    ) -> Result<Vec<NodeId>, RuntimeWorldError> {
         Ok(World::nearby_nodes(self, from, max_distance))
     }
 
     async fn nodes_by_type(&self, node_type: &str) -> Result<Vec<NodeId>, RuntimeWorldError> {
-        let nt = NodeType::from_str(node_type)
-            .ok_or_else(|| RuntimeWorldError::QueryFailed(format!("Invalid node type: {}", node_type)))?;
+        let nt = NodeType::from_str(node_type).ok_or_else(|| {
+            RuntimeWorldError::QueryFailed(format!("Invalid node type: {}", node_type))
+        })?;
         Ok(World::nodes_by_type(self, nt).to_vec())
     }
 
@@ -126,7 +141,9 @@ mod tests {
         let homes = WorldQuery::nodes_by_type(&world, "home").await.unwrap();
         assert_eq!(homes.len(), 2);
 
-        let workplaces = WorldQuery::nodes_by_type(&world, "workplace").await.unwrap();
+        let workplaces = WorldQuery::nodes_by_type(&world, "workplace")
+            .await
+            .unwrap();
         assert_eq!(workplaces.len(), 1);
     }
 

@@ -81,7 +81,7 @@ impl ConditionSystem for MortalitySystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 

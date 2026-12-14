@@ -23,14 +23,14 @@ Every plugin implements the `ConditionSystem` trait:
 use popgen_core::plugin::*;
 use popgen_core::agent::CoreState;
 use popgen_core::ids::ConditionId;
-use rkyv::{Archive, Serialize};
+use serde::Serialize;
 
 pub trait ConditionSystem: Send + Sync + 'static {
     /// State type stored per-agent
-    type State: Archive + Serialize + Default + Send + Sync;
+    type State: Serialize + Default + Send + Sync;
 
     /// Events this system can emit
-    type Event: Archive + Serialize + Send + Sync;
+    type Event: Serialize + Send + Sync;
 
     /// Unique identifier
     fn id(&self) -> ConditionId;
@@ -72,15 +72,15 @@ Let's build a complete religion/spirituality plugin.
 ### Step 1: Define State
 
 ```rust
-use rkyv::{Archive, Deserialize, Serialize};
+use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 
 /// Unique identifier for a faith/religion
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Archive, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct FaithId(pub u32);
 
 /// Per-agent religious state
-#[derive(Clone, Debug, Default, Archive, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct ReligionState {
     /// Current faith (None = atheist/agnostic)
     pub faith: Option<FaithId>,
@@ -101,20 +101,20 @@ pub struct ReligionState {
     pub doubt: f32,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archive, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PracticeId(pub u32);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Archive, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CommunityId(pub u64);
 
-#[derive(Clone, Debug, Archive, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SpiritualExperience {
     pub kind: ExperienceKind,
     pub intensity: f32,
     pub timestamp: i64,
 }
 
-#[derive(Clone, Copy, Debug, Archive, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 pub enum ExperienceKind {
     Peace,
     Awe,
@@ -127,7 +127,7 @@ pub enum ExperienceKind {
 ### Step 2: Define Events
 
 ```rust
-#[derive(Clone, Debug, Archive, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum ReligionEvent {
     /// Agent converted to a new faith
     Conversion {

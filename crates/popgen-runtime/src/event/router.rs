@@ -1,7 +1,7 @@
 //! Event router - routes events to affected agents
 
-use crate::actor::{AgentHandle, AgentMessage, AgentPool};
-use crate::event::bus::{EventBus, EventEnvelope, SharedEventBus};
+use crate::actor::{AgentMessage, AgentPool};
+use crate::event::bus::{EventEnvelope, SharedEventBus};
 use popgen_core::{AgentId, AnyEvent, NodeId};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -80,7 +80,9 @@ impl EventRouter {
                 affected.insert(*agent_id);
             }
 
-            AnyEvent::Birth { agent_id, parents, .. } => {
+            AnyEvent::Birth {
+                agent_id, parents, ..
+            } => {
                 affected.insert(*agent_id);
                 if let Some((p1, p2)) = parents {
                     affected.insert(*p1);
@@ -88,7 +90,7 @@ impl EventRouter {
                 }
             }
 
-            AnyEvent::Movement { agent_id, to, .. } => {
+            AnyEvent::Movement { agent_id, .. } => {
                 // Movement events go to the moving agent
                 affected.insert(*agent_id);
                 // Could also notify agents at destination
@@ -129,7 +131,9 @@ impl EventRouter {
                 affected.insert(*agent_id);
             }
 
-            AnyEvent::PluginEvent { affected_agents, .. } => {
+            AnyEvent::PluginEvent {
+                affected_agents, ..
+            } => {
                 for agent in affected_agents {
                     affected.insert(*agent);
                 }
@@ -166,7 +170,7 @@ impl EventRouter {
     pub async fn route_to_location(&self, event: AnyEvent, _location: NodeId) {
         // TODO: Query spatial index for agents at location
         // For now, this is a placeholder
-        let msg = AgentMessage::Event(event);
+        let _msg = AgentMessage::Event(event);
 
         // Would integrate with spatial index here
         debug!("route_to_location not yet implemented with spatial index");
@@ -179,7 +183,8 @@ pub type SharedEventRouter = Arc<EventRouter>;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actor::create_inbox;
+    use crate::actor::{create_inbox, AgentHandle};
+    use crate::event::bus::EventBus;
     use crate::event::bus::EventBusConfig;
     use uuid::Uuid;
 
@@ -239,8 +244,8 @@ mod tests {
         let id1 = AgentId(Uuid::new_v4());
         let id2 = AgentId(Uuid::new_v4());
 
-        let (sender1, mut receiver1) = create_inbox(16);
-        let (sender2, mut receiver2) = create_inbox(16);
+        let (sender1, receiver1) = create_inbox(16);
+        let (sender2, receiver2) = create_inbox(16);
 
         pool.insert(AgentHandle::new(id1, sender1));
         pool.insert(AgentHandle::new(id2, sender2));

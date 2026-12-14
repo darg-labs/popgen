@@ -43,11 +43,23 @@ impl BuildingPlacer {
         placed.extend(self.place_type(world, NodeType::Home, self.config.homes, 4, rng));
         placed.extend(self.place_type(world, NodeType::Workplace, self.config.workplaces, 50, rng));
         placed.extend(self.place_type(world, NodeType::Shop, self.config.shops, 30, rng));
-        placed.extend(self.place_type(world, NodeType::Restaurant, self.config.restaurants, 20, rng));
+        placed.extend(self.place_type(
+            world,
+            NodeType::Restaurant,
+            self.config.restaurants,
+            20,
+            rng,
+        ));
         placed.extend(self.place_type(world, NodeType::Park, self.config.parks, 100, rng));
         placed.extend(self.place_type(world, NodeType::School, self.config.schools, 200, rng));
         placed.extend(self.place_type(world, NodeType::Hospital, self.config.hospitals, 100, rng));
-        placed.extend(self.place_type(world, NodeType::Transit, self.config.transit_stops, 50, rng));
+        placed.extend(self.place_type(
+            world,
+            NodeType::Transit,
+            self.config.transit_stops,
+            50,
+            rng,
+        ));
 
         placed
     }
@@ -132,21 +144,16 @@ impl BuildingPlacer {
     }
 
     /// Calculate capacity based on building type
-    fn calculate_capacity(
-        &self,
-        node_type: NodeType,
-        base: usize,
-        rng: &mut StdRng,
-    ) -> usize {
+    fn calculate_capacity(&self, node_type: NodeType, base: usize, rng: &mut StdRng) -> usize {
         let variance = match node_type {
             NodeType::Home => 0.5,       // 2-6 people per home
-            NodeType::Workplace => 0.8,   // 10-90 workers
-            NodeType::Shop => 0.6,        // 12-48 customers
-            NodeType::Restaurant => 0.5,  // 10-30 diners
-            NodeType::Park => 0.9,        // 10-190 visitors
-            NodeType::School => 0.7,      // 60-340 students
-            NodeType::Hospital => 0.5,    // 50-150 patients
-            NodeType::Transit => 0.4,     // 30-70 people
+            NodeType::Workplace => 0.8,  // 10-90 workers
+            NodeType::Shop => 0.6,       // 12-48 customers
+            NodeType::Restaurant => 0.5, // 10-30 diners
+            NodeType::Park => 0.9,       // 10-190 visitors
+            NodeType::School => 0.7,     // 60-340 students
+            NodeType::Hospital => 0.5,   // 50-150 patients
+            NodeType::Transit => 0.4,    // 30-70 people
             _ => 0.3,
         };
 
@@ -213,7 +220,11 @@ mod tests {
 
         // First add some roads
         for i in 0..5 {
-            world.create_node(format!("Road_{}", i), NodeType::Road, (i as f32 * 100.0, 250.0));
+            world.create_node(
+                format!("Road_{}", i),
+                NodeType::Road,
+                (i as f32 * 100.0, 250.0),
+            );
         }
 
         let placed = placer.place(&mut world, &mut rng);
@@ -222,7 +233,10 @@ mod tests {
         assert_eq!(placed.len() as u32, config.total());
 
         // Check that homes were placed
-        let homes: Vec<_> = placed.iter().filter(|b| b.node_type == NodeType::Home).collect();
+        let homes: Vec<_> = placed
+            .iter()
+            .filter(|b| b.node_type == NodeType::Home)
+            .collect();
         assert_eq!(homes.len(), 5);
     }
 

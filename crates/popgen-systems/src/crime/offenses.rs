@@ -1,8 +1,11 @@
 //! Offense system - criminal behavior based on needs and circumstances
 
-use crate::common::{check_probability, get_property_bool, get_property_f32, is_adult, get_agent_age, OFFENSE_SYSTEM_ID};
-use popgen_core::agent::CoreState;
 use crate::common::system_rng;
+use crate::common::{
+    check_probability, get_agent_age, get_property_bool, get_property_f32, is_adult,
+    OFFENSE_SYSTEM_ID,
+};
+use popgen_core::agent::CoreState;
 use popgen_core::plugin::{
     AnyEvent, ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
 };
@@ -15,6 +18,7 @@ pub enum OffenseType {
     /// Assault due to aggression/anger
     Assault,
     /// Vandalism
+    #[allow(dead_code)] // not produced by the offense model yet
     Vandalism,
 }
 
@@ -93,7 +97,7 @@ impl ConditionSystem for OffenseSystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
@@ -133,10 +137,9 @@ impl ConditionSystem for OffenseSystem {
             });
 
             // Mark that an offense was committed (for justice system)
-            state.properties.insert(
-                "pending_offense".to_string(),
-                offense_kind.to_string(),
-            );
+            state
+                .properties
+                .insert("pending_offense".to_string(), offense_kind.to_string());
         }
 
         events
@@ -147,7 +150,7 @@ impl ConditionSystem for OffenseSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(savings: f32, arousal: f32, pleasure: f32) -> CoreState {
@@ -157,9 +160,15 @@ mod tests {
             ..Default::default()
         };
         state.properties.insert("age".to_string(), "30".to_string());
-        state.properties.insert("savings".to_string(), savings.to_string());
-        state.properties.insert("emotion_arousal".to_string(), arousal.to_string());
-        state.properties.insert("emotion_pleasure".to_string(), pleasure.to_string());
+        state
+            .properties
+            .insert("savings".to_string(), savings.to_string());
+        state
+            .properties
+            .insert("emotion_arousal".to_string(), arousal.to_string());
+        state
+            .properties
+            .insert("emotion_pleasure".to_string(), pleasure.to_string());
         state
     }
 

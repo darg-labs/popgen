@@ -2,6 +2,4 @@
 
 mod protocol;
 
-pub use protocol::{
-    RegionAssignment, Request, Response, WorkerId, RegionId,
-};
+pub use protocol::{RegionAssignment, RegionId, Request, Response, WorkerId};

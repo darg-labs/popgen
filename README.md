@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
-[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg?style=flat-square)](Cargo.toml)
+[![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange.svg?style=flat-square)](Cargo.toml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
 [![Gymnasium](https://img.shields.io/badge/gymnasium-Popgen%2F*--v0-9cf.svg?style=flat-square)](docs/environment.md)
 [![Status](https://img.shields.io/badge/status-research-yellow.svg?style=flat-square)](#status)
@@ -63,7 +63,7 @@ method and all policies in [`docs/baselines.md`](docs/baselines.md).
 ## Quickstart
 
 Building the Python package compiles the Rust extension, so you need a
-[Rust toolchain](https://rustup.rs) (1.89 or newer) and Python 3.10–3.13.
+[Rust toolchain](https://rustup.rs) (1.90 or newer) and Python 3.10–3.13.
 
 ```bash
 git clone https://github.com/skelf-labs/popgen.git
@@ -248,7 +248,7 @@ Each agent has a rich cognitive model based on psychological research:
 - **Memory Stream**: Complete record of experiences in natural language
 - **Retrieval Scoring**: `score = recency + importance + relevance`
 - **Reflection**: Periodic synthesis of memories into higher-level insights
-- **Tiered Storage**: Working memory → Compressed context → Archival (sled)
+- **Tiered Storage** (planned): Working memory → Compressed context → Archival (sled)
 
 #### Emotional model (PAD)
 

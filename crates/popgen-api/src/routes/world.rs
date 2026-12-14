@@ -18,12 +18,14 @@ pub async fn graph(State(_state): State<AppState>) -> Json<GraphResponse> {
     })
 }
 
+/// Response of `GET /api/world/graph`: all nodes and edges.
 #[derive(Serialize)]
 pub struct GraphResponse {
     nodes: Vec<NodeDto>,
     edges: Vec<EdgeDto>,
 }
 
+/// A world node: ID, position (world units), kind, optional name and capacity.
 #[derive(Serialize)]
 pub struct NodeDto {
     id: u64,
@@ -34,6 +36,7 @@ pub struct NodeDto {
     capacity: u32,
 }
 
+/// A world edge: endpoints, distance (world units) and travel mode.
 #[derive(Serialize)]
 pub struct EdgeDto {
     from: u64,
@@ -52,6 +55,8 @@ pub async fn node(
     Err(StatusCode::NOT_FOUND)
 }
 
+/// Response of `GET /api/world/nodes/:id`: the node, the agents at it and
+/// its neighbours.
 #[derive(Serialize)]
 pub struct NodeDetailResponse {
     id: u64,
@@ -80,13 +85,16 @@ pub async fn viewport(
     let agents = state.query_viewport(&viewport);
 
     Json(ViewportResponse {
-        agents: agents.into_iter().map(|a| ViewportAgent {
-            id: a.id.0.to_string(),
-            x: a.x,
-            y: a.y,
-            state: format!("{:?}", a.state).to_lowercase(),
-            direction: a.direction,
-        }).collect(),
+        agents: agents
+            .into_iter()
+            .map(|a| ViewportAgent {
+                id: a.id.0.to_string(),
+                x: a.x,
+                y: a.y,
+                state: format!("{:?}", a.state).to_lowercase(),
+                direction: a.direction,
+            })
+            .collect(),
         viewport: ViewportDto {
             x: viewport.x,
             y: viewport.y,
@@ -96,6 +104,8 @@ pub async fn viewport(
     })
 }
 
+/// Query parameters for `GET /api/world/viewport`: the area in world units
+/// and an optional zoom (default 1.0).
 #[derive(Deserialize)]
 pub struct ViewportParams {
     x: f32,
@@ -105,12 +115,14 @@ pub struct ViewportParams {
     zoom: Option<f32>,
 }
 
+/// Response of `GET /api/world/viewport`: the agents in the area.
 #[derive(Serialize)]
 pub struct ViewportResponse {
     agents: Vec<ViewportAgent>,
     viewport: ViewportDto,
 }
 
+/// An agent in a viewport: ID, position, lowercase state name and direction (0-7).
 #[derive(Serialize)]
 pub struct ViewportAgent {
     id: String,
@@ -120,6 +132,7 @@ pub struct ViewportAgent {
     direction: u8,
 }
 
+/// The queried area, echoed back in world units.
 #[derive(Serialize)]
 pub struct ViewportDto {
     x: f32,

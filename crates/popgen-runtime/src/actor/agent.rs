@@ -1,8 +1,8 @@
 //! Agent actor implementation
 
 use crate::actor::inbox::{
-    AgentBriefState, AgentFullState, AgentMessage, InboxReceiver, MutationCommand,
-    QueryKind, QueryResponse,
+    AgentBriefState, AgentFullState, AgentMessage, InboxReceiver, MutationCommand, QueryKind,
+    QueryResponse,
 };
 use crate::config::RuntimeConfig;
 use crate::integration::{Decision, DecisionRequest};
@@ -222,7 +222,11 @@ impl AgentActor {
     /// Handle an event
     fn handle_event(&mut self, event: &AnyEvent, ctx: &TickContext) {
         match event {
-            AnyEvent::RelationshipChange { agent_a, agent_b, delta } => {
+            AnyEvent::RelationshipChange {
+                agent_a,
+                agent_b,
+                delta,
+            } => {
                 // Only respond if this agent is involved
                 if agent_a == &self.core.id || agent_b == &self.core.id {
                     // Emotional response to relationship changes
@@ -234,7 +238,12 @@ impl AgentActor {
 
             AnyEvent::Death { agent_id, cause } => {
                 // Strong emotional response to death of known agents
-                if self.core.relationships.iter().any(|r| &r.other_id == agent_id) {
+                if self
+                    .core
+                    .relationships
+                    .iter()
+                    .any(|r| &r.other_id == agent_id)
+                {
                     self.emotions.pleasure -= 0.5;
                     self.emotions.arousal += 0.3;
                     self.emotions.clamp();
@@ -254,33 +263,40 @@ impl AgentActor {
 
             AnyEvent::Movement { agent_id, to, .. } => {
                 // Notice if a known agent moved nearby
-                if self.core.relationships.iter().any(|r| &r.other_id == agent_id) {
+                if self
+                    .core
+                    .relationships
+                    .iter()
+                    .any(|r| &r.other_id == agent_id)
+                {
                     trace!(agent_id = %self.core.id, other = %agent_id, "Known agent moved to {:?}", to);
                 }
             }
 
-            AnyEvent::ConversationStart { participants, topic } => {
+            AnyEvent::ConversationStart {
+                participants,
+                topic: _,
+            } => {
                 if participants.contains(&self.core.id) {
                     self.emotions.arousal += 0.1;
                     self.emotions.clamp();
                 }
             }
 
-            AnyEvent::ConversationEnd { participants, summary } => {
-                if participants.contains(&self.core.id) {
-                    if let Some(summary) = summary {
-                        self.add_memory(Memory {
-                            id: popgen_core::MemoryId(uuid::Uuid::new_v4()),
-                            description: format!("Conversation ended: {}", summary),
-                            created_at: ctx.time,
-                            last_accessed: ctx.time,
-                            importance: 3.0,
-                            embedding_id: None,
-                            kind: popgen_core::MemoryKind::Observation,
-                            related_memories: vec![],
-                        });
-                    }
-                }
+            AnyEvent::ConversationEnd {
+                participants,
+                summary: Some(summary),
+            } if participants.contains(&self.core.id) => {
+                self.add_memory(Memory {
+                    id: popgen_core::MemoryId(uuid::Uuid::new_v4()),
+                    description: format!("Conversation ended: {}", summary),
+                    created_at: ctx.time,
+                    last_accessed: ctx.time,
+                    importance: 3.0,
+                    embedding_id: None,
+                    kind: popgen_core::MemoryKind::Observation,
+                    related_memories: vec![],
+                });
             }
 
             _ => {}
@@ -299,7 +315,7 @@ impl AgentActor {
                 direction: self.direction,
                 emotions: self.emotions,
                 needs: self.needs,
-                traits: self.core.traits.clone(),
+                traits: self.core.traits,
                 current_activity: self.current_activity.clone(),
                 relationships_count: self.core.relationships.len(),
                 memories_count: self.memories.len(),
@@ -447,7 +463,12 @@ impl AgentActor {
              agreeableness {:.1}, neuroticism {:.1}. Act in character: let your \
              personality and the people around you shape your choice, not only \
              your own needs.",
-            self.core.name, t.openness, t.conscientiousness, t.extraversion, t.agreeableness, t.neuroticism,
+            self.core.name,
+            t.openness,
+            t.conscientiousness,
+            t.extraversion,
+            t.agreeableness,
+            t.neuroticism,
         );
 
         let (urgent_need, urgent_val) = self.needs.most_urgent();
@@ -501,15 +522,18 @@ impl AgentActor {
     /// fields) see the current mood. Writes only the `emotion_*` keys, leaving
     /// system-managed properties (age, employed, savings, …) intact.
     pub fn sync_properties(&mut self) {
-        self.core
-            .properties
-            .insert("emotion_pleasure".to_string(), self.emotions.pleasure.to_string());
-        self.core
-            .properties
-            .insert("emotion_arousal".to_string(), self.emotions.arousal.to_string());
-        self.core
-            .properties
-            .insert("emotion_dominance".to_string(), self.emotions.dominance.to_string());
+        self.core.properties.insert(
+            "emotion_pleasure".to_string(),
+            self.emotions.pleasure.to_string(),
+        );
+        self.core.properties.insert(
+            "emotion_arousal".to_string(),
+            self.emotions.arousal.to_string(),
+        );
+        self.core.properties.insert(
+            "emotion_dominance".to_string(),
+            self.emotions.dominance.to_string(),
+        );
     }
 
     /// Apply an LLM decision by setting the agent's current activity.
@@ -578,7 +602,12 @@ impl AgentActor {
         }
 
         // Simple random movement for demo
-        if self.current_activity.as_ref().map(|a| a.contains("walk")).unwrap_or(false) {
+        if self
+            .current_activity
+            .as_ref()
+            .map(|a| a.contains("walk"))
+            .unwrap_or(false)
+        {
             let dx = (rng.gen::<f32>() - 0.5) * 2.0;
             let dy = (rng.gen::<f32>() - 0.5) * 2.0;
             self.position.0 += dx;
@@ -586,7 +615,8 @@ impl AgentActor {
 
             // Update direction based on movement
             let angle = dy.atan2(dx);
-            self.direction = ((angle + std::f32::consts::PI) / (std::f32::consts::PI / 4.0)) as u8 % 8;
+            self.direction =
+                ((angle + std::f32::consts::PI) / (std::f32::consts::PI / 4.0)) as u8 % 8;
         }
     }
 
@@ -623,7 +653,10 @@ mod tests {
             a.execute_activity(&mut ra);
             b.execute_activity(&mut rb);
         }
-        assert_eq!(a.position, b.position, "same seed must yield identical movement");
+        assert_eq!(
+            a.position, b.position,
+            "same seed must yield identical movement"
+        );
 
         // A different seed should (overwhelmingly likely) diverge.
         let mut c = walking_agent();

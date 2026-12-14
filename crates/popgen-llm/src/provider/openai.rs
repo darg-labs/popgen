@@ -136,7 +136,8 @@ impl OpenAiProvider {
         let status = response.status();
 
         if status.is_success() {
-            let chat_response: OpenAiChatResponse = response.json().await.map_err(LlmError::from)?;
+            let chat_response: OpenAiChatResponse =
+                response.json().await.map_err(LlmError::from)?;
             Ok(chat_response.into())
         } else if status.as_u16() == 429 {
             let retry_after = response
@@ -192,11 +193,9 @@ impl LlmProvider for OpenAiProvider {
                 .collect(),
             max_tokens: Some(request.max_tokens.unwrap_or(self.config.max_tokens)),
             temperature: Some(request.temperature.unwrap_or(self.config.temperature)),
-            response_format: request
-                .response_format
-                .map(|rf| OpenAiResponseFormat {
-                    format_type: rf.format_type,
-                }),
+            response_format: request.response_format.map(|rf| OpenAiResponseFormat {
+                format_type: rf.format_type,
+            }),
         };
 
         let url = format!("{}/chat/completions", self.config.api_base);
@@ -211,11 +210,7 @@ impl LlmProvider for OpenAiProvider {
 
             match self.send_request(&url, &openai_request).await {
                 Ok(response) => {
-                    let tokens_used = response
-                        .usage
-                        .as_ref()
-                        .map(|u| u.total_tokens)
-                        .unwrap_or(0);
+                    let tokens_used = response.usage.as_ref().map(|u| u.total_tokens).unwrap_or(0);
                     self.rate_limiter.record_request(tokens_used);
                     return Ok(response);
                 }
@@ -223,19 +218,17 @@ impl LlmProvider for OpenAiProvider {
                     warn!(attempt, error = %e, "Request failed");
                     last_error = Some(e);
 
-                    if let Some(ref err) = last_error {
-                        match err {
-                            LlmError::ConfigError(_) | LlmError::ParseError(_) => break,
-                            _ => {}
-                        }
+                    if matches!(
+                        last_error,
+                        Some(LlmError::ConfigError(_) | LlmError::ParseError(_))
+                    ) {
+                        break;
                     }
                 }
             }
         }
 
-        Err(last_error.unwrap_or(LlmError::Unavailable(
-            "Unknown error".to_string(),
-        )))
+        Err(last_error.unwrap_or(LlmError::Unavailable("Unknown error".to_string())))
     }
 
     async fn health_check(&self) -> HealthStatus {
@@ -366,8 +359,10 @@ mod tests {
 
     #[test]
     fn test_validate_config() {
-        let mut config = OpenAiConfig::default();
-        config.api_key = "test".to_string();
+        let mut config = OpenAiConfig {
+            api_key: "test".to_string(),
+            ..Default::default()
+        };
         assert!(OpenAiProvider::validate_config(&config).is_ok());
 
         config.api_key = String::new();

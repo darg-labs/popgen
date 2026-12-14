@@ -197,7 +197,7 @@ mod tests {
         };
 
         let mut generator = WorldGenerator::new(config);
-        let (world, stats) = generator.generate_with_stats();
+        let (_world, stats) = generator.generate_with_stats();
 
         assert_eq!(stats.home_count, 10);
         assert_eq!(stats.workplace_count, 2);

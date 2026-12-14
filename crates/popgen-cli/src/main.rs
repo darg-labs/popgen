@@ -125,7 +125,11 @@ enum Commands {
         seeds: Vec<u64>,
         /// Routing policies to compare (comma-separated). static-t3 is always
         /// included as the reference.
-        #[arg(long, value_delimiter = ',', default_value = "static-t0,static-t2,threshold")]
+        #[arg(
+            long,
+            value_delimiter = ',',
+            default_value = "static-t0,static-t2,threshold"
+        )]
         policies: Vec<String>,
         /// Override the scenario's tick count.
         #[arg(long)]
@@ -185,6 +189,7 @@ enum Commands {
 }
 
 /// Generate a world with the given parameters
+#[allow(clippy::too_many_arguments)] // one parameter per `generate` CLI flag
 fn generate_world(
     output: PathBuf,
     width: f32,
@@ -234,8 +239,10 @@ fn generate_world(
         }
     };
 
-    tracing::info!("Generating world {}x{} with {} layout...",
-        config.world_size.0, config.world_size.1,
+    tracing::info!(
+        "Generating world {}x{} with {} layout...",
+        config.world_size.0,
+        config.world_size.1,
         match &config.layout {
             LayoutStrategy::Grid { .. } => "grid",
             LayoutStrategy::Organic { .. } => "organic",
@@ -248,9 +255,17 @@ fn generate_world(
     let mut generator = WorldGenerator::new(config);
     let (world, stats) = generator.generate_with_stats();
 
-    tracing::info!("Generated {} nodes and {} edges", stats.node_count, stats.edge_count);
-    tracing::info!("  Homes: {}, Workplaces: {}, Shops: {}",
-        stats.home_count, stats.workplace_count, stats.shop_count);
+    tracing::info!(
+        "Generated {} nodes and {} edges",
+        stats.node_count,
+        stats.edge_count
+    );
+    tracing::info!(
+        "  Homes: {}, Workplaces: {}, Shops: {}",
+        stats.home_count,
+        stats.workplace_count,
+        stats.shop_count
+    );
     tracing::info!("  Roads: {}", stats.road_count);
 
     // Serialize to output
@@ -258,7 +273,7 @@ fn generate_world(
 
     let json = match format.as_str() {
         "json" => serde_json::to_string(&world_data)?,
-        "pretty" | _ => serde_json::to_string_pretty(&world_data)?,
+        _ => serde_json::to_string_pretty(&world_data)?, // "pretty" and anything else
     };
 
     std::fs::write(&output, json)?;
@@ -330,7 +345,8 @@ impl WorldData {
                                 popgen_world::EdgeType::Drive => "drive",
                                 popgen_world::EdgeType::Transit => "transit",
                                 popgen_world::EdgeType::Internal => "internal",
-                            }.to_string(),
+                            }
+                            .to_string(),
                         });
                     }
                 }
@@ -440,7 +456,13 @@ async fn run_simulation(
     let spawned = specs.len();
     for spec in specs {
         runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
+            spec.core,
+            spec.x,
+            spec.y,
+            spec.needs,
+            spec.emotions,
+            spec.forced_action,
+            spec.forced_policy,
         );
     }
     tracing::info!("Spawned {} agents", spawned);
@@ -603,10 +625,22 @@ fn build_llm_router(
     };
 
     let router: popgen_runtime::integration::SharedDecisionRouter = match routing.policy.as_str() {
-        "static-t0" => Arc::new(with_extras(TieredRouter::new(svc, StaticPolicy::new(Tier::T0Heuristic)))),
-        "static-t1" => Arc::new(with_extras(TieredRouter::new(svc, StaticPolicy::new(Tier::T1Cache)))),
-        "static-t2" => Arc::new(with_extras(TieredRouter::new(svc, StaticPolicy::new(Tier::T2Batch)))),
-        "static-t3" => Arc::new(with_extras(TieredRouter::new(svc, StaticPolicy::new(Tier::T3Full)))),
+        "static-t0" => Arc::new(with_extras(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T0Heuristic),
+        ))),
+        "static-t1" => Arc::new(with_extras(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T1Cache),
+        ))),
+        "static-t2" => Arc::new(with_extras(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T2Batch),
+        ))),
+        "static-t3" => Arc::new(with_extras(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T3Full),
+        ))),
         "threshold" => {
             let mut r = TieredRouter::new(svc, ThresholdPolicy::default())
                 .with_clusters(k)
@@ -739,7 +773,9 @@ async fn population_summary(handle: &popgen_runtime::RuntimeHandle, sample: usiz
         fin += state.needs.financial as f64;
         pleasure += state.emotions.pleasure as f64;
         arousal += state.emotions.arousal as f64;
-        *acts.entry(activity_label(state.current_activity.as_deref())).or_insert(0) += 1;
+        *acts
+            .entry(activity_label(state.current_activity.as_deref()))
+            .or_insert(0) += 1;
     }
 
     if counted == 0 {
@@ -861,9 +897,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Initialize logging
     let filter = if cli.verbose { "debug" } else { "info" };
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .init();
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 
     tracing::info!("PopGen v{}", env!("CARGO_PKG_VERSION"));
 
@@ -920,16 +954,8 @@ async fn main() -> anyhow::Result<()> {
             noise_floor,
             model,
         }) => {
-            experiment::run_experiment(
-                &scenario,
-                out,
-                seeds,
-                policies,
-                ticks,
-                noise_floor,
-                model,
-            )
-            .await?;
+            experiment::run_experiment(&scenario, out, seeds, policies, ticks, noise_floor, model)
+                .await?;
         }
         Some(Commands::Train {
             scenario,
@@ -1038,7 +1064,10 @@ async fn main() -> anyhow::Result<()> {
                                 if let Err(e) = std::fs::write(SNAPSHOT_PATH, json) {
                                     tracing::warn!("Failed to write snapshot: {}", e);
                                 } else {
-                                    tracing::info!("Saved snapshot with {} agents", snapshot.agents.len());
+                                    tracing::info!(
+                                        "Saved snapshot with {} agents",
+                                        snapshot.agents.len()
+                                    );
                                 }
                             }
                             Err(e) => {

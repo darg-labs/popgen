@@ -34,17 +34,17 @@ mod service;
 pub mod provider;
 
 // Re-export main types
+pub use archetype::{ArchetypeClusterer, KMeansClusterer};
 pub use cache::{CacheStats, DecisionCache};
 pub use client::LlmClient;
 pub use config::{LlmConfig, ProviderConfig};
 pub use error::{LlmError, LlmResult};
-pub use prompt::{Message, DEFAULT_SYSTEM_PROMPT};
-pub use provider::{ChatResponse, Choice, ResponseMessage, Usage};
-pub use rate_limiter::{RateLimiter, RateLimiterStats};
 pub use popgen_runtime::integration::{
     Decision, DecisionRequest, DecisionRouter, LlmService, RoutedDecision, Tier,
 };
-pub use archetype::{ArchetypeClusterer, KMeansClusterer};
+pub use prompt::{Message, DEFAULT_SYSTEM_PROMPT};
+pub use provider::{ChatResponse, Choice, ResponseMessage, Usage};
+pub use rate_limiter::{RateLimiter, RateLimiterStats};
 pub use routing::{
     feature_vector, Budget, LearnedPolicy, RouteContext, RoutingPolicy, StaticPolicy,
     ThresholdPolicy, TieredRouter, FEATURE_DIM,
@@ -52,11 +52,13 @@ pub use routing::{
 pub use service::{GenericLlmService, LlmMetrics, MockLlmService, OpenAiLlmService};
 
 /// Create a provider from configuration
-pub fn create_provider(
-    config: &LlmConfig,
-) -> LlmResult<Box<dyn provider::LlmProvider>> {
+pub fn create_provider(config: &LlmConfig) -> LlmResult<Box<dyn provider::LlmProvider>> {
     match &config.provider {
-        ProviderConfig::OpenAi { api_base, api_key, model } => {
+        ProviderConfig::OpenAi {
+            api_base,
+            api_key,
+            model,
+        } => {
             let openai_config = provider::OpenAiConfig {
                 api_base: api_base.clone(),
                 api_key: api_key.clone(),
@@ -72,7 +74,11 @@ pub fn create_provider(
             let provider = provider::OpenAiProvider::new(openai_config)?;
             Ok(Box::new(provider))
         }
-        ProviderConfig::Ollama { host, model, api_key } => {
+        ProviderConfig::Ollama {
+            host,
+            model,
+            api_key,
+        } => {
             let ollama_config = provider::OllamaConfig {
                 host: host.clone(),
                 model: model.clone(),
@@ -91,12 +97,9 @@ pub fn create_provider(
             let provider = provider::MockProvider::new();
             Ok(Box::new(provider))
         }
-        _ => Err(LlmError::ConfigError(
-            "Unsupported provider".to_string(),
-        )),
+        _ => Err(LlmError::ConfigError("Unsupported provider".to_string())),
     }
 }
-
 
 #[cfg(test)]
 mod tests {

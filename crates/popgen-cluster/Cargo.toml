@@ -10,7 +10,6 @@ repository.workspace = true
 popgen-core = { path = "../popgen-core" }
 popgen-persist = { path = "../popgen-persist" }
 nng.workspace = true
-rkyv.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 thiserror.workspace = true

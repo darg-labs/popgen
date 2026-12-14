@@ -71,14 +71,22 @@ impl WalEntry {
         let mut buf = Vec::new();
 
         match self {
-            WalEntry::AgentUpdate { tick, agent_id, state } => {
+            WalEntry::AgentUpdate {
+                tick,
+                agent_id,
+                state,
+            } => {
                 buf.push(0u8); // type tag
                 buf.extend_from_slice(&tick.to_le_bytes());
                 buf.extend_from_slice(agent_id.0.as_bytes());
                 buf.extend_from_slice(&(state.len() as u32).to_le_bytes());
                 buf.extend_from_slice(state);
             }
-            WalEntry::AgentCreate { tick, agent_id, state } => {
+            WalEntry::AgentCreate {
+                tick,
+                agent_id,
+                state,
+            } => {
                 buf.push(1u8);
                 buf.extend_from_slice(&tick.to_le_bytes());
                 buf.extend_from_slice(agent_id.0.as_bytes());
@@ -90,7 +98,11 @@ impl WalEntry {
                 buf.extend_from_slice(&tick.to_le_bytes());
                 buf.extend_from_slice(agent_id.0.as_bytes());
             }
-            WalEntry::Event { tick, event_id, data } => {
+            WalEntry::Event {
+                tick,
+                event_id,
+                data,
+            } => {
                 buf.push(3u8);
                 buf.extend_from_slice(&tick.to_le_bytes());
                 buf.extend_from_slice(&event_id.to_le_bytes());
@@ -133,9 +145,17 @@ impl WalEntry {
                 }
                 let state = data[29..29 + state_len].to_vec();
                 let entry = if tag == 0 {
-                    WalEntry::AgentUpdate { tick, agent_id, state }
+                    WalEntry::AgentUpdate {
+                        tick,
+                        agent_id,
+                        state,
+                    }
                 } else {
-                    WalEntry::AgentCreate { tick, agent_id, state }
+                    WalEntry::AgentCreate {
+                        tick,
+                        agent_id,
+                        state,
+                    }
                 };
                 Some((entry, 29 + state_len))
             }
@@ -161,7 +181,14 @@ impl WalEntry {
                     return None;
                 }
                 let event_data = data[21..21 + data_len].to_vec();
-                Some((WalEntry::Event { tick, event_id, data: event_data }, 21 + data_len))
+                Some((
+                    WalEntry::Event {
+                        tick,
+                        event_id,
+                        data: event_data,
+                    },
+                    21 + data_len,
+                ))
             }
             4 => {
                 // Checkpoint

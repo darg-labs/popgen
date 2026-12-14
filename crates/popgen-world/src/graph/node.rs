@@ -4,7 +4,7 @@ use popgen_core::NodeId;
 use std::collections::HashMap;
 
 /// Type of world node
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum NodeType {
     /// Residential home
     Home,
@@ -23,6 +23,7 @@ pub enum NodeType {
     /// Transit stop (bus, train)
     Transit,
     /// Road/pathway node
+    #[default]
     Road,
     /// Custom node type
     Custom(u32),
@@ -30,6 +31,7 @@ pub enum NodeType {
 
 impl NodeType {
     /// Parse a node type from a string
+    #[allow(clippy::should_implement_trait)] // a name lookup returning Option
     pub fn from_str(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "home" => Some(Self::Home),
@@ -62,12 +64,6 @@ impl NodeType {
     }
 }
 
-impl Default for NodeType {
-    fn default() -> Self {
-        Self::Road
-    }
-}
-
 /// A node in the world graph
 #[derive(Debug, Clone)]
 pub struct WorldNode {
@@ -92,7 +88,12 @@ pub struct WorldNode {
 
 impl WorldNode {
     /// Create a new world node
-    pub fn new(id: NodeId, name: impl Into<String>, node_type: NodeType, position: (f32, f32)) -> Self {
+    pub fn new(
+        id: NodeId,
+        name: impl Into<String>,
+        node_type: NodeType,
+        position: (f32, f32),
+    ) -> Self {
         Self {
             id,
             name: name.into(),

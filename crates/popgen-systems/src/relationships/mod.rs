@@ -1,7 +1,7 @@
 //! Relationship systems: trust, closeness
 
-mod trust;
 mod closeness;
+mod trust;
 
-pub use trust::TrustSystem;
 pub use closeness::ClosenessSystem;
+pub use trust::TrustSystem;

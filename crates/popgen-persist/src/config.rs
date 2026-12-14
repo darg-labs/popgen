@@ -26,11 +26,11 @@ impl Default for StorageConfig {
         Self {
             path: PathBuf::from("./data"),
             wal_segment_size: 64 * 1024 * 1024, // 64MB
-            snapshot_interval: 10000,            // Every 10K ticks
+            snapshot_interval: 10000,           // Every 10K ticks
             max_wal_segments: 10,
             fsync: true,
-            cache_capacity: 256 * 1024 * 1024,   // 256MB cache
-            flush_interval_ms: 1000,             // 1 second
+            cache_capacity: 256 * 1024 * 1024, // 256MB cache
+            flush_interval_ms: 1000,           // 1 second
         }
     }
 }

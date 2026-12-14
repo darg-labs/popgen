@@ -10,12 +10,11 @@ repository.workspace = true
 popgen-core = { path = "../popgen-core" }
 popgen-runtime = { path = "../popgen-runtime" }
 petgraph.workspace = true
-rkyv.workspace = true
 serde.workspace = true
 ordered-float.workspace = true
 thiserror.workspace = true
 dashmap = "6"
-lru = "0.12"
+lru = "0.19"
 parking_lot = "0.12"
 async-trait = "0.1"
 tracing.workspace = true

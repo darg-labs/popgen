@@ -92,7 +92,7 @@ impl AgentPlacer {
         let age = self.config.age_distribution.sample(&mut self.rng);
 
         // Determine employment status based on age and rate
-        let employed = if age >= 18 && age < 65 {
+        let employed = if (18..65).contains(&age) {
             self.rng.gen::<f32>() < self.config.employment_rate
         } else {
             false
@@ -110,9 +110,7 @@ impl AgentPlacer {
         let mut state = CoreState::new(format!("Agent_{}", index), traits, None);
 
         // Set properties
-        state
-            .properties
-            .insert("age".to_string(), age.to_string());
+        state.properties.insert("age".to_string(), age.to_string());
         state
             .properties
             .insert("employed".to_string(), employed.to_string());
@@ -210,10 +208,7 @@ impl LocationMapBuilder {
 
     /// Add locations for a category
     pub fn add(mut self, category: LocationCategory, nodes: Vec<NodeId>) -> Self {
-        self.locations
-            .entry(category)
-            .or_default()
-            .extend(nodes);
+        self.locations.entry(category).or_default().extend(nodes);
         self
     }
 
@@ -247,7 +242,10 @@ mod tests {
 
         // Create some test locations
         let locations = LocationMapBuilder::new()
-            .add(LocationCategory::Home, vec![NodeId(1), NodeId(2), NodeId(3)])
+            .add(
+                LocationCategory::Home,
+                vec![NodeId(1), NodeId(2), NodeId(3)],
+            )
             .add(LocationCategory::Work, vec![NodeId(10), NodeId(11)])
             .add(LocationCategory::Shop, vec![NodeId(20)])
             .build();

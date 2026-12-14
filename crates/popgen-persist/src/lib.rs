@@ -115,10 +115,8 @@ impl Storage {
     /// Delete an agent
     pub fn delete_agent(&self, tick: u64, id: AgentId) -> PersistResult<()> {
         // Write to WAL
-        self.wal.append(WalEntry::AgentDelete {
-            tick,
-            agent_id: id,
-        })?;
+        self.wal
+            .append(WalEntry::AgentDelete { tick, agent_id: id })?;
 
         // Then from Sled
         self.db.delete_agent(id)?;
@@ -152,7 +150,9 @@ impl Storage {
 
     /// Create snapshot if interval reached
     pub fn maybe_snapshot(&self, tick: u64) -> PersistResult<Option<u64>> {
-        let last = self.last_snapshot_tick.load(std::sync::atomic::Ordering::Relaxed);
+        let last = self
+            .last_snapshot_tick
+            .load(std::sync::atomic::Ordering::Relaxed);
 
         if tick - last >= self.config.snapshot_interval {
             // Sync WAL first
@@ -162,7 +162,8 @@ impl Storage {
             let snapshot_id = self.snapshots.create_snapshot(tick)?;
 
             // Write checkpoint to WAL
-            self.wal.append(WalEntry::Checkpoint { tick, snapshot_id })?;
+            self.wal
+                .append(WalEntry::Checkpoint { tick, snapshot_id })?;
 
             // Truncate old WAL entries
             self.wal.truncate_before(tick)?;
@@ -171,7 +172,8 @@ impl Storage {
             self.snapshots.cleanup_old_snapshots(3)?;
 
             // Update last snapshot tick
-            self.last_snapshot_tick.store(tick, std::sync::atomic::Ordering::Relaxed);
+            self.last_snapshot_tick
+                .store(tick, std::sync::atomic::Ordering::Relaxed);
 
             Ok(Some(snapshot_id))
         } else {
@@ -183,8 +185,10 @@ impl Storage {
     pub fn create_snapshot(&self, tick: u64) -> PersistResult<u64> {
         self.wal.sync()?;
         let snapshot_id = self.snapshots.create_snapshot(tick)?;
-        self.wal.append(WalEntry::Checkpoint { tick, snapshot_id })?;
-        self.last_snapshot_tick.store(tick, std::sync::atomic::Ordering::Relaxed);
+        self.wal
+            .append(WalEntry::Checkpoint { tick, snapshot_id })?;
+        self.last_snapshot_tick
+            .store(tick, std::sync::atomic::Ordering::Relaxed);
         Ok(snapshot_id)
     }
 
@@ -208,8 +212,12 @@ impl Storage {
         // Replay WAL entries
         for entry in &wal_entries {
             match entry {
-                WalEntry::AgentCreate { agent_id, state, .. } |
-                WalEntry::AgentUpdate { agent_id, state, .. } => {
+                WalEntry::AgentCreate {
+                    agent_id, state, ..
+                }
+                | WalEntry::AgentUpdate {
+                    agent_id, state, ..
+                } => {
                     self.db.save_agent(*agent_id, state)?;
                 }
                 WalEntry::AgentDelete { agent_id, .. } => {
@@ -246,7 +254,9 @@ impl Storage {
         StorageStats {
             agent_count: self.db.agent_count(),
             db_size: self.db.size_on_disk(),
-            last_snapshot_tick: self.last_snapshot_tick.load(std::sync::atomic::Ordering::Relaxed),
+            last_snapshot_tick: self
+                .last_snapshot_tick
+                .load(std::sync::atomic::Ordering::Relaxed),
         }
     }
 }

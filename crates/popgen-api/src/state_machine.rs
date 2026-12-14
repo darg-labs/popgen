@@ -21,9 +21,15 @@ pub enum StateEvent {
     /// Request to stop the simulation
     Stop,
     /// A tick has been executed
-    Tick { tick: u64 },
+    Tick {
+        /// Tick number that was just executed.
+        tick: u64,
+    },
     /// An error occurred
-    Error { reason: String },
+    Error {
+        /// Description of the error.
+        reason: String,
+    },
     /// Shutdown requested
     Shutdown,
     /// Recovery completed
@@ -36,19 +42,43 @@ pub enum SimulationState {
     /// Simulation is stopped (not started)
     Stopped,
     /// Simulation is starting up (initializing runtime, loading snapshot)
-    Starting { since: DateTime<Utc> },
+    Starting {
+        /// When the start was requested.
+        since: DateTime<Utc>,
+    },
     /// Simulation is running
-    Running { tick: u64, since: DateTime<Utc> },
+    Running {
+        /// Last executed tick.
+        tick: u64,
+        /// When the simulation entered this state.
+        since: DateTime<Utc>,
+    },
     /// Simulation is pausing (transitioning)
-    Pausing { tick: u64 },
+    Pausing {
+        /// Tick at which the pause was requested.
+        tick: u64,
+    },
     /// Simulation is paused
-    Paused { tick: u64, since: DateTime<Utc> },
+    Paused {
+        /// Tick at which the simulation paused.
+        tick: u64,
+        /// When the simulation paused.
+        since: DateTime<Utc>,
+    },
     /// Simulation is resuming (transitioning)
     Resuming,
     /// Simulation is shutting down
-    ShuttingDown { since: DateTime<Utc> },
+    ShuttingDown {
+        /// When the shutdown was requested.
+        since: DateTime<Utc>,
+    },
     /// Simulation is in an error state
-    Error { reason: String, since: DateTime<Utc> },
+    Error {
+        /// Description of the error.
+        reason: String,
+        /// When the error occurred.
+        since: DateTime<Utc>,
+    },
 }
 
 impl SimulationState {
@@ -70,7 +100,10 @@ impl SimulationState {
 
             // Starting transitions
             (SimulationState::Starting { .. }, StateEvent::RuntimeReady) => {
-                SimulationState::Running { tick: 0, since: Utc::now() }
+                SimulationState::Running {
+                    tick: 0,
+                    since: Utc::now(),
+                }
             }
             (SimulationState::Starting { .. }, StateEvent::Error { reason }) => {
                 SimulationState::Error {
@@ -86,9 +119,7 @@ impl SimulationState {
             (SimulationState::Running { tick, .. }, StateEvent::Pause) => {
                 SimulationState::Pausing { tick: *tick }
             }
-            (SimulationState::Running { .. }, StateEvent::Stop) => {
-                SimulationState::Stopped
-            }
+            (SimulationState::Running { .. }, StateEvent::Stop) => SimulationState::Stopped,
             (SimulationState::Running { .. }, StateEvent::Tick { tick }) => {
                 SimulationState::Running {
                     tick,
@@ -106,37 +137,28 @@ impl SimulationState {
             }
 
             // Pausing transitions
-            (SimulationState::Pausing { tick, .. }, StateEvent::Pause) => {
-                SimulationState::Paused {
-                    tick: *tick,
-                    since: Utc::now(),
-                }
-            }
-            (SimulationState::Pausing { .. }, StateEvent::Stop) => {
-                SimulationState::Stopped
-            }
+            (SimulationState::Pausing { tick, .. }, StateEvent::Pause) => SimulationState::Paused {
+                tick: *tick,
+                since: Utc::now(),
+            },
+            (SimulationState::Pausing { .. }, StateEvent::Stop) => SimulationState::Stopped,
 
             // Paused transitions
-            (SimulationState::Paused { .. }, StateEvent::Resume) => {
-                SimulationState::Resuming
-            }
-            (SimulationState::Paused { .. }, StateEvent::Stop) => {
-                SimulationState::Stopped
-            }
+            (SimulationState::Paused { .. }, StateEvent::Resume) => SimulationState::Resuming,
+            (SimulationState::Paused { .. }, StateEvent::Stop) => SimulationState::Stopped,
             (SimulationState::Paused { .. }, StateEvent::Shutdown) => {
                 SimulationState::ShuttingDown { since: Utc::now() }
             }
 
             // Resuming transitions
-            (SimulationState::Resuming, StateEvent::RuntimeReady) => {
-                SimulationState::Running { tick: 0, since: Utc::now() }
-            }
-            (SimulationState::Resuming, StateEvent::Error { reason }) => {
-                SimulationState::Error {
-                    reason,
-                    since: Utc::now(),
-                }
-            }
+            (SimulationState::Resuming, StateEvent::RuntimeReady) => SimulationState::Running {
+                tick: 0,
+                since: Utc::now(),
+            },
+            (SimulationState::Resuming, StateEvent::Error { reason }) => SimulationState::Error {
+                reason,
+                since: Utc::now(),
+            },
 
             // ShuttingDown transitions
             (SimulationState::ShuttingDown { .. }, StateEvent::Stop) => SimulationState::Stopped,
@@ -167,7 +189,7 @@ impl SimulationState {
             self,
             SimulationState::Running { .. }
                 | SimulationState::Starting { .. }
-                | SimulationState::Resuming { .. }
+                | SimulationState::Resuming
         )
     }
 
@@ -212,16 +234,30 @@ impl Default for SimulationState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StateError {
     /// Attempted an invalid state transition
-    InvalidTransition { from: String, event: String },
+    InvalidTransition {
+        /// The state the machine was in.
+        from: String,
+        /// The event that could not be applied.
+        event: String,
+    },
     /// State machine is in an unexpected state
-    UnexpectedState { expected: String, actual: String },
+    UnexpectedState {
+        /// The state that was expected.
+        expected: String,
+        /// The state the machine was actually in.
+        actual: String,
+    },
 }
 
 impl fmt::Display for StateError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             StateError::InvalidTransition { from, event } => {
-                write!(f, "Invalid transition: cannot apply {:?} from state {:?}", event, from)
+                write!(
+                    f,
+                    "Invalid transition: cannot apply {:?} from state {:?}",
+                    event, from
+                )
             }
             StateError::UnexpectedState { expected, actual } => {
                 write!(
@@ -281,7 +317,7 @@ mod tests {
 
         // Resume
         state.transition(StateEvent::Resume).unwrap();
-        assert!(matches!(state, SimulationState::Resuming { .. }));
+        assert!(matches!(state, SimulationState::Resuming));
 
         state.transition(StateEvent::RuntimeReady).unwrap();
         assert!(state.is_running());

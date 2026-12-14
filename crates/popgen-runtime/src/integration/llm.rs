@@ -9,18 +9,23 @@ use thiserror::Error;
 /// LLM service errors
 #[derive(Debug, Error)]
 pub enum LlmError {
+    /// The request to the LLM failed
     #[error("LLM request failed: {0}")]
     RequestFailed(String),
 
+    /// The LLM response could not be parsed
     #[error("LLM response parse error: {0}")]
     ParseError(String),
 
+    /// The provider rate-limited the request
     #[error("Rate limited")]
     RateLimited,
 
+    /// The request timed out
     #[error("Timeout")]
     Timeout,
 
+    /// The LLM service is unavailable
     #[error("Service unavailable")]
     Unavailable,
 }
@@ -141,6 +146,7 @@ pub struct NoOpLlmService {
 }
 
 impl NoOpLlmService {
+    /// Create a no-op service that never calls an LLM
     pub fn new() -> Self {
         Self {
             cache_hit_rate: 1.0,
@@ -166,7 +172,11 @@ impl LlmService for NoOpLlmService {
             "socialize"
         } else {
             // Random action from available
-            request.available_actions.first().map(|s| s.as_str()).unwrap_or("idle")
+            request
+                .available_actions
+                .first()
+                .map(|s| s.as_str())
+                .unwrap_or("idle")
         };
 
         Ok(Decision {
@@ -257,7 +267,10 @@ mod tests {
             })
             .collect();
 
-        let results = service.batch_decide(ArchetypeId(1), requests).await.unwrap();
+        let results = service
+            .batch_decide(ArchetypeId(1), requests)
+            .await
+            .unwrap();
         assert_eq!(results.len(), 3);
     }
 }

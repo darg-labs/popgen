@@ -1,10 +1,7 @@
 //! Metrics endpoints
 
 use crate::state::{AppState, Metrics};
-use axum::{
-    extract::State,
-    Json,
-};
+use axum::{extract::State, Json};
 use serde::Serialize;
 
 /// GET /api/metrics
@@ -15,8 +12,8 @@ pub async fn current(State(state): State<AppState>) -> Json<Metrics> {
         active_agents: 0, // TODO: Track active agents
         events_per_second: *sim.events_per_second.read(),
         llm_calls_per_second: *sim.llm_calls_per_second.read(),
-        cache_hit_rate: 0.0, // TODO: Track cache hits
-        memory_bytes: 0, // TODO: Track memory usage
+        cache_hit_rate: 0.0,   // TODO: Track cache hits
+        memory_bytes: 0,       // TODO: Track memory usage
         tick_duration_ms: 0.0, // TODO: Track tick duration
     })
 }
@@ -37,6 +34,8 @@ pub async fn performance(State(_state): State<AppState>) -> Json<PerformanceMetr
     })
 }
 
+/// Response of the performance-metrics endpoint: CPU and memory use, tick and
+/// LLM latency percentiles (ms), WebSocket and LLM queue load.
 #[derive(Serialize)]
 pub struct PerformanceMetrics {
     cpu_usage_percent: f64,

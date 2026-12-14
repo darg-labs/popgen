@@ -70,8 +70,7 @@ impl DecisionCache {
         if let Some(entry) = cache.get(key) {
             // Check if entry is still valid
             if entry.created_at.elapsed() < self.ttl {
-                self.hits
-                    .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                self.hits.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 return Some(entry.decision.clone());
             }
             // Entry expired, remove it

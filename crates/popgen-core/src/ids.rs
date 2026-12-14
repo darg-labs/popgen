@@ -92,7 +92,9 @@ impl Default for ConversationId {
 }
 
 /// Unique identifier for an archetype
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 pub struct ArchetypeId(pub u32);
 
 /// Unique identifier for a condition system (plugin)
@@ -125,7 +127,9 @@ impl fmt::Display for ConditionId {
 }
 
 /// Unique identifier for a group
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
+)]
 pub struct GroupId(pub u64);
 
 /// Unique identifier for an organization

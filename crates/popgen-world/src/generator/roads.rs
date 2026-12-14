@@ -2,7 +2,7 @@
 
 use super::config::RoadConfig;
 use super::layout::RoadSegment;
-use crate::{EdgeType, NodeType, World, WorldNode};
+use crate::{EdgeType, NodeType, World};
 use popgen_core::NodeId;
 use std::collections::HashMap;
 
@@ -96,7 +96,10 @@ impl RoadNetworkBuilder {
     /// Quantize a position to a grid cell for deduplication
     fn quantize_position(&self, pos: (f32, f32)) -> (i32, i32) {
         let scale = self.config.node_spacing / 2.0;
-        ((pos.0 / scale).round() as i32, (pos.1 / scale).round() as i32)
+        (
+            (pos.0 / scale).round() as i32,
+            (pos.1 / scale).round() as i32,
+        )
     }
 }
 

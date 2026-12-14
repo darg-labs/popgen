@@ -5,7 +5,7 @@ use crate::routes;
 use crate::state::AppState;
 use crate::websocket::handler::ws_handler;
 use axum::{
-    routing::{get, post, put, delete},
+    routing::{delete, get, post, put},
     Router,
 };
 use std::net::SocketAddr;
@@ -46,7 +46,10 @@ impl Server {
             .route("/agents/:id", put(routes::agents::update))
             .route("/agents/:id", delete(routes::agents::remove))
             .route("/agents/:id/memories", get(routes::agents::memories))
-            .route("/agents/:id/relationships", get(routes::agents::relationships))
+            .route(
+                "/agents/:id/relationships",
+                get(routes::agents::relationships),
+            )
             // World
             .route("/world/graph", get(routes::world::graph))
             .route("/world/nodes/:id", get(routes::world::node))
@@ -59,8 +62,7 @@ impl Server {
             .route("/metrics/performance", get(routes::metrics::performance));
 
         // WebSocket route
-        let ws_route = Router::new()
-            .route("/ws", get(ws_handler));
+        let ws_route = Router::new().route("/ws", get(ws_handler));
 
         // Combine routes
         Router::new()

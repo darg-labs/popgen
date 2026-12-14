@@ -142,12 +142,19 @@ impl Request {
         let mut buf = Vec::new();
 
         match self {
-            Request::Register { worker_id, capacity } => {
+            Request::Register {
+                worker_id,
+                capacity,
+            } => {
                 buf.push(0u8);
                 buf.extend_from_slice(&worker_id.0.to_le_bytes());
                 buf.extend_from_slice(&(*capacity as u64).to_le_bytes());
             }
-            Request::Heartbeat { worker_id, current_tick, agent_count } => {
+            Request::Heartbeat {
+                worker_id,
+                current_tick,
+                agent_count,
+            } => {
                 buf.push(1u8);
                 buf.extend_from_slice(&worker_id.0.to_le_bytes());
                 buf.extend_from_slice(&current_tick.to_le_bytes());
@@ -158,13 +165,21 @@ impl Request {
                 buf.extend_from_slice(&worker_id.0.to_le_bytes());
                 buf.extend_from_slice(&(*count as u32).to_le_bytes());
             }
-            Request::MigrationRequest { agent_id, from_region, to_region } => {
+            Request::MigrationRequest {
+                agent_id,
+                from_region,
+                to_region,
+            } => {
                 buf.push(3u8);
                 buf.extend_from_slice(agent_id.0.as_bytes());
                 buf.extend_from_slice(&from_region.0.to_le_bytes());
                 buf.extend_from_slice(&to_region.0.to_le_bytes());
             }
-            Request::MigrateAgent { agent_id, state, target_region } => {
+            Request::MigrateAgent {
+                agent_id,
+                state,
+                target_region,
+            } => {
                 buf.push(4u8);
                 buf.extend_from_slice(agent_id.0.as_bytes());
                 buf.extend_from_slice(&target_region.0.to_le_bytes());
@@ -198,7 +213,10 @@ impl Request {
                 }
                 let worker_id = WorkerId(u64::from_le_bytes(data[1..9].try_into().ok()?));
                 let capacity = u64::from_le_bytes(data[9..17].try_into().ok()?) as usize;
-                Some(Request::Register { worker_id, capacity })
+                Some(Request::Register {
+                    worker_id,
+                    capacity,
+                })
             }
             1 => {
                 if data.len() < 25 {
@@ -207,7 +225,11 @@ impl Request {
                 let worker_id = WorkerId(u64::from_le_bytes(data[1..9].try_into().ok()?));
                 let current_tick = u64::from_le_bytes(data[9..17].try_into().ok()?);
                 let agent_count = u64::from_le_bytes(data[17..25].try_into().ok()?) as usize;
-                Some(Request::Heartbeat { worker_id, current_tick, agent_count })
+                Some(Request::Heartbeat {
+                    worker_id,
+                    current_tick,
+                    agent_count,
+                })
             }
             2 => {
                 if data.len() < 13 {
@@ -255,17 +277,20 @@ impl Response {
                 buf.extend_from_slice(&(regions.len() as u32).to_le_bytes());
                 for region in regions {
                     buf.extend_from_slice(&region.region_id.0.to_le_bytes());
-                    buf.extend_from_slice(&region.bounds.0.0.to_le_bytes());
-                    buf.extend_from_slice(&region.bounds.0.1.to_le_bytes());
-                    buf.extend_from_slice(&region.bounds.1.0.to_le_bytes());
-                    buf.extend_from_slice(&region.bounds.1.1.to_le_bytes());
+                    buf.extend_from_slice(&region.bounds.0 .0.to_le_bytes());
+                    buf.extend_from_slice(&region.bounds.0 .1.to_le_bytes());
+                    buf.extend_from_slice(&region.bounds.1 .0.to_le_bytes());
+                    buf.extend_from_slice(&region.bounds.1 .1.to_le_bytes());
                     buf.extend_from_slice(&(region.agent_ids.len() as u32).to_le_bytes());
                     for id in &region.agent_ids {
                         buf.extend_from_slice(id.0.as_bytes());
                     }
                 }
             }
-            Response::MigrationApproved { agent_id, target_worker } => {
+            Response::MigrationApproved {
+                agent_id,
+                target_worker,
+            } => {
                 buf.push(3u8);
                 buf.extend_from_slice(agent_id.0.as_bytes());
                 buf.extend_from_slice(&target_worker.0.to_le_bytes());
@@ -274,7 +299,10 @@ impl Response {
                 buf.push(4u8);
                 buf.extend_from_slice(agent_id.0.as_bytes());
             }
-            Response::RegionWorker { region_id, worker_id } => {
+            Response::RegionWorker {
+                region_id,
+                worker_id,
+            } => {
                 buf.push(5u8);
                 buf.extend_from_slice(&region_id.0.to_le_bytes());
                 buf.push(if worker_id.is_some() { 1 } else { 0 });
@@ -349,7 +377,11 @@ mod tests {
         let bytes = req.to_bytes();
         let decoded = Request::from_bytes(&bytes).unwrap();
 
-        if let Request::Register { worker_id, capacity } = decoded {
+        if let Request::Register {
+            worker_id,
+            capacity,
+        } = decoded
+        {
             assert_eq!(worker_id.0, 42);
             assert_eq!(capacity, 1000);
         } else {

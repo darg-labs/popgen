@@ -92,10 +92,16 @@ impl World {
     pub fn with_config(config: WorldConfig) -> Self {
         Self {
             graph: WorldGraph::new(),
-            path_cache: PathCache::with_max_age(config.path_cache_capacity, config.path_cache_max_age),
+            path_cache: PathCache::with_max_age(
+                config.path_cache_capacity,
+                config.path_cache_max_age,
+            ),
             locations: LocationTracker::new(),
             spatial: SpatialIndex::new(config.cell_size),
-            bounds: ((f32::INFINITY, f32::INFINITY), (f32::NEG_INFINITY, f32::NEG_INFINITY)),
+            bounds: (
+                (f32::INFINITY, f32::INFINITY),
+                (f32::NEG_INFINITY, f32::NEG_INFINITY),
+            ),
         }
     }
 
@@ -221,7 +227,7 @@ impl World {
         }
 
         // Compute path
-        let path = astar(&self.graph, from, to, |g, a, b| euclidean_heuristic(g, a, b))?;
+        let path = astar(&self.graph, from, to, euclidean_heuristic)?;
 
         // Cache result
         self.path_cache.insert(from, to, path.clone());
@@ -362,7 +368,8 @@ impl World {
             for x in 0..width {
                 let id = NodeId((y * width + x) as u64);
                 let position = (x as f32 * cell_size, y as f32 * cell_size);
-                let node = WorldNode::new(id, format!("Grid_{}_{}", x, y), NodeType::Road, position);
+                let node =
+                    WorldNode::new(id, format!("Grid_{}_{}", x, y), NodeType::Road, position);
                 world.add_node(node);
             }
         }

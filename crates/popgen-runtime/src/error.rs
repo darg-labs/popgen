@@ -36,7 +36,9 @@ pub enum RuntimeError {
     /// Plugin error
     #[error("Plugin error ({plugin}): {message}")]
     PluginError {
+        /// Plugin (condition system) that failed
         plugin: popgen_core::ConditionId,
+        /// Error message
         message: String,
     },
 

@@ -17,6 +17,8 @@ pub enum LodLevel {
 }
 
 impl LodLevel {
+    /// Level of detail for a client zoom factor: `Close` above 2.0,
+    /// `Medium` above 0.5, otherwise `Far`.
     pub fn from_zoom(zoom: f32) -> Self {
         if zoom > 2.0 {
             LodLevel::Close
@@ -30,8 +32,11 @@ impl LodLevel {
 
 /// Manages viewport subscriptions for a client
 pub struct ViewportSubscription {
+    /// The subscribing client.
     pub client_id: ClientId,
+    /// The client's visible area.
     pub bounds: ViewportBounds,
+    /// Level of detail derived from the client's zoom.
     pub lod: LodLevel,
     /// Last sent state for delta computation
     pub last_sent: HashMap<String, AgentBrief>,
@@ -42,6 +47,7 @@ pub struct ViewportSubscription {
 }
 
 impl ViewportSubscription {
+    /// Create a subscription with no agents sent yet.
     pub fn new(client_id: ClientId, bounds: ViewportBounds) -> Self {
         let lod = LodLevel::from_zoom(bounds.zoom);
         Self {
@@ -75,9 +81,7 @@ impl ViewportSubscription {
 
     /// Query agents in viewport from spatial index
     pub fn query_agents(&self, tree: &RTree<SpatialAgent>) -> Vec<SpatialAgent> {
-        tree.locate_in_envelope(&self.envelope())
-            .cloned()
-            .collect()
+        tree.locate_in_envelope(self.envelope()).cloned().collect()
     }
 
     /// Compute updates for this viewport
@@ -146,6 +150,7 @@ pub struct ViewportManager {
 }
 
 impl ViewportManager {
+    /// Create an empty manager.
     pub fn new() -> Self {
         Self {
             subscriptions: HashMap::new(),
@@ -158,7 +163,7 @@ impl ViewportManager {
             sub.update_bounds(bounds);
         } else {
             self.subscriptions
-                .insert(client_id.clone(), ViewportSubscription::new(client_id, bounds));
+                .insert(client_id, ViewportSubscription::new(client_id, bounds));
         }
     }
 
@@ -197,8 +202,6 @@ impl Default for ViewportManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use popgen_core::AgentId;
-    use uuid::Uuid;
 
     #[test]
     fn test_lod_levels() {

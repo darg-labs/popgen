@@ -44,7 +44,12 @@ pub fn euclidean_heuristic(graph: &WorldGraph, a: NodeId, b: NodeId) -> f32 {
 /// A* pathfinding algorithm
 ///
 /// Finds the shortest path from start to goal using A* with the given heuristic.
-pub fn astar<H>(graph: &WorldGraph, start: NodeId, goal: NodeId, heuristic: H) -> WorldResult<WorldPath>
+pub fn astar<H>(
+    graph: &WorldGraph,
+    start: NodeId,
+    goal: NodeId,
+    heuristic: H,
+) -> WorldResult<WorldPath>
 where
     H: Fn(&WorldGraph, NodeId, NodeId) -> f32,
 {
@@ -126,7 +131,10 @@ where
     }
 
     // No path found
-    Err(WorldError::NoPath { from: start, to: goal })
+    Err(WorldError::NoPath {
+        from: start,
+        to: goal,
+    })
 }
 
 /// Reconstruct path from came_from map

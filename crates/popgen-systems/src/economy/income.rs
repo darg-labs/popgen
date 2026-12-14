@@ -19,8 +19,8 @@ pub struct IncomeSystem {
 impl Default for IncomeSystem {
     fn default() -> Self {
         Self {
-            base_income: 100.0,   // Daily income when employed
-            base_expenses: 50.0,  // Daily expenses
+            base_income: 100.0,  // Daily income when employed
+            base_expenses: 50.0, // Daily expenses
             ticks_per_day: 1440,
         }
     }
@@ -49,16 +49,16 @@ impl ConditionSystem for IncomeSystem {
         }
     }
 
-    fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
+    fn check(&self, _state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only process once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
         ConditionCheckResult::Active
     }
 
-    fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
+    fn apply(&self, state: &mut CoreState, _ctx: &TickContext) -> Vec<AnyEvent> {
         let mut events = vec![];
         let mut savings = self.get_savings(state);
         let old_savings = savings;
@@ -102,7 +102,7 @@ impl ConditionSystem for IncomeSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(employed: bool, savings: f32) -> CoreState {
@@ -111,8 +111,12 @@ mod tests {
             name: "Test Agent".to_string(),
             ..Default::default()
         };
-        state.properties.insert("employed".to_string(), employed.to_string());
-        state.properties.insert("savings".to_string(), savings.to_string());
+        state
+            .properties
+            .insert("employed".to_string(), employed.to_string());
+        state
+            .properties
+            .insert("savings".to_string(), savings.to_string());
         state
     }
 

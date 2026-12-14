@@ -23,6 +23,11 @@ pub async fn list(
     })
 }
 
+/// Query parameters for `GET /api/events`: `limit` (default 50), RFC 3339
+/// `before` / `after` bounds and a `kind` filter.
+// The endpoint is a stub: the request is parsed and validated, but these
+// fields are not used yet.
+#[allow(dead_code)]
 #[derive(Deserialize)]
 pub struct EventsParams {
     #[serde(default = "default_limit")]
@@ -35,14 +40,19 @@ pub struct EventsParams {
     kind: Option<String>,
 }
 
-fn default_limit() -> u32 { 50 }
+fn default_limit() -> u32 {
+    50
+}
 
+/// Response of `GET /api/events`.
 #[derive(Serialize)]
 pub struct EventsResponse {
     events: Vec<EventDto>,
     total: usize,
 }
 
+/// One simulation event: ID, RFC 3339 timestamp, kind, description,
+/// involved agent IDs and optional world node.
 #[derive(Serialize)]
 pub struct EventDto {
     id: String,
@@ -82,16 +92,20 @@ pub async fn inject(
     }))
 }
 
+/// Body of `POST /api/events/inject`. Only `kind = "custom"` is accepted.
 #[derive(Deserialize)]
 pub struct InjectEventRequest {
     kind: String,
     description: String,
     name: Option<String>,
     data: Option<serde_json::Value>,
+    /// Involved agent IDs. Parsed but not attached to the event yet.
+    #[allow(dead_code)]
     agents: Option<Vec<String>>,
     location: Option<u64>,
 }
 
+/// Response of `POST /api/events/inject`: the new event's ID and `"injected"`.
 #[derive(Serialize)]
 pub struct InjectEventResponse {
     id: String,

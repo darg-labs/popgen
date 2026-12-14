@@ -1,14 +1,13 @@
 //! Runtime control - commands and handle for external control
 
-use crate::actor::{AgentBriefState, AgentFullState, AgentPool, QueryKind};
+use crate::actor::{AgentBriefState, AgentFullState};
 use crate::error::{ControlError, QueryError};
 use crate::scheduler::{TickEvent, TickLoop, TickLoopState, TickStats};
-use crate::state::{AgentStore, SimulationStatus, StateSync};
+use crate::state::{AgentStore, StateSync};
 use chrono::{DateTime, Utc};
 use popgen_core::{AgentId, Memory, Relationship};
 use std::sync::Arc;
 use tokio::sync::{broadcast, mpsc, oneshot};
-use tracing::{debug, info};
 
 /// Control command for the runtime
 #[derive(Debug)]
@@ -44,9 +43,13 @@ pub enum ControlResponse {
     Error(ControlError),
     /// Status information
     Status {
+        /// Tick loop state
         state: TickLoopState,
+        /// Current tick
         tick: u64,
+        /// Current simulation time
         time: DateTime<Utc>,
+        /// Number of agents
         agents: usize,
     },
 }
@@ -64,6 +67,7 @@ pub struct RuntimeHandle {
     agent_store: Arc<AgentStore>,
 
     /// State sync reference
+    #[allow(dead_code)] // keeps the sync task's state alive with the handle
     state_sync: Arc<StateSync>,
 }
 

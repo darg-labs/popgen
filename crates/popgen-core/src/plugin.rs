@@ -196,11 +196,17 @@ pub struct ConfigField {
 /// Type of a configuration field
 #[derive(Clone, Debug)]
 pub enum FieldType {
+    /// Boolean
     Bool,
+    /// Integer
     Int,
+    /// Floating-point number
     Float,
+    /// String
     String,
+    /// Array of the given element type
     Array(Box<FieldType>),
+    /// Map from the first type (keys) to the second (values)
     Map(Box<FieldType>, Box<FieldType>),
 }
 

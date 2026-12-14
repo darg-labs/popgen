@@ -1,7 +1,7 @@
 //! Agent message inbox
 
-use popgen_core::{AgentId, AnyEvent};
 use crate::scheduler::TickContext;
+use popgen_core::{AgentId, AnyEvent};
 
 /// Messages that can be sent to an agent actor
 #[derive(Debug)]
@@ -11,8 +11,11 @@ pub enum AgentMessage {
 
     /// Message from another agent
     FromAgent {
+        /// Sending agent
         from: AgentId,
+        /// Message text
         content: String,
+        /// Conversation the message belongs to, if any
         conversation_id: Option<popgen_core::ConversationId>,
     },
 
@@ -33,7 +36,11 @@ impl Clone for AgentMessage {
     fn clone(&self) -> Self {
         match self {
             Self::Tick(ctx) => Self::Tick(ctx.clone()),
-            Self::FromAgent { from, content, conversation_id } => Self::FromAgent {
+            Self::FromAgent {
+                from,
+                content,
+                conversation_id,
+            } => Self::FromAgent {
                 from: *from,
                 content: content.clone(),
                 conversation_id: *conversation_id,
@@ -56,7 +63,10 @@ pub enum QueryKind {
     /// Get position only
     Position,
     /// Get memories with limit
-    Memories { limit: usize },
+    Memories {
+        /// Maximum number of memories to return
+        limit: usize,
+    },
     /// Get relationships
     Relationships,
     /// Get current activity
@@ -73,7 +83,14 @@ pub enum QueryResponse {
     /// Core state response (for persistence)
     CoreState(Box<popgen_core::agent::CoreState>),
     /// Position response
-    Position { x: f32, y: f32, direction: u8 },
+    Position {
+        /// World x coordinate
+        x: f32,
+        /// World y coordinate
+        y: f32,
+        /// Facing direction, 0-7 for the 8 compass directions
+        direction: u8,
+    },
     /// Memories response
     Memories(Vec<popgen_core::Memory>),
     /// Relationships response
@@ -89,27 +106,44 @@ pub enum QueryResponse {
 /// Full agent state for queries
 #[derive(Debug, Clone)]
 pub struct AgentFullState {
+    /// Agent id
     pub id: AgentId,
+    /// Display name
     pub name: String,
+    /// World x coordinate
     pub x: f32,
+    /// World y coordinate
     pub y: f32,
+    /// `AgentStateIcon` discriminant (from the current activity, else the emotion)
     pub state_icon: u8,
+    /// Facing direction, 0-7 for the 8 compass directions
     pub direction: u8,
+    /// Current emotional state (PAD)
     pub emotions: popgen_core::cognitive::EmotionalState,
+    /// Current need levels
     pub needs: popgen_core::cognitive::NeedState,
+    /// Big Five personality traits
     pub traits: popgen_core::Traits,
+    /// Activity being performed, if any
     pub current_activity: Option<String>,
+    /// Number of relationships the agent holds
     pub relationships_count: usize,
+    /// Number of memories the agent holds
     pub memories_count: usize,
 }
 
 /// Brief agent state for viewport streaming
 #[derive(Debug, Clone, Copy)]
 pub struct AgentBriefState {
+    /// Agent id
     pub id: AgentId,
+    /// World x coordinate
     pub x: f32,
+    /// World y coordinate
     pub y: f32,
+    /// `AgentStateIcon` discriminant (from the current activity, else the emotion)
     pub state_icon: u8,
+    /// Facing direction, 0-7 for the 8 compass directions
     pub direction: u8,
 }
 
@@ -117,7 +151,12 @@ pub struct AgentBriefState {
 #[derive(Debug, Clone)]
 pub enum MutationCommand {
     /// Set agent position
-    SetPosition { x: f32, y: f32 },
+    SetPosition {
+        /// New world x coordinate
+        x: f32,
+        /// New world y coordinate
+        y: f32,
+    },
     /// Modify needs
     ModifyNeeds(popgen_core::cognitive::NeedState),
     /// Modify emotions
@@ -140,12 +179,18 @@ pub struct InboxSender(async_channel::Sender<AgentMessage>);
 
 impl InboxSender {
     /// Try to send a message without blocking
-    pub fn try_send(&self, msg: AgentMessage) -> Result<(), async_channel::TrySendError<AgentMessage>> {
+    pub fn try_send(
+        &self,
+        msg: AgentMessage,
+    ) -> Result<(), async_channel::TrySendError<AgentMessage>> {
         self.0.try_send(msg)
     }
 
     /// Send a message, waiting if necessary
-    pub async fn send(&self, msg: AgentMessage) -> Result<(), async_channel::SendError<AgentMessage>> {
+    pub async fn send(
+        &self,
+        msg: AgentMessage,
+    ) -> Result<(), async_channel::SendError<AgentMessage>> {
         self.0.send(msg).await
     }
 

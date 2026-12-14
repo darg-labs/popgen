@@ -101,10 +101,11 @@ pub struct SocialSettings {
 pub fn social_signal_config(
     s: &Option<SocialSettings>,
 ) -> Option<popgen_runtime::config::SocialSignalConfig> {
-    s.as_ref().map(|x| popgen_runtime::config::SocialSignalConfig {
-        signal_action: x.signal_action.clone(),
-        radius: x.radius,
-    })
+    s.as_ref()
+        .map(|x| popgen_runtime::config::SocialSignalConfig {
+            signal_action: x.signal_action.clone(),
+            radius: x.radius,
+        })
 }
 
 /// Configuration for the dyadic-pairing scheduler (row-3 / reciprocity / IPD).
@@ -431,7 +432,11 @@ impl Scenario {
                     if self.templates.is_empty() {
                         "none".to_string()
                     } else {
-                        self.templates.keys().cloned().collect::<Vec<_>>().join(", ")
+                        self.templates
+                            .keys()
+                            .cloned()
+                            .collect::<Vec<_>>()
+                            .join(", ")
                     }
                 );
             }
@@ -482,7 +487,9 @@ impl Scenario {
                 };
                 // Start from template/default needs, then add small per-agent
                 // variation so otherwise-identical agents don't act in lockstep.
-                let base_needs = template.and_then(|t| t.needs.to_needs()).unwrap_or_default();
+                let base_needs = template
+                    .and_then(|t| t.needs.to_needs())
+                    .unwrap_or_default();
                 let needs = jitter_needs(base_needs, &mut rng);
                 let label = template_name.unwrap_or("Agent");
                 let mut core = CoreState {
@@ -499,7 +506,8 @@ impl Scenario {
                     let age = (85.0 * (1.0 - rng.gen::<f32>().sqrt())) as u32;
                     core.properties.insert("age".to_string(), age.to_string());
                     let gender = if rng.gen::<bool>() { "female" } else { "male" };
-                    core.properties.insert("gender".to_string(), gender.to_string());
+                    core.properties
+                        .insert("gender".to_string(), gender.to_string());
                 }
                 let x = rng.gen::<f32>() * self.world.width;
                 let y = rng.gen::<f32>() * self.world.height;
@@ -614,7 +622,10 @@ mod tests {
         assert_eq!(agents[0].core.traits.extraversion, 0.9);
         // Need override is applied, then jittered by at most ±0.1.
         let social = agents[0].needs.unwrap().social;
-        assert!((social - 0.2).abs() <= 0.1 + 1e-6, "social {social} out of jitter range");
+        assert!(
+            (social - 0.2).abs() <= 0.1 + 1e-6,
+            "social {social} out of jitter range"
+        );
     }
 
     #[test]

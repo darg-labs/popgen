@@ -1,11 +1,10 @@
 //! Agent store for state queries
 
-use crate::actor::{AgentBriefState, AgentFullState, AgentHandle, AgentPool, QueryKind};
+use crate::actor::{AgentBriefState, AgentFullState, AgentPool, QueryKind};
 use crate::error::QueryError;
 use popgen_core::{AgentId, Memory, Relationship};
 use std::sync::Arc;
 use std::time::Duration;
-use tracing::trace;
 
 /// Agent store provides query interface over the agent pool
 pub struct AgentStore {
@@ -32,10 +31,7 @@ impl AgentStore {
 
     /// Get full state of an agent
     pub async fn get_full_state(&self, id: &AgentId) -> Result<AgentFullState, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::FullState, self.timeout)
@@ -49,10 +45,7 @@ impl AgentStore {
 
     /// Get brief state of an agent (for viewport)
     pub async fn get_brief_state(&self, id: &AgentId) -> Result<AgentBriefState, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::Brief, self.timeout)
@@ -66,10 +59,7 @@ impl AgentStore {
 
     /// Get agent position
     pub async fn get_position(&self, id: &AgentId) -> Result<(f32, f32, u8), QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::Position, self.timeout)
@@ -82,11 +72,12 @@ impl AgentStore {
     }
 
     /// Get agent memories
-    pub async fn get_memories(&self, id: &AgentId, limit: usize) -> Result<Vec<Memory>, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+    pub async fn get_memories(
+        &self,
+        id: &AgentId,
+        limit: usize,
+    ) -> Result<Vec<Memory>, QueryError> {
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::Memories { limit }, self.timeout)
@@ -100,10 +91,7 @@ impl AgentStore {
 
     /// Get agent relationships
     pub async fn get_relationships(&self, id: &AgentId) -> Result<Vec<Relationship>, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::Relationships, self.timeout)
@@ -117,10 +105,7 @@ impl AgentStore {
 
     /// Get agent current activity
     pub async fn get_activity(&self, id: &AgentId) -> Result<Option<String>, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::CurrentActivity, self.timeout)
@@ -133,11 +118,11 @@ impl AgentStore {
     }
 
     /// Get agent core state (for persistence)
-    pub async fn get_core_state(&self, id: &AgentId) -> Result<popgen_core::agent::CoreState, QueryError> {
-        let handle = self
-            .pool
-            .get(id)
-            .ok_or_else(|| QueryError::NotFound(*id))?;
+    pub async fn get_core_state(
+        &self,
+        id: &AgentId,
+    ) -> Result<popgen_core::agent::CoreState, QueryError> {
+        let handle = self.pool.get(id).ok_or(QueryError::NotFound(*id))?;
 
         let response = handle
             .query_with_timeout(QueryKind::CoreState, self.timeout)
@@ -169,10 +154,11 @@ impl AgentStore {
         let mut states = Vec::new();
 
         for handle in self.pool.shard_iter(shard_idx) {
-            if let Ok(response) = handle.query_with_timeout(QueryKind::Brief, self.timeout).await {
-                if let crate::actor::QueryResponse::Brief(state) = response {
-                    states.push(state);
-                }
+            if let Ok(crate::actor::QueryResponse::Brief(state)) = handle
+                .query_with_timeout(QueryKind::Brief, self.timeout)
+                .await
+            {
+                states.push(state);
             }
         }
 
@@ -194,10 +180,10 @@ impl AgentStore {
                 let mut states = Vec::new();
 
                 for handle in pool.shard_iter(shard_idx) {
-                    if let Ok(response) = handle.query_with_timeout(QueryKind::Brief, timeout).await {
-                        if let crate::actor::QueryResponse::Brief(state) = response {
-                            states.push(state);
-                        }
+                    if let Ok(crate::actor::QueryResponse::Brief(state)) =
+                        handle.query_with_timeout(QueryKind::Brief, timeout).await
+                    {
+                        states.push(state);
                     }
                 }
 
@@ -223,7 +209,7 @@ pub type SharedAgentStore = Arc<AgentStore>;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actor::create_inbox;
+    use crate::actor::{create_inbox, AgentHandle};
     use uuid::Uuid;
 
     #[test]

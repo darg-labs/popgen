@@ -69,6 +69,7 @@ impl Default for LayoutStrategy {
 
 impl LayoutStrategy {
     /// Parse layout from string
+    #[allow(clippy::should_implement_trait)] // a name lookup returning Option
     pub fn from_str(s: &str) -> Option<Self> {
         match s.to_lowercase().as_str() {
             "grid" => Some(Self::Grid { block_size: 100.0 }),

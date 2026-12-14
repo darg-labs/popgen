@@ -53,7 +53,10 @@ impl GenericLlmService {
         cache: Arc<DecisionCache>,
         max_concurrent: usize,
     ) -> Self {
-        info!("Generic LLM service initialized with {} max concurrent requests", max_concurrent);
+        info!(
+            "Generic LLM service initialized with {} max concurrent requests",
+            max_concurrent
+        );
         Self {
             provider,
             cache,
@@ -75,19 +78,13 @@ impl GenericLlmService {
     }
 
     /// Create with provider and config
-    pub fn from_config(
-        provider: Box<dyn LlmProvider>,
-        config: &LlmConfig,
-    ) -> LlmResult<Self> {
+    pub fn from_config(provider: Box<dyn LlmProvider>, config: &LlmConfig) -> LlmResult<Self> {
         let cache = Arc::new(DecisionCache::new(config.cache_capacity, config.cache_ttl));
         Ok(Self::new(provider, cache, config.max_batch_size))
     }
 
     /// Make a decision request (internal implementation)
-    async fn make_decision(
-        &self,
-        request: &DecisionRequest,
-    ) -> LlmResult<Decision> {
+    async fn make_decision(&self, request: &DecisionRequest) -> LlmResult<Decision> {
         let messages = prompt::format_messages(request);
 
         let chat_request = ChatRequest {
@@ -117,8 +114,10 @@ impl GenericLlmService {
         // Record real cost (this path is only reached on a cache miss).
         self.calls.fetch_add(1, Ordering::Relaxed);
         if let Some(usage) = &response.usage {
-            self.prompt_tokens.fetch_add(usage.prompt_tokens, Ordering::Relaxed);
-            self.completion_tokens.fetch_add(usage.completion_tokens, Ordering::Relaxed);
+            self.prompt_tokens
+                .fetch_add(usage.prompt_tokens, Ordering::Relaxed);
+            self.completion_tokens
+                .fetch_add(usage.completion_tokens, Ordering::Relaxed);
         }
 
         let content = response
@@ -443,7 +442,10 @@ mod tests {
 
         let decision = parse_decision(json).unwrap();
         assert_eq!(decision.action, "greet");
-        assert_eq!(decision.parameters.get("target"), Some(&"customer".to_string()));
+        assert_eq!(
+            decision.parameters.get("target"),
+            Some(&"customer".to_string())
+        );
         assert_eq!(decision.reasoning, Some("Customer walked in".to_string()));
         assert_eq!(decision.dialogue, Some("Welcome!".to_string()));
         assert!((decision.confidence - 0.9).abs() < 0.001);

@@ -3,7 +3,9 @@
 //! Returns pre-configured responses without making any network calls.
 
 use crate::error::{LlmError, LlmResult};
-use crate::provider::{ChatRequest, ChatResponse, Choice, HealthStatus, LlmProvider, ResponseMessage, Usage};
+use crate::provider::{
+    ChatRequest, ChatResponse, Choice, HealthStatus, LlmProvider, ResponseMessage, Usage,
+};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -46,9 +48,7 @@ impl MockProvider {
     }
 
     /// Set the response content directly
-    pub fn with_content(&self,
-        content: impl Into<String>,
-    ) {
+    pub fn with_content(&self, content: impl Into<String>) {
         let mut response = self.response.lock().unwrap();
         if let Some(ref mut choice) = response.choices.first_mut() {
             choice.message.content = Some(content.into());

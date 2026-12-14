@@ -10,6 +10,13 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, mpsc, RwLock};
 
+/// Outgoing message channel of each connected client.
+type ClientSenders = Vec<(ClientId, mpsc::Sender<ServerMessage>)>;
+
+/// Per-client channel subscriptions.
+type ClientSubscriptions =
+    std::collections::HashMap<ClientId, HashSet<crate::websocket::protocol::Channel>>;
+
 /// Configuration for streaming behavior
 #[derive(Debug, Clone)]
 pub struct StreamConfig {
@@ -40,12 +47,13 @@ pub struct StreamManager {
     viewport_manager: Arc<RwLock<ViewportManager>>,
     state: AppState,
     /// Channels: (client_id, sender)
-    client_senders: Arc<RwLock<Vec<(ClientId, mpsc::Sender<ServerMessage>)>>>,
+    client_senders: Arc<RwLock<ClientSenders>>,
     /// Which channels each client is subscribed to
-    subscriptions: Arc<RwLock<std::collections::HashMap<ClientId, HashSet<crate::websocket::protocol::Channel>>>>,
+    subscriptions: Arc<RwLock<ClientSubscriptions>>,
 }
 
 impl StreamManager {
+    /// Create a stream manager with no registered clients.
     pub fn new(state: AppState, config: StreamConfig) -> Self {
         Self {
             config,
@@ -57,13 +65,9 @@ impl StreamManager {
     }
 
     /// Register a client for streaming
-    pub async fn register_client(
-        &self,
-        client_id: ClientId,
-        sender: mpsc::Sender<ServerMessage>,
-    ) {
+    pub async fn register_client(&self, client_id: ClientId, sender: mpsc::Sender<ServerMessage>) {
         let mut senders = self.client_senders.write().await;
-        senders.push((client_id.clone(), sender));
+        senders.push((client_id, sender));
 
         let mut subs = self.subscriptions.write().await;
         subs.insert(client_id, HashSet::new());
@@ -143,7 +147,11 @@ impl StreamManager {
         let senders = self.client_senders.read().await;
 
         for (client_id, sender) in senders.iter() {
-            if subs.get(client_id).map(|s| s.contains(&channel)).unwrap_or(false) {
+            if subs
+                .get(client_id)
+                .map(|s| s.contains(&channel))
+                .unwrap_or(false)
+            {
                 let _ = sender.send(msg.clone()).await;
             }
         }
@@ -180,21 +188,27 @@ impl StreamManager {
 
     /// Send viewport updates to all subscribed clients
     async fn send_viewport_updates(&self) {
-        let spatial_index = self.state.spatial_index.read();
         let mut vm = self.viewport_manager.write().await;
         let senders = self.client_senders.read().await;
 
-        for sub in vm.all_mut() {
-            // Query agents in viewport
-            let agents = sub.query_agents(&spatial_index);
+        // Compute every client's updates from one snapshot of the spatial
+        // index. Its lock is synchronous, so release it before awaiting sends.
+        let updates: Vec<(ClientId, Vec<AgentBrief>, Vec<AgentDelta>)> = {
+            let spatial_index = self.state.spatial_index.read();
+            vm.all_mut()
+                .map(|sub| {
+                    let agents = sub.query_agents(&spatial_index);
+                    let (full_updates, deltas) = sub.compute_updates(agents);
+                    (sub.client_id, full_updates, deltas)
+                })
+                .collect()
+        };
 
-            // Compute updates
-            let (full_updates, deltas) = sub.compute_updates(agents);
-
+        for (client_id, full_updates, deltas) in updates {
             // Find sender for this client
             let sender = senders
                 .iter()
-                .find(|(id, _)| id == &sub.client_id)
+                .find(|(id, _)| id == &client_id)
                 .map(|(_, s)| s);
 
             if let Some(sender) = sender {
@@ -245,7 +259,8 @@ impl StreamManager {
         };
 
         let msg = ServerMessage::Metrics { metrics };
-        self.broadcast_to_channel(crate::websocket::protocol::Channel::Metrics, msg).await;
+        self.broadcast_to_channel(crate::websocket::protocol::Channel::Metrics, msg)
+            .await;
     }
 
     /// Forward a simulation event to subscribed clients
@@ -260,7 +275,8 @@ impl StreamManager {
         };
 
         let msg = ServerMessage::Event { event: event_dto };
-        self.broadcast_to_channel(crate::websocket::protocol::Channel::Events, msg).await;
+        self.broadcast_to_channel(crate::websocket::protocol::Channel::Events, msg)
+            .await;
     }
 
     /// Send simulation status update to all clients
@@ -291,12 +307,16 @@ pub struct MessageEncoder {
 }
 
 impl MessageEncoder {
+    /// Create an encoder: MessagePack if `binary`, otherwise JSON.
     pub fn new(binary: bool) -> Self {
         Self { binary }
     }
 
     /// Encode a server message
-    pub fn encode(&self, msg: &ServerMessage) -> Result<Vec<u8>, Box<dyn std::error::Error + Send + Sync>> {
+    pub fn encode(
+        &self,
+        msg: &ServerMessage,
+    ) -> Result<Vec<u8>, Box<dyn std::error::Error + Send + Sync>> {
         if self.binary {
             // MessagePack encoding
             Ok(rmp_serde::to_vec(msg)?)
@@ -307,7 +327,11 @@ impl MessageEncoder {
     }
 
     /// Decode a client message
-    pub fn decode_client(&self, data: &[u8]) -> Result<crate::websocket::protocol::ClientMessage, Box<dyn std::error::Error + Send + Sync>> {
+    pub fn decode_client(
+        &self,
+        data: &[u8],
+    ) -> Result<crate::websocket::protocol::ClientMessage, Box<dyn std::error::Error + Send + Sync>>
+    {
         if self.binary {
             Ok(rmp_serde::from_slice(data)?)
         } else {

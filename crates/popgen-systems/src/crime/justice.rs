@@ -26,10 +26,10 @@ pub struct JusticeSystem {
 impl Default for JusticeSystem {
     fn default() -> Self {
         Self {
-            theft_catch_rate: 0.3,        // 30% chance of getting caught
-            assault_catch_rate: 0.5,      // 50% chance of getting caught
-            theft_sentence_days: 30,      // 30 day sentence
-            assault_sentence_days: 180,   // 180 day sentence
+            theft_catch_rate: 0.3,      // 30% chance of getting caught
+            assault_catch_rate: 0.5,    // 50% chance of getting caught
+            theft_sentence_days: 30,    // 30 day sentence
+            assault_sentence_days: 180, // 180 day sentence
             ticks_per_day: 1440,
         }
     }
@@ -67,7 +67,7 @@ impl ConditionSystem for JusticeSystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
@@ -138,7 +138,7 @@ impl ConditionSystem for JusticeSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(incarcerated: bool, sentence: u32) -> CoreState {
@@ -147,8 +147,12 @@ mod tests {
             name: "Test Agent".to_string(),
             ..Default::default()
         };
-        state.properties.insert("incarcerated".to_string(), incarcerated.to_string());
-        state.properties.insert("sentence_remaining".to_string(), sentence.to_string());
+        state
+            .properties
+            .insert("incarcerated".to_string(), incarcerated.to_string());
+        state
+            .properties
+            .insert("sentence_remaining".to_string(), sentence.to_string());
         state
     }
 

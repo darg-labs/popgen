@@ -1,9 +1,10 @@
 //! Edge types for world graph
 
 /// Type of edge/connection
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum EdgeType {
     /// Walking path
+    #[default]
     Walk,
     /// Road for vehicles
     Drive,
@@ -17,17 +18,11 @@ impl EdgeType {
     /// Get default travel speed in meters per second
     pub fn default_speed(&self) -> f32 {
         match self {
-            Self::Walk => 1.4,      // ~5 km/h walking
+            Self::Walk => 1.4,     // ~5 km/h walking
             Self::Drive => 13.9,   // ~50 km/h city driving
             Self::Transit => 8.3,  // ~30 km/h public transit
             Self::Internal => 1.0, // ~3.6 km/h indoor
         }
-    }
-}
-
-impl Default for EdgeType {
-    fn default() -> Self {
-        Self::Walk
     }
 }
 
@@ -61,11 +56,7 @@ impl EdgeWeight {
     }
 
     /// Create edge weight between two positions
-    pub fn between_positions(
-        from: (f32, f32),
-        to: (f32, f32),
-        edge_type: EdgeType,
-    ) -> Self {
+    pub fn between_positions(from: (f32, f32), to: (f32, f32), edge_type: EdgeType) -> Self {
         let dx = to.0 - from.0;
         let dy = to.1 - from.1;
         let distance = (dx * dx + dy * dy).sqrt();

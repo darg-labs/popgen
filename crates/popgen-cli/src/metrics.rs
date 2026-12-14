@@ -51,7 +51,13 @@ pub fn js_divergence(a: &BTreeMap<&'static str, u64>, b: &BTreeMap<&'static str,
     keys.extend(b.keys().copied());
 
     // KL term p*log2(p/q), treating 0*log0 as 0.
-    let kl = |p: f64, q: f64| if p > 0.0 && q > 0.0 { p * (p / q).log2() } else { 0.0 };
+    let kl = |p: f64, q: f64| {
+        if p > 0.0 && q > 0.0 {
+            p * (p / q).log2()
+        } else {
+            0.0
+        }
+    };
 
     let mut div = 0.0;
     for k in keys {
@@ -86,7 +92,10 @@ mod tests {
 
         let mut b = BTreeMap::new();
         b.insert("sleep", 20u64);
-        assert!((js_divergence(&a, &b) - 1.0).abs() < 1e-9, "disjoint supports → JS=1");
+        assert!(
+            (js_divergence(&a, &b) - 1.0).abs() < 1e-9,
+            "disjoint supports → JS=1"
+        );
     }
 
     #[test]

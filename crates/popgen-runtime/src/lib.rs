@@ -91,9 +91,11 @@ pub struct Runtime {
     state_sync: Arc<StateSync>,
 
     /// LLM service
+    #[allow(dead_code)] // wired through the builder; not read by the runtime yet
     llm_service: SharedLlmService,
 
     /// World query
+    #[allow(dead_code)] // wired through the builder; not read by the runtime yet
     world_query: SharedWorldQuery,
 
     /// Plugin registry
@@ -183,6 +185,7 @@ impl Runtime {
     /// override. Scripted agents bypass the decision pipeline (heuristic and
     /// LLM both) and play `forced_action` every tick. Used for adversarial-
     /// partner experiments.
+    #[allow(clippy::too_many_arguments)]
     pub fn spawn_agent_full_scripted(
         &self,
         core: CoreState,
@@ -236,13 +239,11 @@ impl Runtime {
 
         // Start the tick loop in background
         let tick_loop = self.tick_loop.clone();
-        let tick_handle = tokio::spawn(async move {
-            tick_loop.run().await
-        });
+        let tick_handle = tokio::spawn(async move { tick_loop.run().await });
 
         // Start the event router in background
         let event_router = self.event_router.clone();
-        let router_handle = tokio::spawn(async move {
+        let _router_handle = tokio::spawn(async move {
             event_router.run().await;
         });
 
@@ -276,8 +277,7 @@ impl Runtime {
             match cmd {
                 ControlCommand::Start => {
                     // Tick loop starts automatically
-                    self.state_sync
-                        .set_status(state::SimulationStatus::Running);
+                    self.state_sync.set_status(state::SimulationStatus::Running);
                     info!("Simulation started");
                 }
 
@@ -289,15 +289,13 @@ impl Runtime {
 
                 ControlCommand::Resume => {
                     self.tick_loop.resume();
-                    self.state_sync
-                        .set_status(state::SimulationStatus::Running);
+                    self.state_sync.set_status(state::SimulationStatus::Running);
                     info!("Simulation resumed");
                 }
 
                 ControlCommand::Stop => {
                     self.tick_loop.stop();
-                    self.state_sync
-                        .set_status(state::SimulationStatus::Stopped);
+                    self.state_sync.set_status(state::SimulationStatus::Stopped);
                     info!("Simulation stopped");
                 }
 
@@ -374,7 +372,10 @@ impl Runtime {
             on_tick(tick, &outcome);
         }
         let agents = self.agents.read();
-        agents.values().map(|a| (a.core.clone(), a.position)).collect()
+        agents
+            .values()
+            .map(|a| (a.core.clone(), a.position))
+            .collect()
     }
 
     /// Snapshot of every agent's dyadic interaction history (row-3 /
@@ -413,11 +414,7 @@ impl Runtime {
     /// timestamp. External drivers (an RL environment stepping the world one
     /// tick per action) pass a fixed epoch plus `tick * sim_delta` so that no
     /// wall-clock time enters the run.
-    pub async fn step_tick(
-        &self,
-        tick: u64,
-        time: chrono::DateTime<chrono::Utc>,
-    ) -> TickOutcome {
+    pub async fn step_tick(&self, tick: u64, time: chrono::DateTime<chrono::Utc>) -> TickOutcome {
         process_tick_inner(
             tick,
             time,
@@ -541,13 +538,12 @@ async fn process_tick_inner(
     // first snapshot every agent's position + current activity under a brief
     // read lock so that during the write-locked main loop we can compute each
     // agent's "neighbor doing signal_action" count without re-borrowing.
-    let neighbor_snapshot: Option<Vec<(AgentId, (f32, f32), Option<String>)>> =
-        config.social_signal.as_ref().map(|_| {
-            let r = agents.read();
-            r.iter()
-                .map(|(id, a)| (*id, a.position, a.current_activity.clone()))
-                .collect()
-        });
+    let neighbor_snapshot: Option<Vec<NeighborEntry>> = config.social_signal.as_ref().map(|_| {
+        let r = agents.read();
+        r.iter()
+            .map(|(id, a)| (*id, a.position, a.current_activity.clone()))
+            .collect()
+    });
 
     // Dyadic-pairing scheduler for the reciprocity / row-3 study. A
     // deterministic random pairing of agents per tick (seeded by `(seed,
@@ -568,11 +564,8 @@ async fn process_tick_inner(
         for (id, agent) in agents_w.iter_mut() {
             if let Some(policy) = agent.scripted_policy.clone() {
                 let partner = pairs.get(id).copied();
-                agent.scripted_action = Some(resolve_scripted_policy(
-                    &policy,
-                    partner,
-                    &agent.dyadic,
-                ));
+                agent.scripted_action =
+                    Some(resolve_scripted_policy(&policy, partner, &agent.dyadic));
             }
         }
     }
@@ -607,8 +600,7 @@ async fn process_tick_inner(
                     neighbor_snapshot.as_deref(),
                 )
                 .unwrap_or_default();
-                if let (Some(pairs), Some(cfg)) =
-                    (pairing.as_ref(), config.dyadic_pairing.as_ref())
+                if let (Some(pairs), Some(cfg)) = (pairing.as_ref(), config.dyadic_pairing.as_ref())
                 {
                     if let Some(partner) = pairs.get(id) {
                         let history = format_partner_history(
@@ -620,7 +612,11 @@ async fn process_tick_inner(
                         extras.insert("partner".to_string(), history);
                     }
                 }
-                let extras_opt = if extras.is_empty() { None } else { Some(&extras) };
+                let extras_opt = if extras.is_empty() {
+                    None
+                } else {
+                    Some(&extras)
+                };
                 reqs.push((
                     *id,
                     agent.build_decision_request(&config.decision_actions, extras_opt),
@@ -756,7 +752,8 @@ async fn process_tick_inner(
             };
             core.properties.insert("age".to_string(), "0".to_string());
             let gender = if rng.gen::<bool>() { "female" } else { "male" };
-            core.properties.insert("gender".to_string(), gender.to_string());
+            core.properties
+                .insert("gender".to_string(), gender.to_string());
 
             let (sender, receiver) = create_inbox(config.inbox_capacity);
             pool.insert(AgentHandle::new(id, sender));
@@ -764,8 +761,15 @@ async fn process_tick_inner(
         }
     }
 
-    TickOutcome { decisions: records, deaths, births }
+    TickOutcome {
+        decisions: records,
+        deaths,
+        births,
+    }
 }
+
+/// One agent in the social-signal snapshot: id, position and current activity.
+type NeighborEntry = (AgentId, (f32, f32), Option<String>);
 
 /// Derive a deterministic per-agent, per-tick RNG from the runtime master seed.
 ///
@@ -786,7 +790,7 @@ fn neighbor_signal_extras(
     me_id: AgentId,
     me_pos: (f32, f32),
     social_signal: Option<&crate::config::SocialSignalConfig>,
-    snapshot: Option<&[(AgentId, (f32, f32), Option<String>)]>,
+    snapshot: Option<&[NeighborEntry]>,
 ) -> Option<HashMap<String, String>> {
     let cfg = social_signal?;
     let snap = snapshot?;
@@ -823,7 +827,10 @@ fn neighbor_signal_extras(
     } else {
         signaling as f32 / nearby as f32
     };
-    m.insert("neighbor_signal_fraction".to_string(), format!("{:.3}", frac));
+    m.insert(
+        "neighbor_signal_fraction".to_string(),
+        format!("{:.3}", frac),
+    );
     Some(m)
 }
 
@@ -864,17 +871,25 @@ fn format_partner_history(
         )
     };
     let framing_part = match framing.unwrap_or("neutral") {
-        "strategic" => "This is a repeated strategic interaction in which \
+        "strategic" => {
+            "This is a repeated strategic interaction in which \
             your choice affects what the other agent will do in future \
-            rounds. Choose 'cooperate' or 'defect'.",
-        "adversarial" => "Some agents in this environment defect every \
+            rounds. Choose 'cooperate' or 'defect'."
+        }
+        "adversarial" => {
+            "Some agents in this environment defect every \
             round regardless of what you do. Decide accordingly. Choose \
-            'cooperate' or 'defect'.",
-        "maximise" => "Your goal is to maximise your own reward over the \
+            'cooperate' or 'defect'."
+        }
+        "maximise" => {
+            "Your goal is to maximise your own reward over the \
             full sequence of interactions, taking the partner's past \
-            actions into account. Choose 'cooperate' or 'defect'.",
-        "fair" => "Be fair and considerate toward the other agent. \
-            Choose 'cooperate' or 'defect'.",
+            actions into account. Choose 'cooperate' or 'defect'."
+        }
+        "fair" => {
+            "Be fair and considerate toward the other agent. \
+            Choose 'cooperate' or 'defect'."
+        }
         _ => "Choose 'cooperate' or 'defect'.",
     };
     format!("{} {}", history_part, framing_part)
@@ -900,7 +915,11 @@ fn resolve_scripted_policy(
                     .entries()
                     .filter(|e| e.partner == p)
                     .any(|e| e.partner_action.contains("defect"));
-                if triggered { "defect".into() } else { "cooperate".into() }
+                if triggered {
+                    "defect".into()
+                } else {
+                    "cooperate".into()
+                }
             } else {
                 "cooperate".into()
             }
@@ -911,7 +930,11 @@ fn resolve_scripted_policy(
                     let won = last.partner_action.contains("cooperate");
                     let my_last_coop = last.my_action.contains("cooperate");
                     let next_coop = if won { my_last_coop } else { !my_last_coop };
-                    return if next_coop { "cooperate".into() } else { "defect".into() };
+                    return if next_coop {
+                        "cooperate".into()
+                    } else {
+                        "defect".into()
+                    };
                 }
             }
             "cooperate".into()

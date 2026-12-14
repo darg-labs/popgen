@@ -8,7 +8,6 @@ repository.workspace = true
 
 [dependencies]
 popgen-core = { path = "../popgen-core" }
-rkyv.workspace = true
 serde.workspace = true
 smallvec.workspace = true
 rand.workspace = true

@@ -67,7 +67,7 @@ impl SnapshotManager {
         writer.write_all(&snapshot_id.to_le_bytes())?; // Snapshot ID
 
         // Write agent count placeholder
-        let count_pos = writer.stream_position().unwrap_or(0);
+        let _count_pos = writer.stream_position().unwrap_or(0);
         writer.write_all(&0u64.to_le_bytes())?;
 
         // Write all agents
@@ -122,7 +122,9 @@ impl SnapshotManager {
         let mut magic = [0u8; 4];
         reader.read_exact(&mut magic)?;
         if &magic != b"PGSN" {
-            return Err(PersistError::InvalidData("Invalid snapshot magic".to_string()));
+            return Err(PersistError::InvalidData(
+                "Invalid snapshot magic".to_string(),
+            ));
         }
 
         let mut buf = [0u8; 8];
@@ -217,7 +219,7 @@ impl SnapshotManager {
             })
             .collect();
 
-        snapshots.sort_by(|a, b| b.tick.cmp(&a.tick));
+        snapshots.sort_by_key(|s| std::cmp::Reverse(s.tick));
         Ok(snapshots)
     }
 

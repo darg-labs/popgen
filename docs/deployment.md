@@ -31,7 +31,7 @@ This guide covers single-node and cluster deployment of PopGen simulations.
 
 ### Software Dependencies
 
-- Rust 1.89+ (for building)
+- Rust 1.90+ (for building)
 - OpenSSL development libraries
 - LLM API access (OpenAI, Anthropic, or local)
 

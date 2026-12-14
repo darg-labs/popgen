@@ -40,7 +40,8 @@ impl ClosenessSystem {
 
     /// Check if agent has any active relationships
     fn has_relationships(&self, state: &CoreState) -> bool {
-        let count: usize = state.properties
+        let count: usize = state
+            .properties
             .get("relationship_count")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0);
@@ -61,7 +62,7 @@ impl ConditionSystem for ClosenessSystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
@@ -108,7 +109,7 @@ impl ConditionSystem for ClosenessSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(relationship_count: usize, closeness: f32) -> CoreState {
@@ -117,8 +118,14 @@ mod tests {
             name: "Test Agent".to_string(),
             ..Default::default()
         };
-        state.properties.insert("relationship_count".to_string(), relationship_count.to_string());
-        state.properties.insert("avg_relationship_closeness".to_string(), closeness.to_string());
+        state.properties.insert(
+            "relationship_count".to_string(),
+            relationship_count.to_string(),
+        );
+        state.properties.insert(
+            "avg_relationship_closeness".to_string(),
+            closeness.to_string(),
+        );
         state
     }
 

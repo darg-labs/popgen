@@ -54,7 +54,11 @@ impl CoreState {
 
     /// Find or create relationship with another agent
     pub fn get_or_create_relationship(&mut self, other_id: AgentId) -> &mut Relationship {
-        if let Some(idx) = self.relationships.iter().position(|r| r.other_id == other_id) {
+        if let Some(idx) = self
+            .relationships
+            .iter()
+            .position(|r| r.other_id == other_id)
+        {
             &mut self.relationships[idx]
         } else {
             self.relationships.push(Relationship {

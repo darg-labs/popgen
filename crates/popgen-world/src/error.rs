@@ -12,11 +12,21 @@ pub enum WorldError {
 
     /// Edge not found between nodes
     #[error("Edge not found from {from:?} to {to:?}")]
-    EdgeNotFound { from: NodeId, to: NodeId },
+    EdgeNotFound {
+        /// Source node
+        from: NodeId,
+        /// Target node
+        to: NodeId,
+    },
 
     /// No path exists between nodes
     #[error("No path found from {from:?} to {to:?}")]
-    NoPath { from: NodeId, to: NodeId },
+    NoPath {
+        /// Start node
+        from: NodeId,
+        /// Destination node
+        to: NodeId,
+    },
 
     /// Node is at capacity
     #[error("Node {0:?} is at capacity")]

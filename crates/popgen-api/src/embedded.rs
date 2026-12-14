@@ -2,7 +2,7 @@
 
 use axum::{
     body::Body,
-    http::{header, Request, Response, StatusCode, Uri},
+    http::{header, Response, StatusCode, Uri},
     response::IntoResponse,
 };
 use rust_embed::RustEmbed;
@@ -114,7 +114,10 @@ mod tests {
             cache_control("assets/main.abc123.js"),
             "public, max-age=31536000, immutable"
         );
-        assert_eq!(cache_control("main.css"), "public, max-age=31536000, immutable");
+        assert_eq!(
+            cache_control("main.css"),
+            "public, max-age=31536000, immutable"
+        );
         assert_eq!(cache_control("logo.png"), "public, max-age=86400");
     }
 }

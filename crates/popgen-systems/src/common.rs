@@ -13,25 +13,34 @@ use uuid::uuid;
 /// Aging system ID
 pub const AGING_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000001"));
 /// Mortality system ID
-pub const MORTALITY_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000002"));
+pub const MORTALITY_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000002"));
 /// Fertility system ID
-pub const FERTILITY_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000003"));
+pub const FERTILITY_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000003"));
 /// Employment system ID
-pub const EMPLOYMENT_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000010"));
+pub const EMPLOYMENT_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000010"));
 /// Income system ID
-pub const INCOME_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000011"));
+pub const INCOME_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000011"));
 /// Depression system ID
-pub const DEPRESSION_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000020"));
+pub const DEPRESSION_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000020"));
 /// Anxiety system ID
-pub const ANXIETY_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000021"));
+pub const ANXIETY_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000021"));
 /// Offense system ID
-pub const OFFENSE_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000030"));
+pub const OFFENSE_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000030"));
 /// Justice system ID
-pub const JUSTICE_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000031"));
+pub const JUSTICE_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000031"));
 /// Trust system ID
 pub const TRUST_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000040"));
 /// Closeness system ID
-pub const CLOSENESS_SYSTEM_ID: ConditionId = ConditionId(uuid!("00000000-0000-0000-0000-000000000041"));
+pub const CLOSENESS_SYSTEM_ID: ConditionId =
+    ConditionId(uuid!("00000000-0000-0000-0000-000000000041"));
 
 /// Check if a probabilistic event occurs
 pub fn check_probability<R: Rng>(rng: &mut R, probability: f32) -> bool {
@@ -48,8 +57,7 @@ pub fn check_probability<R: Rng>(rng: &mut R, probability: f32) -> bool {
 pub fn system_rng(ctx: &TickContext, state: &CoreState, salt: u64) -> StdRng {
     let uuid = state.id.0.as_u128();
     let id_mix = (uuid as u64) ^ ((uuid >> 64) as u64);
-    let seed = ctx
-        .seed
+    let seed = ctx.seed
         ^ ctx.tick.wrapping_mul(0x9E37_79B9_7F4A_7C15)
         ^ id_mix.wrapping_mul(0xD1B5_4A32_D192_ED03)
         ^ salt.wrapping_mul(0xCA5A_8E2D_3F1B_47C9);
@@ -99,25 +107,29 @@ pub fn annual_to_daily_probability(annual_rate: f32) -> f32 {
     1.0 - (1.0 - annual_rate).powf(1.0 / 365.0)
 }
 
-/// Check if agent is in a specific life stage
+/// Ages 0-12
 pub fn is_child(age: u32) -> bool {
     age < 13
 }
 
+/// Ages 13-17
 pub fn is_teenager(age: u32) -> bool {
-    age >= 13 && age < 18
+    (13..18).contains(&age)
 }
 
+/// Ages 18-64
 pub fn is_adult(age: u32) -> bool {
-    age >= 18 && age < 65
+    (18..65).contains(&age)
 }
 
+/// Ages 65 and over
 pub fn is_elderly(age: u32) -> bool {
     age >= 65
 }
 
+/// Ages 18-66
 pub fn is_working_age(age: u32) -> bool {
-    age >= 18 && age < 67
+    (18..67).contains(&age)
 }
 
 #[cfg(test)]
@@ -145,7 +157,10 @@ mod tests {
         // Different salt (system) or seed → different stream.
         let other_salt: u64 = system_rng(&ctx, &state, 2).gen();
         assert_ne!(a, other_salt, "different salt should diverge");
-        let other_seed_ctx = TickContext { seed: 43, ..ctx.clone() };
+        let other_seed_ctx = TickContext {
+            seed: 43,
+            ..ctx.clone()
+        };
         let other_seed: u64 = system_rng(&other_seed_ctx, &state, 1).gen();
         assert_ne!(a, other_seed, "different master seed should diverge");
     }

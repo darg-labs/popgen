@@ -2,13 +2,11 @@
 
 use parking_lot::RwLock;
 use popgen_core::agent::CoreState;
-use popgen_core::plugin::{
-    ConditionCheckResult, ConditionSystem, PluginMeta, TickContext,
-};
+use popgen_core::plugin::{ConditionCheckResult, ConditionSystem, PluginMeta, TickContext};
 use popgen_core::{AnyEvent, ConditionId};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tracing::{debug, info, warn};
+use tracing::{debug, info};
 
 /// Plugin wrapper with metadata
 struct PluginEntry {
@@ -110,7 +108,11 @@ impl PluginRegistry {
 
     /// Get all plugin metadata
     pub fn all_metadata(&self) -> Vec<PluginMeta> {
-        self.plugins.read().values().map(|e| e.meta.clone()).collect()
+        self.plugins
+            .read()
+            .values()
+            .map(|e| e.meta.clone())
+            .collect()
     }
 
     /// Get enabled plugin IDs in execution order
@@ -230,7 +232,11 @@ mod tests {
             self.meta.clone()
         }
 
-        fn check(&self, _state: &popgen_core::agent::CoreState, _ctx: &TickContext) -> ConditionCheckResult {
+        fn check(
+            &self,
+            _state: &popgen_core::agent::CoreState,
+            _ctx: &TickContext,
+        ) -> ConditionCheckResult {
             ConditionCheckResult::Inactive
         }
 

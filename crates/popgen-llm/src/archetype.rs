@@ -31,7 +31,10 @@ pub struct KMeansClusterer {
 impl KMeansClusterer {
     /// Create a clusterer targeting `k` archetypes.
     pub fn new(k: usize) -> Self {
-        Self { k: k.max(1), iters: 8 }
+        Self {
+            k: k.max(1),
+            iters: 8,
+        }
     }
 }
 
@@ -94,7 +97,7 @@ impl ArchetypeClusterer for KMeansClusterer {
         // and pick k evenly-spaced seeds. Sorting removes any dependence on the
         // (HashMap) collection order.
         let mut sorted = fvs.clone();
-        sorted.sort_by(|a, b| lexical_cmp(a, b));
+        sorted.sort_by(lexical_cmp);
         let mut centroids: Vec<[f32; DIM]> = (0..k).map(|i| sorted[i * n / k]).collect();
 
         for _ in 0..self.iters {
@@ -143,7 +146,10 @@ mod tests {
         let mut r = DecisionRequest {
             agent_id: id,
             archetype: Default::default(),
-            features: AgentFeatures { needs, ..Default::default() },
+            features: AgentFeatures {
+                needs,
+                ..Default::default()
+            },
             system_prompt: String::new(),
             situation: String::new(),
             memories: vec![],

@@ -1,8 +1,8 @@
 //! WebSocket connection handler
 
-use crate::state::{AppState, ClientId, SimEventKind, SimEvent, SimulationStatus, SpatialAgent};
+use crate::state::{AppState, ClientId, SimEvent, SimEventKind, SimulationStatus, SpatialAgent};
 use crate::websocket::protocol::{
-    AgentBrief, ClientMessage, ServerMessage, SimCommand, InjectEventPayload, Channel,
+    AgentBrief, Channel, ClientMessage, InjectEventPayload, ServerMessage, SimCommand,
     ViewportBounds,
 };
 use axum::{
@@ -25,10 +25,7 @@ use uuid::Uuid;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// WebSocket upgrade handler
-pub async fn ws_handler(
-    ws: WebSocketUpgrade,
-    State(state): State<AppState>,
-) -> impl IntoResponse {
+pub async fn ws_handler(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl IntoResponse {
     ws.on_upgrade(move |socket| handle_socket(socket, state))
 }
 
@@ -83,11 +80,9 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
         let mut interval = tokio::time::interval(Duration::from_millis(33)); // ~30 FPS
         loop {
             interval.tick().await;
-            if let Err(e) = send_viewport_updates(
-                &ws_sender_clone,
-                &state_clone,
-                &client_state_clone,
-            ).await {
+            if let Err(e) =
+                send_viewport_updates(&ws_sender_clone, &state_clone, &client_state_clone).await
+            {
                 debug!("Viewport streaming ended: {}", e);
                 break;
             }
@@ -131,12 +126,18 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
                         &state_for_recv,
                         &client_state_for_recv,
                         &ws_sender_for_recv,
-                    ).await {
+                    )
+                    .await
+                    {
                         error!("Error handling message: {}", e);
-                        let _ = send_json(&ws_sender_for_recv, &ServerMessage::Error {
-                            code: "message_error".to_string(),
-                            message: e.to_string(),
-                        }).await;
+                        let _ = send_json(
+                            &ws_sender_for_recv,
+                            &ServerMessage::Error {
+                                code: "message_error".to_string(),
+                                message: e.to_string(),
+                            },
+                        )
+                        .await;
                     }
                 }
                 Ok(Message::Binary(data)) => {
@@ -146,7 +147,8 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
                             &state_for_recv,
                             &client_state_for_recv,
                             &ws_sender_for_recv,
-                        ).await;
+                        )
+                        .await;
                     }
                 }
                 Ok(Message::Ping(_)) => {}
@@ -196,9 +198,15 @@ async fn send_viewport_updates(
         let padding = 50.0;
         let envelope = AABB::from_corners(
             [viewport.x - padding, viewport.y - padding],
-            [viewport.x + viewport.width + padding, viewport.y + viewport.height + padding],
+            [
+                viewport.x + viewport.width + padding,
+                viewport.y + viewport.height + padding,
+            ],
         );
-        spatial_index.locate_in_envelope(&envelope).cloned().collect()
+        spatial_index
+            .locate_in_envelope(envelope)
+            .cloned()
+            .collect()
     };
 
     // Compute updates
@@ -368,13 +376,17 @@ async fn handle_command(
             }
         }
         SimCommand::SetSpeed { speed } => {
-            if speed >= 0.1 && speed <= 100.0 {
+            if (0.1..=100.0).contains(&speed) {
                 *sim.speed.write() = speed;
             } else {
-                send_json(ws_sender, &ServerMessage::Error {
-                    code: "invalid_speed".to_string(),
-                    message: "Speed must be between 0.1 and 100.0".to_string(),
-                }).await?;
+                send_json(
+                    ws_sender,
+                    &ServerMessage::Error {
+                        code: "invalid_speed".to_string(),
+                        message: "Speed must be between 0.1 and 100.0".to_string(),
+                    },
+                )
+                .await?;
                 return Ok(());
             }
         }

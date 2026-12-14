@@ -48,7 +48,11 @@ impl EmotionalState {
     /// Convert to a human-readable description
     pub fn describe(&self) -> &'static str {
         // Simplified emotion mapping based on PAD values
-        match (self.pleasure > 0.3, self.arousal > 0.3, self.dominance > 0.0) {
+        match (
+            self.pleasure > 0.3,
+            self.arousal > 0.3,
+            self.dominance > 0.0,
+        ) {
             (true, true, true) => "excited",
             (true, true, false) => "surprised",
             (true, false, true) => "relaxed",
@@ -144,10 +148,15 @@ impl NeedState {
 /// Decay rates for each need per time unit
 #[derive(Clone, Copy, Debug)]
 pub struct NeedDecayFactors {
+    /// Decay of the physiological need (hunger, rest)
     pub physiological: f32,
+    /// Decay of the safety need
     pub safety: f32,
+    /// Decay of the social need
     pub social: f32,
+    /// Decay of the esteem need
     pub esteem: f32,
+    /// Decay of the financial need
     pub financial: f32,
 }
 

@@ -30,15 +30,17 @@ impl Region {
 
     /// Check if a position is within this region
     pub fn contains(&self, x: f32, y: f32) -> bool {
-        x >= self.bounds.0.0 && x < self.bounds.1.0 &&
-        y >= self.bounds.0.1 && y < self.bounds.1.1
+        x >= self.bounds.0 .0
+            && x < self.bounds.1 .0
+            && y >= self.bounds.0 .1
+            && y < self.bounds.1 .1
     }
 
     /// Get the center of this region
     pub fn center(&self) -> (f32, f32) {
         (
-            (self.bounds.0.0 + self.bounds.1.0) / 2.0,
-            (self.bounds.0.1 + self.bounds.1.1) / 2.0,
+            (self.bounds.0 .0 + self.bounds.1 .0) / 2.0,
+            (self.bounds.0 .1 + self.bounds.1 .1) / 2.0,
         )
     }
 
@@ -98,7 +100,8 @@ impl RegionManager {
                     ),
                 );
 
-                self.regions.insert(region_id, Region::new(region_id, bounds));
+                self.regions
+                    .insert(region_id, Region::new(region_id, bounds));
             }
         }
 
@@ -125,7 +128,8 @@ impl RegionManager {
         let mut assignments = Vec::new();
 
         // Find unassigned regions
-        let unassigned: Vec<RegionId> = self.regions
+        let unassigned: Vec<RegionId> = self
+            .regions
             .values()
             .filter(|r| r.worker.is_none())
             .map(|r| r.id)
@@ -142,7 +146,7 @@ impl RegionManager {
         // Track worker's regions
         self.worker_regions
             .entry(worker)
-            .or_insert_with(Vec::new)
+            .or_default()
             .extend(assignments.iter().map(|a| a.region_id));
 
         assignments

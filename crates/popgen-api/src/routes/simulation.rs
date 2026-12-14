@@ -20,6 +20,8 @@ pub async fn status(State(state): State<AppState>) -> Json<StatusResponse> {
     })
 }
 
+/// Simulation status: coarse status, lifecycle state, tick, RFC 3339
+/// simulation time, speed and agent count.
 #[derive(Serialize)]
 pub struct StatusResponse {
     status: SimulationStatus,
@@ -45,16 +47,13 @@ pub async fn start(State(state): State<AppState>) -> Result<Json<StatusResponse>
     }
 
     let result = if let Some(ref handle) = state.runtime_handle {
-        handle
-            .start()
-            .await
-            .map_err(|e| {
-                warn!("Failed to start simulation: {}", e);
-                let _ = state.transition_state(StateEvent::Error {
-                    reason: format!("Start failed: {}", e),
-                });
-                StatusCode::INTERNAL_SERVER_ERROR
-            })
+        handle.start().await.map_err(|e| {
+            warn!("Failed to start simulation: {}", e);
+            let _ = state.transition_state(StateEvent::Error {
+                reason: format!("Start failed: {}", e),
+            });
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
     } else {
         let sim = &state.simulation;
         let mut status = sim.status.write();
@@ -89,16 +88,13 @@ pub async fn pause(State(state): State<AppState>) -> Result<Json<StatusResponse>
     }
 
     let result = if let Some(ref handle) = state.runtime_handle {
-        handle
-            .pause()
-            .await
-            .map_err(|e| {
-                warn!("Failed to pause simulation: {}", e);
-                let _ = state.transition_state(StateEvent::Error {
-                    reason: format!("Pause failed: {}", e),
-                });
-                StatusCode::INTERNAL_SERVER_ERROR
-            })
+        handle.pause().await.map_err(|e| {
+            warn!("Failed to pause simulation: {}", e);
+            let _ = state.transition_state(StateEvent::Error {
+                reason: format!("Pause failed: {}", e),
+            });
+            StatusCode::INTERNAL_SERVER_ERROR
+        })
     } else {
         let sim = &state.simulation;
         let mut status = sim.status.write();
@@ -127,16 +123,13 @@ pub async fn resume(State(state): State<AppState>) -> Result<Json<StatusResponse
     }
 
     if let Some(ref handle) = state.runtime_handle {
-        handle
-            .resume()
-            .await
-            .map_err(|e| {
-                warn!("Failed to resume simulation: {}", e);
-                let _ = state.transition_state(StateEvent::Error {
-                    reason: format!("Resume failed: {}", e),
-                });
-                StatusCode::INTERNAL_SERVER_ERROR
-            })?;
+        handle.resume().await.map_err(|e| {
+            warn!("Failed to resume simulation: {}", e);
+            let _ = state.transition_state(StateEvent::Error {
+                reason: format!("Resume failed: {}", e),
+            });
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
     } else {
         let sim = &state.simulation;
         let mut status = sim.status.write();
@@ -162,13 +155,10 @@ pub async fn step(State(state): State<AppState>) -> Result<Json<StatusResponse>,
             return Err(StatusCode::CONFLICT);
         }
 
-        handle
-            .step()
-            .await
-            .map_err(|e| {
-                warn!("Failed to step simulation: {}", e);
-                StatusCode::INTERNAL_SERVER_ERROR
-            })?;
+        handle.step().await.map_err(|e| {
+            warn!("Failed to step simulation: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
     } else {
         let sim = &state.simulation;
         let status = sim.status.read();
@@ -199,13 +189,10 @@ pub async fn set_speed(
     }
 
     if let Some(ref handle) = state.runtime_handle {
-        handle
-            .set_time_scale(payload.speed)
-            .await
-            .map_err(|e| {
-                warn!("Failed to set time scale: {}", e);
-                StatusCode::INTERNAL_SERVER_ERROR
-            })?;
+        handle.set_time_scale(payload.speed).await.map_err(|e| {
+            warn!("Failed to set time scale: {}", e);
+            StatusCode::INTERNAL_SERVER_ERROR
+        })?;
     }
 
     // Also update local state for API response
@@ -215,6 +202,7 @@ pub async fn set_speed(
     Ok(Json(build_status_response(&state)))
 }
 
+/// Body of `PUT /api/simulation/speed`: a multiplier in 0.1..=100.0.
 #[derive(Deserialize)]
 pub struct SpeedRequest {
     speed: f64,

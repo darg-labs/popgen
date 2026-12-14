@@ -1,7 +1,7 @@
 //! Coordinator server implementation
 
 use crate::config::ClusterConfig;
-use crate::error::{ClusterError, ClusterResult};
+use crate::error::ClusterResult;
 use crate::message::{Request, Response, WorkerId};
 use crate::region::RegionManager;
 use nng::options::Options;
@@ -69,9 +69,8 @@ impl Coordinator {
     pub fn run(&self) -> ClusterResult<()> {
         while self.running.load(Ordering::Relaxed) {
             // Set receive timeout
-            self.socket.set_opt::<nng::options::RecvTimeout>(
-                Some(self.config.recv_timeout)
-            )?;
+            self.socket
+                .set_opt::<nng::options::RecvTimeout>(Some(self.config.recv_timeout))?;
 
             // Receive request
             let msg = match self.socket.recv() {
@@ -108,20 +107,30 @@ impl Coordinator {
     /// Handle a single request
     fn handle_request(&self, request: Request) -> Response {
         match request {
-            Request::Register { worker_id, capacity } => {
+            Request::Register {
+                worker_id,
+                capacity,
+            } => {
                 let mut workers = self.workers.write().unwrap();
-                workers.insert(worker_id, WorkerInfo {
-                    id: worker_id,
-                    capacity,
-                    agent_count: 0,
-                    current_tick: 0,
-                    last_heartbeat: Instant::now(),
-                });
+                workers.insert(
+                    worker_id,
+                    WorkerInfo {
+                        id: worker_id,
+                        capacity,
+                        agent_count: 0,
+                        current_tick: 0,
+                        last_heartbeat: Instant::now(),
+                    },
+                );
                 tracing::info!(worker = %worker_id, capacity, "Worker registered");
                 Response::Registered { worker_id }
             }
 
-            Request::Heartbeat { worker_id, current_tick, agent_count } => {
+            Request::Heartbeat {
+                worker_id,
+                current_tick,
+                agent_count,
+            } => {
                 let mut workers = self.workers.write().unwrap();
                 if let Some(info) = workers.get_mut(&worker_id) {
                     info.current_tick = current_tick;
@@ -132,20 +141,27 @@ impl Coordinator {
                 // Update global tick to max of all workers
                 let global = self.global_tick.fetch_max(current_tick, Ordering::Relaxed);
 
-                Response::HeartbeatAck { global_tick: global.max(current_tick) }
+                Response::HeartbeatAck {
+                    global_tick: global.max(current_tick),
+                }
             }
 
             Request::RequestRegions { worker_id, count } => {
                 let mut regions = self.regions.write().unwrap();
                 let assignments = regions.assign_regions(worker_id, count);
                 tracing::info!(worker = %worker_id, regions = assignments.len(), "Assigned regions");
-                Response::RegionsAssigned { regions: assignments }
+                Response::RegionsAssigned {
+                    regions: assignments,
+                }
             }
 
             Request::GetRegionWorker { region_id } => {
                 let regions = self.regions.read().unwrap();
                 let worker_id = regions.get_worker(region_id);
-                Response::RegionWorker { region_id, worker_id }
+                Response::RegionWorker {
+                    region_id,
+                    worker_id,
+                }
             }
 
             Request::Unregister { worker_id } => {
@@ -159,10 +175,17 @@ impl Coordinator {
                 Response::Unregistered
             }
 
-            Request::MigrationRequest { agent_id, from_region, to_region } => {
+            Request::MigrationRequest {
+                agent_id,
+                from_region: _,
+                to_region,
+            } => {
                 let regions = self.regions.read().unwrap();
                 if let Some(target_worker) = regions.get_worker(to_region) {
-                    Response::MigrationApproved { agent_id, target_worker }
+                    Response::MigrationApproved {
+                        agent_id,
+                        target_worker,
+                    }
                 } else {
                     Response::Error {
                         message: format!("No worker for region {:?}", to_region),
@@ -170,7 +193,11 @@ impl Coordinator {
                 }
             }
 
-            Request::MigrateAgent { agent_id, target_region, .. } => {
+            Request::MigrateAgent {
+                agent_id,
+                target_region,
+                ..
+            } => {
                 // In a real implementation, this would forward to the target worker
                 tracing::debug!(agent = ?agent_id, region = ?target_region, "Migration received");
                 Response::MigrationComplete { agent_id }
@@ -222,7 +249,6 @@ impl Coordinator {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
 
     #[test]
     fn test_handle_register() {

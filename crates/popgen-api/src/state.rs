@@ -1,6 +1,6 @@
 //! Shared application state between simulation and API
 
-use crate::circuit::{CircuitBreaker, CircuitStats};
+use crate::circuit::CircuitBreaker;
 use crate::state_machine::{SimulationState as SimStateMachine, StateEvent};
 use dashmap::DashMap;
 use parking_lot::RwLock;
@@ -68,11 +68,14 @@ impl AppState {
             [viewport.x, viewport.y],
             [viewport.x + viewport.width, viewport.y + viewport.height],
         );
-        index.locate_in_envelope(&envelope).cloned().collect()
+        index.locate_in_envelope(envelope).cloned().collect()
     }
 
     /// Attempt a state transition via the state machine
-    pub fn transition_state(&self, event: StateEvent) -> Result<(), crate::state_machine::StateError> {
+    pub fn transition_state(
+        &self,
+        event: StateEvent,
+    ) -> Result<(), crate::state_machine::StateError> {
         self.simulation.state_machine.write().transition(event)
     }
 
@@ -231,8 +234,10 @@ pub struct AgentBrief {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[repr(u8)]
+#[derive(Default)]
 pub enum AgentStateIcon {
     /// Idle/standing
+    #[default]
     Idle = 0,
     /// Walking
     Walking = 1,
@@ -248,12 +253,6 @@ pub enum AgentStateIcon {
     Stressed = 6,
     /// Happy
     Happy = 7,
-}
-
-impl Default for AgentStateIcon {
-    fn default() -> Self {
-        Self::Idle
-    }
 }
 
 /// Delta update for an agent
@@ -332,19 +331,48 @@ pub struct SimEvent {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SimEventKind {
     /// Agent moved
-    Movement { from: NodeId, to: NodeId },
+    Movement {
+        /// Node the agent left.
+        from: NodeId,
+        /// Node the agent moved to.
+        to: NodeId,
+    },
     /// Conversation started
-    ConversationStart { participants: Vec<AgentId> },
+    ConversationStart {
+        /// Agents taking part.
+        participants: Vec<AgentId>,
+    },
     /// Conversation ended
-    ConversationEnd { participants: Vec<AgentId> },
+    ConversationEnd {
+        /// Agents that took part.
+        participants: Vec<AgentId>,
+    },
     /// Agent state changed
-    StateChange { agent: AgentId, change: String },
+    StateChange {
+        /// The agent whose state changed.
+        agent: AgentId,
+        /// Description of the change.
+        change: String,
+    },
     /// Agent spawned
-    Spawn { agent: AgentId },
+    Spawn {
+        /// The new agent.
+        agent: AgentId,
+    },
     /// Agent died
-    Death { agent: AgentId, cause: String },
+    Death {
+        /// The agent that died.
+        agent: AgentId,
+        /// Cause of death.
+        cause: String,
+    },
     /// Custom event
-    Custom { name: String, data: serde_json::Value },
+    Custom {
+        /// Event name.
+        name: String,
+        /// Arbitrary JSON payload.
+        data: serde_json::Value,
+    },
 }
 
 /// Metrics snapshot

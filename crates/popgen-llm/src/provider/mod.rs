@@ -46,6 +46,7 @@ pub struct Message {
 /// Response format specification
 #[derive(Debug, Clone, Serialize)]
 pub struct ResponseFormat {
+    /// Format type sent as `type`, e.g. `"json_object"`
     #[serde(rename = "type")]
     pub format_type: String,
 }
@@ -107,9 +108,15 @@ pub enum HealthStatus {
     /// Provider is healthy
     Healthy,
     /// Provider is degraded
-    Degraded { reason: String },
+    Degraded {
+        /// Why the provider is degraded
+        reason: String,
+    },
     /// Provider is unhealthy
-    Unhealthy { reason: String },
+    Unhealthy {
+        /// Why the provider is unhealthy
+        reason: String,
+    },
 }
 
 /// OpenAI-compatible provider
@@ -122,6 +129,6 @@ pub mod ollama;
 pub mod mock;
 
 // Re-export provider types for convenience
-pub use openai::{OpenAiConfig, OpenAiProvider};
-pub use ollama::{OllamaConfig, OllamaProvider};
 pub use mock::MockProvider;
+pub use ollama::{OllamaConfig, OllamaProvider};
+pub use openai::{OpenAiConfig, OpenAiProvider};

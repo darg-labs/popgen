@@ -4,7 +4,9 @@
 //! compatible with Ollama Cloud, self-hosted Ollama, and other Ollama-compatible endpoints.
 
 use crate::error::{LlmError, LlmResult};
-use crate::provider::{ChatRequest, ChatResponse, Choice, HealthStatus, LlmProvider, Message, ResponseMessage, Usage};
+use crate::provider::{
+    ChatRequest, ChatResponse, Choice, HealthStatus, LlmProvider, Message, ResponseMessage, Usage,
+};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -95,9 +97,7 @@ impl OllamaProvider {
     /// Validate configuration
     fn validate_config(config: &OllamaConfig) -> LlmResult<()> {
         if config.host.is_empty() {
-            return Err(LlmError::ConfigError(
-                "Ollama host is required".to_string(),
-            ));
+            return Err(LlmError::ConfigError("Ollama host is required".to_string()));
         }
         if config.model.is_empty() {
             return Err(LlmError::ConfigError(
@@ -105,17 +105,13 @@ impl OllamaProvider {
             ));
         }
         if config.max_tokens == 0 {
-            return Err(LlmError::ConfigError(
-                "Max tokens must be > 0".to_string(),
-            ));
+            return Err(LlmError::ConfigError("Max tokens must be > 0".to_string()));
         }
         Ok(())
     }
 
     /// Convert generic messages to Ollama format
-    fn convert_messages(&self,
-        messages: Vec<Message>,
-    ) -> (Option<String>, Vec<OllamaMessage>) {
+    fn convert_messages(&self, messages: Vec<Message>) -> (Option<String>, Vec<OllamaMessage>) {
         let mut system = None;
         let mut ollama_messages = Vec::new();
 
@@ -143,10 +139,7 @@ impl OllamaProvider {
     }
 
     /// Send a chat request to Ollama
-    async fn send_chat(
-        &self,
-        request: &OllamaChatRequest,
-    ) -> LlmResult<OllamaChatResponse> {
+    async fn send_chat(&self, request: &OllamaChatRequest) -> LlmResult<OllamaChatResponse> {
         let url = format!("{}/api/chat", self.config.host);
 
         let response = self
@@ -178,15 +171,13 @@ impl OllamaProvider {
                     // 60-second backoff has a chance to recover.
                     if parsed.message.content.trim().is_empty() {
                         return Err(LlmError::Unavailable(
-                            "Empty content from upstream (likely soft rate-limit)"
-                                .to_string(),
+                            "Empty content from upstream (likely soft rate-limit)".to_string(),
                         ));
                     }
                     Ok(parsed)
                 }
                 Err(e) => {
-                    let preview: String =
-                        body.chars().take(200).collect();
+                    let preview: String = body.chars().take(200).collect();
                     Err(LlmError::ParseError(format!(
                         "{} | body[{}]={:?}",
                         e,
@@ -195,49 +186,6 @@ impl OllamaProvider {
                     )))
                 }
             }
-        } else if status.as_u16() == 429 {
-            Err(LlmError::RateLimited {
-                retry_after_ms: 60000,
-            })
-        } else if status.is_server_error() {
-            let body = response.text().await.unwrap_or_default();
-            Err(LlmError::Unavailable(format!(
-                "Server error ({}): {}",
-                status, body
-            )))
-        } else {
-            let body = response.text().await.unwrap_or_default();
-            Err(LlmError::ApiError {
-                code: status.to_string(),
-                message: body,
-            })
-        }
-    }
-
-    /// Send a generate request to Ollama (fallback for single-prompt)
-    async fn send_generate(
-        &self,
-        request: &OllamaGenerateRequest,
-    ) -> LlmResult<OllamaGenerateResponse> {
-        let url = format!("{}/api/generate", self.config.host);
-
-        let response = self
-            .auth(
-                self.client
-                    .post(&url)
-                    .header("Content-Type", "application/json"),
-            )
-            .json(request)
-            .send()
-            .await
-            .map_err(LlmError::from)?;
-
-        let status = response.status();
-
-        if status.is_success() {
-            let gen_response: OllamaGenerateResponse =
-                response.json().await.map_err(LlmError::from)?;
-            Ok(gen_response)
         } else if status.as_u16() == 429 {
             Err(LlmError::RateLimited {
                 retry_after_ms: 60000,
@@ -283,11 +231,9 @@ impl LlmProvider for OllamaProvider {
         // (parse errors — symptoms of soft rate-limiting from a saturated
         // hosted endpoint) get a jittered linear backoff that's long enough
         // to let the upstream RPM window roll over.
-        let mut next_delay = |attempt: u32, err: &LlmError| -> Duration {
+        let next_delay = |attempt: u32, err: &LlmError| -> Duration {
             match err {
-                LlmError::RateLimited { retry_after_ms } => {
-                    Duration::from_millis(*retry_after_ms)
-                }
+                LlmError::RateLimited { retry_after_ms } => Duration::from_millis(*retry_after_ms),
                 LlmError::ParseError(_) | LlmError::Unavailable(_) | LlmError::ApiError { .. } => {
                     // 10s, 15s, 20s, … — slow enough to let the per-minute
                     // RPM/TPM window drain on bursty Ollama Cloud loads.
@@ -324,9 +270,7 @@ impl LlmProvider for OllamaProvider {
                         usage: Some(Usage {
                             prompt_tokens: response.prompt_eval_count.unwrap_or(0),
                             completion_tokens: response.eval_count.unwrap_or(0),
-                            total_tokens: response
-                                .prompt_eval_count
-                                .unwrap_or(0)
+                            total_tokens: response.prompt_eval_count.unwrap_or(0)
                                 + response.eval_count.unwrap_or(0),
                         }),
                     });
@@ -340,16 +284,18 @@ impl LlmProvider for OllamaProvider {
                     let delay = next_delay(attempt, &e);
                     last_error = Some(e);
                     if attempt < self.config.max_retries {
-                        debug!(attempt, delay_ms = delay.as_millis(), "Retrying Ollama request");
+                        debug!(
+                            attempt,
+                            delay_ms = delay.as_millis(),
+                            "Retrying Ollama request"
+                        );
                         tokio::time::sleep(delay).await;
                     }
                 }
             }
         }
 
-        Err(last_error.unwrap_or(LlmError::Unavailable(
-            "Unknown error".to_string(),
-        )))
+        Err(last_error.unwrap_or(LlmError::Unavailable("Unknown error".to_string())))
     }
 
     async fn health_check(&self) -> HealthStatus {
@@ -403,10 +349,8 @@ struct OllamaOptions {
 
 #[derive(Debug, Deserialize)]
 struct OllamaChatResponse {
-    model: String,
     created_at: String,
     message: OllamaResponseMessage,
-    done: bool,
     #[serde(default)]
     done_reason: Option<String>,
     #[serde(default)]
@@ -419,30 +363,6 @@ struct OllamaChatResponse {
 struct OllamaResponseMessage {
     role: String,
     content: String,
-}
-
-#[derive(Debug, Serialize)]
-struct OllamaGenerateRequest {
-    model: String,
-    prompt: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    system: Option<String>,
-    stream: bool,
-    options: OllamaOptions,
-}
-
-#[derive(Debug, Deserialize)]
-struct OllamaGenerateResponse {
-    model: String,
-    created_at: String,
-    response: String,
-    done: bool,
-    #[serde(default)]
-    done_reason: Option<String>,
-    #[serde(default)]
-    prompt_eval_count: Option<usize>,
-    #[serde(default)]
-    eval_count: Option<usize>,
 }
 
 #[cfg(test)]

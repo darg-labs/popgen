@@ -1,6 +1,6 @@
 //! Tick loop implementation - main simulation loop
 
-use crate::actor::{AgentActor, AgentHandle, AgentMessage, AgentPool};
+use crate::actor::{AgentMessage, AgentPool};
 use crate::config::RuntimeConfig;
 use crate::error::RuntimeError;
 use crate::scheduler::phase::{TickContext, TickPhase};
@@ -74,11 +74,26 @@ pub struct TickLoop {
 #[derive(Debug, Clone)]
 pub enum TickEvent {
     /// Tick started
-    TickStart { tick: u64, time: DateTime<Utc> },
+    TickStart {
+        /// Tick number
+        tick: u64,
+        /// Simulation time at the start of the tick
+        time: DateTime<Utc>,
+    },
     /// Tick phase completed
-    PhaseComplete { tick: u64, phase: TickPhase },
+    PhaseComplete {
+        /// Tick number
+        tick: u64,
+        /// Phase that completed
+        phase: TickPhase,
+    },
     /// Tick completed
-    TickComplete { tick: u64, duration_us: u64 },
+    TickComplete {
+        /// Tick number
+        tick: u64,
+        /// Wall-clock duration of the tick, in microseconds
+        duration_us: u64,
+    },
     /// Loop paused
     Paused,
     /// Loop resumed
@@ -174,7 +189,7 @@ impl TickLoop {
             // Update simulation time
             let sim_time = {
                 let mut time = self.sim_time.write();
-                *time = *time + sim_delta;
+                *time += sim_delta;
                 *time
             };
 
@@ -273,11 +288,7 @@ impl TickLoop {
     }
 
     /// Execute a single phase
-    async fn execute_phase(
-        &self,
-        ctx: &TickContext,
-        phase: TickPhase,
-    ) -> Result<(), RuntimeError> {
+    async fn execute_phase(&self, ctx: &TickContext, phase: TickPhase) -> Result<(), RuntimeError> {
         let phase_ctx = ctx.with_phase(phase);
 
         match phase {
@@ -403,7 +414,7 @@ impl TickLoop {
 
         let sim_time = {
             let mut time = self.sim_time.write();
-            *time = *time + sim_delta;
+            *time += sim_delta;
             *time
         };
 
@@ -432,7 +443,7 @@ impl TickLoop {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actor::create_inbox;
+    use crate::actor::{create_inbox, AgentHandle};
     use popgen_core::AgentId;
     use uuid::Uuid;
 
@@ -469,16 +480,17 @@ mod tests {
 
         // Start loop in background
         let loop_clone = tick_loop.clone();
-        let handle = tokio::spawn(async move {
-            loop_clone.run().await
-        });
+        let handle = tokio::spawn(async move { loop_clone.run().await });
 
         // Wait for at least one tick to occur (with timeout)
         let start = std::time::Instant::now();
         while tick_loop.current_tick() == 0 && start.elapsed() < Duration::from_millis(500) {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        assert!(tick_loop.current_tick() > 0, "Tick loop should have advanced");
+        assert!(
+            tick_loop.current_tick() > 0,
+            "Tick loop should have advanced"
+        );
 
         // Pause
         tick_loop.pause();
@@ -497,12 +509,17 @@ mod tests {
 
         // Wait for tick to advance after resume (with timeout)
         let start = std::time::Instant::now();
-        while tick_loop.current_tick() <= tick_at_pause && start.elapsed() < Duration::from_millis(500) {
+        while tick_loop.current_tick() <= tick_at_pause
+            && start.elapsed() < Duration::from_millis(500)
+        {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
 
         // Should have advanced after resume
-        assert!(tick_loop.current_tick() > tick_at_pause, "Tick loop should have advanced after resume");
+        assert!(
+            tick_loop.current_tick() > tick_at_pause,
+            "Tick loop should have advanced after resume"
+        );
 
         // Stop
         tick_loop.stop();

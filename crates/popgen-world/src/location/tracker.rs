@@ -59,10 +59,7 @@ impl LocationTracker {
 
         // Add to new location
         self.agent_locations.insert(agent, node);
-        self.node_occupants
-            .entry(node)
-            .or_default()
-            .insert(agent);
+        self.node_occupants.entry(node).or_default().insert(agent);
 
         Ok(())
     }

@@ -1,7 +1,7 @@
 //! Write-ahead log implementation
 
 use crate::config::StorageConfig;
-use crate::error::{PersistError, PersistResult};
+use crate::error::PersistResult;
 use crate::wal::entry::WalEntry;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Write};
@@ -37,19 +37,22 @@ impl WriteAheadLog {
         })
     }
 
-    fn open_or_create_segment(config: &StorageConfig, counter: u64) -> PersistResult<(u64, WalSegment)> {
+    fn open_or_create_segment(
+        config: &StorageConfig,
+        counter: u64,
+    ) -> PersistResult<(u64, WalSegment)> {
         let path = config.wal_path().join(format!("wal_{:08}.log", counter));
-        let file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)?;
+        let file = OpenOptions::new().create(true).append(true).open(&path)?;
         let size = file.metadata()?.len() as usize;
 
-        Ok((counter, WalSegment {
-            file: BufWriter::new(file),
-            path,
-            size,
-        }))
+        Ok((
+            counter,
+            WalSegment {
+                file: BufWriter::new(file),
+                path,
+                size,
+            },
+        ))
     }
 
     /// Append an entry to the WAL
@@ -214,13 +217,15 @@ mod tests {
             tick: 1,
             agent_id,
             state: vec![1, 2, 3],
-        }).unwrap();
+        })
+        .unwrap();
 
         wal.append(WalEntry::AgentUpdate {
             tick: 2,
             agent_id,
             state: vec![4, 5, 6],
-        }).unwrap();
+        })
+        .unwrap();
 
         wal.sync().unwrap();
 

@@ -35,7 +35,8 @@ impl Default for TrustSystem {
 impl TrustSystem {
     /// Get interaction count from state
     fn get_interaction_count(&self, state: &CoreState) -> usize {
-        state.properties
+        state
+            .properties
             .get("recent_interaction_count")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0)
@@ -60,7 +61,7 @@ impl ConditionSystem for TrustSystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
@@ -78,10 +79,9 @@ impl ConditionSystem for TrustSystem {
         // indicating trust processing occurred.
 
         // Clear interaction count
-        state.properties.insert(
-            "recent_interaction_count".to_string(),
-            "0".to_string(),
-        );
+        state
+            .properties
+            .insert("recent_interaction_count".to_string(), "0".to_string());
 
         // In practice, the runtime would track relationships separately
         // and this system would update them based on interaction logs
@@ -94,7 +94,7 @@ impl ConditionSystem for TrustSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(interactions: usize) -> CoreState {
@@ -103,7 +103,10 @@ mod tests {
             name: "Test Agent".to_string(),
             ..Default::default()
         };
-        state.properties.insert("recent_interaction_count".to_string(), interactions.to_string());
+        state.properties.insert(
+            "recent_interaction_count".to_string(),
+            interactions.to_string(),
+        );
         state
     }
 

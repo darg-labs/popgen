@@ -43,10 +43,7 @@ impl WorldGraph {
 
         // Update lookups
         self.node_lookup.insert(id, index);
-        self.nodes_by_type
-            .entry(node_type)
-            .or_default()
-            .push(id);
+        self.nodes_by_type.entry(node_type).or_default().push(id);
 
         // Track highest ID for auto-generation
         if id.0 >= self.next_node_id {
@@ -172,21 +169,6 @@ impl WorldGraph {
     /// Number of edges in the graph
     pub fn edge_count(&self) -> usize {
         self.graph.edge_count()
-    }
-
-    /// Get the petgraph NodeIndex for a NodeId
-    pub(crate) fn get_index(&self, id: NodeId) -> Option<NodeIndex> {
-        self.node_lookup.get(&id).copied()
-    }
-
-    /// Get the NodeId for a petgraph NodeIndex
-    pub(crate) fn get_node_id(&self, idx: NodeIndex) -> Option<NodeId> {
-        self.graph.node_weight(idx).map(|n| n.id)
-    }
-
-    /// Get a reference to the underlying graph (for pathfinding)
-    pub(crate) fn inner(&self) -> &DiGraph<WorldNode, EdgeWeight> {
-        &self.graph
     }
 }
 

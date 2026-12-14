@@ -24,7 +24,10 @@ pub struct LayoutGenerator {
 impl LayoutGenerator {
     /// Create a new layout generator
     pub fn new(world_size: (f32, f32), strategy: LayoutStrategy) -> Self {
-        Self { world_size, strategy }
+        Self {
+            world_size,
+            strategy,
+        }
     }
 
     /// Generate road segments
@@ -48,7 +51,7 @@ impl LayoutGenerator {
             segments.push(RoadSegment {
                 start: (0.0, y),
                 end: (width, y),
-                is_major: (y / block_size) as u32 % 2 == 0,
+                is_major: ((y / block_size) as u32).is_multiple_of(2),
             });
             y += block_size;
         }
@@ -59,7 +62,7 @@ impl LayoutGenerator {
             segments.push(RoadSegment {
                 start: (x, 0.0),
                 end: (x, height),
-                is_major: (x / block_size) as u32 % 2 == 0,
+                is_major: ((x / block_size) as u32).is_multiple_of(2),
             });
             x += block_size;
         }
@@ -123,7 +126,8 @@ impl LayoutGenerator {
         let mut segments = Vec::new();
         let (width, height) = self.world_size;
         let max_radius = (width.min(height) / 2.0).min(
-            ((center.0).powi(2) + (center.1).powi(2)).sqrt()
+            ((center.0).powi(2) + (center.1).powi(2))
+                .sqrt()
                 .max(((width - center.0).powi(2) + (height - center.1).powi(2)).sqrt()),
         );
 
@@ -157,8 +161,14 @@ impl LayoutGenerator {
                 let y2 = center.1 + radius * angle2.sin();
 
                 // Only add if within bounds
-                if x1 >= 0.0 && x1 <= width && y1 >= 0.0 && y1 <= height
-                    && x2 >= 0.0 && x2 <= width && y2 >= 0.0 && y2 <= height
+                if x1 >= 0.0
+                    && x1 <= width
+                    && y1 >= 0.0
+                    && y1 <= height
+                    && x2 >= 0.0
+                    && x2 <= width
+                    && y2 >= 0.0
+                    && y2 <= height
                 {
                     segments.push(RoadSegment {
                         start: (x1, y1),
@@ -179,7 +189,7 @@ impl LayoutGenerator {
 
         // Divide world into districts
         let cols = (count as f32).sqrt().ceil() as u32;
-        let rows = (count + cols - 1) / cols;
+        let rows = count.div_ceil(cols);
 
         let district_width = width / (cols as f32);
         let district_height = height / (rows as f32);

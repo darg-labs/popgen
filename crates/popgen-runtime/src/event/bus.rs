@@ -6,7 +6,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::sync::broadcast;
-use tracing::{debug, trace};
+use tracing::trace;
 
 /// Event bus configuration
 #[derive(Debug, Clone)]

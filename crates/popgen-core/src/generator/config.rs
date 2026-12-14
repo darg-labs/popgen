@@ -95,7 +95,13 @@ pub struct ActivityProbabilities {
 impl ActivityProbabilities {
     /// Normalize probabilities to sum to 1.0
     pub fn normalize(&mut self) {
-        let sum = self.home + self.work + self.shop + self.restaurant + self.park + self.transit + self.school;
+        let sum = self.home
+            + self.work
+            + self.shop
+            + self.restaurant
+            + self.park
+            + self.transit
+            + self.school;
         if sum > 0.0 {
             self.home /= sum;
             self.work /= sum;
@@ -151,12 +157,19 @@ impl ActivityProbabilities {
 /// Location category for agent placement
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LocationCategory {
+    /// The agent's home
     Home,
+    /// A workplace
     Work,
+    /// A shop
     Shop,
+    /// A restaurant or cafe
     Restaurant,
+    /// A park
     Park,
+    /// In transit between locations
     Transit,
+    /// A school or university
     School,
 }
 
@@ -174,6 +187,9 @@ impl Default for ActivityMatrix {
 
 impl ActivityMatrix {
     /// Create a new activity matrix with realistic defaults
+    // The table is filled by hour ranges; indexing by hour reads more clearly
+    // than iterator adaptors here.
+    #[allow(clippy::needless_range_loop)]
     pub fn new() -> Self {
         let mut probabilities = std::array::from_fn(|_| ActivityProbabilities::default());
 

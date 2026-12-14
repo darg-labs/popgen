@@ -2,22 +2,30 @@
 
 use async_trait::async_trait;
 use popgen_core::{AgentId, NodeId};
-use std::collections::HashSet;
 use std::sync::Arc;
 use thiserror::Error;
 
 /// World query errors
 #[derive(Debug, Error)]
 pub enum WorldError {
+    /// The node does not exist
     #[error("Node not found: {0:?}")]
     NodeNotFound(NodeId),
 
+    /// No path connects the two nodes
     #[error("No path found from {from:?} to {to:?}")]
-    NoPath { from: NodeId, to: NodeId },
+    NoPath {
+        /// Start node
+        from: NodeId,
+        /// Destination node
+        to: NodeId,
+    },
 
+    /// No world is loaded
     #[error("World not loaded")]
     NotLoaded,
 
+    /// The query failed
     #[error("Query failed: {0}")]
     QueryFailed(String),
 }
@@ -95,7 +103,11 @@ pub trait WorldQuery: Send + Sync {
     async fn agents_at(&self, location: NodeId) -> Result<Vec<AgentId>, WorldError>;
 
     /// Get nearby nodes within distance
-    async fn nearby_nodes(&self, from: NodeId, max_distance: f32) -> Result<Vec<NodeId>, WorldError>;
+    async fn nearby_nodes(
+        &self,
+        from: NodeId,
+        max_distance: f32,
+    ) -> Result<Vec<NodeId>, WorldError>;
 
     /// Get nodes of a specific type
     async fn nodes_by_type(&self, node_type: &str) -> Result<Vec<NodeId>, WorldError>;
@@ -114,10 +126,12 @@ pub struct NoOpWorldQuery {
 }
 
 impl NoOpWorldQuery {
+    /// Create a no-op world query that reports a loaded world
     pub fn new() -> Self {
         Self { loaded: true }
     }
 
+    /// Create a no-op world query that reports no world loaded
     pub fn unloaded() -> Self {
         Self { loaded: false }
     }
@@ -176,16 +190,17 @@ impl WorldQuery for NoOpWorldQuery {
         Ok(vec![])
     }
 
-    async fn nearby_nodes(&self, from: NodeId, _max_distance: f32) -> Result<Vec<NodeId>, WorldError> {
+    async fn nearby_nodes(
+        &self,
+        from: NodeId,
+        _max_distance: f32,
+    ) -> Result<Vec<NodeId>, WorldError> {
         if !self.loaded {
             return Err(WorldError::NotLoaded);
         }
 
         // Return adjacent nodes
-        Ok(vec![
-            NodeId(from.0.saturating_sub(1)),
-            NodeId(from.0 + 1),
-        ])
+        Ok(vec![NodeId(from.0.saturating_sub(1)), NodeId(from.0 + 1)])
     }
 
     async fn nodes_by_type(&self, _node_type: &str) -> Result<Vec<NodeId>, WorldError> {

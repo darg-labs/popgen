@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Worker client for connecting to coordinator
 pub struct Worker {
+    #[allow(dead_code)] // for the worker loop, which is not implemented yet
     config: ClusterConfig,
     socket: nng::Socket,
     worker_id: WorkerId,
@@ -56,7 +57,9 @@ impl Worker {
         match response {
             Response::Registered { .. } => Ok(()),
             Response::Error { message } => Err(ClusterError::Connection(message)),
-            _ => Err(ClusterError::InvalidMessage("Unexpected response".to_string())),
+            _ => Err(ClusterError::InvalidMessage(
+                "Unexpected response".to_string(),
+            )),
         }
     }
 
@@ -75,7 +78,9 @@ impl Worker {
         match response {
             Response::HeartbeatAck { global_tick } => Ok(global_tick),
             Response::Error { message } => Err(ClusterError::Connection(message)),
-            _ => Err(ClusterError::InvalidMessage("Unexpected response".to_string())),
+            _ => Err(ClusterError::InvalidMessage(
+                "Unexpected response".to_string(),
+            )),
         }
     }
 
@@ -91,7 +96,9 @@ impl Worker {
         match response {
             Response::RegionsAssigned { regions } => Ok(regions),
             Response::Error { message } => Err(ClusterError::Connection(message)),
-            _ => Err(ClusterError::InvalidMessage("Unexpected response".to_string())),
+            _ => Err(ClusterError::InvalidMessage(
+                "Unexpected response".to_string(),
+            )),
         }
     }
 
@@ -106,7 +113,9 @@ impl Worker {
         match response {
             Response::Unregistered => Ok(()),
             Response::Error { message } => Err(ClusterError::Connection(message)),
-            _ => Err(ClusterError::InvalidMessage("Unexpected response".to_string())),
+            _ => Err(ClusterError::InvalidMessage(
+                "Unexpected response".to_string(),
+            )),
         }
     }
 
@@ -128,9 +137,8 @@ impl Worker {
             .map_err(|(_, e)| ClusterError::from(e))?;
 
         let response_msg = self.socket.recv()?;
-        Response::from_bytes(&response_msg).ok_or_else(|| {
-            ClusterError::InvalidMessage("Failed to parse response".to_string())
-        })
+        Response::from_bytes(&response_msg)
+            .ok_or_else(|| ClusterError::InvalidMessage("Failed to parse response".to_string()))
     }
 }
 

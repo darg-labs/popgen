@@ -1,9 +1,9 @@
 //! Demographics systems: aging, mortality, fertility
 
 mod aging;
-mod mortality;
 mod fertility;
+mod mortality;
 
 pub use aging::AgingSystem;
-pub use mortality::MortalitySystem;
 pub use fertility::FertilitySystem;
+pub use mortality::MortalitySystem;

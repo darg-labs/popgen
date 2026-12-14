@@ -166,7 +166,12 @@ pub struct Payoff {
 impl Default for Payoff {
     /// Axelrod's T = 5, R = 3, P = 1, S = 0.
     fn default() -> Self {
-        Self { temptation: 5.0, reward: 3.0, punishment: 1.0, sucker: 0.0 }
+        Self {
+            temptation: 5.0,
+            reward: 3.0,
+            punishment: 1.0,
+            sucker: 0.0,
+        }
     }
 }
 
@@ -359,7 +364,10 @@ impl PopEnv {
             }),
             ..RuntimeConfig::default()
         };
-        let runtime = RuntimeBuilder::new().config(config).build().map_err(|e| e.to_string())?;
+        let runtime = RuntimeBuilder::new()
+            .config(config)
+            .build()
+            .map_err(|e| e.to_string())?;
 
         let mut rng = StdRng::seed_from_u64(seed ^ BUILD_SALT);
         let bg_types: Vec<Background> = match &cfg.composition {
@@ -395,7 +403,12 @@ impl PopEnv {
                 None => format!("focal_{slot}"),
                 Some(_) => format!("background_{}", slot - cfg.n_focal),
             };
-            let core = CoreState { id, name, traits, ..CoreState::default() };
+            let core = CoreState {
+                id,
+                name,
+                traits,
+                ..CoreState::default()
+            };
             let (forced_action, forced_policy) = bg.map(Background::script).unwrap_or((None, None));
             runtime.spawn_agent_full_scripted(
                 core,
@@ -432,7 +445,9 @@ impl PopEnv {
         };
         Self::fill_population_info(cfg, &world, &mut info);
         info.next_partner = world.next_partner.clone();
-        let obs = (0..cfg.n_focal).map(|i| Self::observe(cfg, &world, i)).collect();
+        let obs = (0..cfg.n_focal)
+            .map(|i| Self::observe(cfg, &world, i))
+            .collect();
         self.world = Some(world);
         Ok((obs, info))
     }
@@ -446,7 +461,11 @@ impl PopEnv {
             return Err("episode is over; call reset()".into());
         }
         if actions.len() != cfg.n_focal {
-            return Err(format!("expected {} actions, got {}", cfg.n_focal, actions.len()));
+            return Err(format!(
+                "expected {} actions, got {}",
+                cfg.n_focal,
+                actions.len()
+            ));
         }
         let vocab: &[&str] = match cfg.task {
             Task::Wellbeing => &ACTIVITIES,
@@ -501,7 +520,11 @@ impl PopEnv {
                         let pslot = world.slot_of[&partner];
                         let (me_c, them_c) = (is_coop(&mine), is_coop(&theirs));
                         *reward = cfg.payoff.of(me_c, them_c);
-                        world.history.entry((i, pslot)).or_default().push((me_c, them_c));
+                        world
+                            .history
+                            .entry((i, pslot))
+                            .or_default()
+                            .push((me_c, them_c));
                         info.recorded_partner[i] = Some(pslot);
                         info.partner_action[i] = Some(theirs);
                     }
@@ -511,7 +534,12 @@ impl PopEnv {
         let n = outcome.decisions.len().max(1) as f32;
         info.population_coop_rate = match cfg.task {
             Task::Reciprocity => {
-                outcome.decisions.iter().filter(|d| is_coop(&d.action)).count() as f32 / n
+                outcome
+                    .decisions
+                    .iter()
+                    .filter(|d| is_coop(&d.action))
+                    .count() as f32
+                    / n
             }
             Task::Wellbeing => 0.0,
         };
@@ -522,8 +550,15 @@ impl PopEnv {
         Self::fill_population_info(cfg, world, &mut info);
         info.tick = world.tick;
         info.next_partner = world.next_partner.clone();
-        let obs = (0..cfg.n_focal).map(|i| Self::observe(cfg, world, i)).collect();
-        Ok(StepResult { obs, rewards, done: world.done, info })
+        let obs = (0..cfg.n_focal)
+            .map(|i| Self::observe(cfg, world, i))
+            .collect();
+        Ok(StepResult {
+            obs,
+            rewards,
+            done: world.done,
+            info,
+        })
     }
 
     /// The action index the simulator's own need-driven heuristic
@@ -586,14 +621,22 @@ impl PopEnv {
 
     fn fill_population_info(cfg: &EnvConfig, world: &World, info: &mut StepInfo) {
         info.focal_mean_need = (0..cfg.n_focal)
-            .map(|i| world.runtime.with_agent(&world.ids[i], |a| mean_need(&a.needs)).unwrap_or(0.0))
+            .map(|i| {
+                world
+                    .runtime
+                    .with_agent(&world.ids[i], |a| mean_need(&a.needs))
+                    .unwrap_or(0.0)
+            })
             .collect();
         let bg: Vec<f32> = world.ids[cfg.n_focal..]
             .iter()
             .filter_map(|id| world.runtime.with_agent(id, |a| mean_need(&a.needs)))
             .collect();
-        info.background_mean_need =
-            if bg.is_empty() { 0.0 } else { bg.iter().sum::<f32>() / bg.len() as f32 };
+        info.background_mean_need = if bg.is_empty() {
+            0.0
+        } else {
+            bg.iter().sum::<f32>() / bg.len() as f32
+        };
     }
 
     fn observe(cfg: &EnvConfig, world: &World, i: usize) -> Vec<f32> {
@@ -615,7 +658,11 @@ impl PopEnv {
                     ((emo.arousal + 1.0) / 2.0).clamp(0.0, 1.0),
                 ]);
                 for a in 0..ACTIVITIES.len() {
-                    obs.push(if world.last_action[i] == Some(a) { 1.0 } else { 0.0 });
+                    obs.push(if world.last_action[i] == Some(a) {
+                        1.0
+                    } else {
+                        0.0
+                    });
                 }
                 obs.push(t_frac);
             }
@@ -681,7 +728,15 @@ mod tests {
 
     fn mix() -> Vec<Background> {
         use Background::*;
-        vec![GrimTrigger, GrimTrigger, Wsls, Wsls, AlwaysDefect, AlwaysDefect, AlwaysCooperate]
+        vec![
+            GrimTrigger,
+            GrimTrigger,
+            Wsls,
+            Wsls,
+            AlwaysDefect,
+            AlwaysDefect,
+            AlwaysCooperate,
+        ]
     }
 
     fn rollout(cfg: EnvConfig, seed: u64) -> Vec<StepResult> {
@@ -704,11 +759,15 @@ mod tests {
 
     #[test]
     fn same_seed_and_actions_replay_exactly() {
-        for cfg in [wellbeing(), reciprocity(1, mix()), reciprocity(3, {
-            let mut m = mix();
-            m.truncate(5);
-            m
-        })] {
+        for cfg in [
+            wellbeing(),
+            reciprocity(1, mix()),
+            reciprocity(3, {
+                let mut m = mix();
+                m.truncate(5);
+                m
+            }),
+        ] {
             let a = rollout(cfg.clone(), 7);
             let b = rollout(cfg.clone(), 7);
             assert_eq!(a, b, "{:?}", cfg.task);
@@ -782,7 +841,10 @@ mod tests {
 
     #[test]
     fn invalid_inputs_are_errors() {
-        assert!(PopEnv::new(reciprocity(2, mix())).is_err(), "odd population");
+        assert!(
+            PopEnv::new(reciprocity(2, mix())).is_err(),
+            "odd population"
+        );
         let mut env = PopEnv::new(wellbeing()).unwrap();
         assert!(env.step(&[0]).is_err(), "step before reset");
         env.reset(0).unwrap();

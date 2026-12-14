@@ -56,7 +56,10 @@ fn format_user_prompt(request: &DecisionRequest) -> String {
 
     // Emotions
     if !request.emotions_summary.is_empty() {
-        parts.push(format!("Your emotional state: {}", request.emotions_summary));
+        parts.push(format!(
+            "Your emotional state: {}",
+            request.emotions_summary
+        ));
     }
 
     // Recent memories
@@ -127,7 +130,7 @@ impl Message {
 /// Estimate token count for a string (rough approximation)
 /// Uses ~4 characters per token as a heuristic
 pub fn estimate_tokens(text: &str) -> usize {
-    (text.len() + 3) / 4
+    text.len().div_ceil(4)
 }
 
 /// Estimate tokens for messages

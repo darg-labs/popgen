@@ -24,6 +24,8 @@ pub async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
     })
 }
 
+/// Response of the health endpoint: server status, simulation status, tick,
+/// agent count, speed and circuit-breaker state.
 #[derive(Serialize)]
 pub struct HealthResponse {
     status: String,
@@ -34,6 +36,7 @@ pub struct HealthResponse {
     circuit: CircuitHealth,
 }
 
+/// Circuit-breaker state with its consecutive failure and success counts.
 #[derive(Serialize)]
 pub struct CircuitHealth {
     state: String,

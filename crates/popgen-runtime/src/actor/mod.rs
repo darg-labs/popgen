@@ -10,7 +10,7 @@ pub use agent::AgentActor;
 pub use dyadic::{DyadicEntry, DyadicHistory};
 pub use handle::AgentHandle;
 pub use inbox::{
-    AgentBriefState, AgentFullState, AgentMessage, InboxReceiver, InboxSender,
-    MutationCommand, QueryKind, QueryResponse, create_inbox,
+    create_inbox, AgentBriefState, AgentFullState, AgentMessage, InboxReceiver, InboxSender,
+    MutationCommand, QueryKind, QueryResponse,
 };
 pub use pool::AgentPool;

@@ -124,9 +124,7 @@ impl CircuitBreaker {
                 }
             }
             CircuitState::HalfOpen => {
-                warn!(
-                    "Circuit breaker re-opened after failure in half-open state"
-                );
+                warn!("Circuit breaker re-opened after failure in half-open state");
                 *state = CircuitState::Open;
                 *self.last_failure.lock().unwrap() = Some(Instant::now());
                 *self.last_state_change.lock().unwrap() = Instant::now();
@@ -192,11 +190,17 @@ impl Default for CircuitBreaker {
 /// Statistics for the circuit breaker
 #[derive(Debug, Clone, Copy)]
 pub struct CircuitStats {
+    /// Current circuit state.
     pub state: CircuitState,
+    /// Consecutive failures since the last success or state change.
     pub failure_count: u32,
+    /// Consecutive successes while half-open.
     pub success_count: u32,
+    /// Requests checked since creation.
     pub total_requests: u32,
+    /// Failures recorded since creation.
     pub total_failures: u32,
+    /// Successes recorded since creation.
     pub total_successes: u32,
 }
 

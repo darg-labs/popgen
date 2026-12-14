@@ -28,11 +28,11 @@ pub struct FertilitySystem {
 impl Default for FertilitySystem {
     fn default() -> Self {
         Self {
-            base_rate: 0.1,   // 10% annual fertility at peak
-            peak_age: 28,     // Peak fertility at 28
-            spread: 8.0,      // Spread of curve
-            min_age: 18,      // Minimum age for fertility
-            max_age: 45,      // Maximum age for fertility
+            base_rate: 0.1, // 10% annual fertility at peak
+            peak_age: 28,   // Peak fertility at 28
+            spread: 8.0,    // Spread of curve
+            min_age: 18,    // Minimum age for fertility
+            max_age: 45,    // Maximum age for fertility
             ticks_per_day: 1440,
         }
     }
@@ -89,7 +89,7 @@ impl ConditionSystem for FertilitySystem {
 
     fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 

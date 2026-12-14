@@ -16,28 +16,37 @@ pub async fn list(
     Query(params): Query<ListParams>,
 ) -> Json<ListResponse> {
     // TODO: Implement actual agent listing from simulation state
-    let _ = params;
     Json(ListResponse {
         agents: vec![],
         total: 0,
-        page: 1,
-        page_size: 100,
+        page: params.page,
+        page_size: params.page_size,
     })
 }
 
+/// Query parameters for `GET /api/agents`.
 #[derive(Deserialize)]
 pub struct ListParams {
+    /// 1-based page number (default 1).
     #[serde(default = "default_page")]
     page: u32,
+    /// Agents per page (default 100).
     #[serde(default = "default_page_size")]
     page_size: u32,
+    /// Free-text filter. Parsed but not applied yet.
     #[serde(default)]
+    #[allow(dead_code)]
     filter: Option<String>,
 }
 
-fn default_page() -> u32 { 1 }
-fn default_page_size() -> u32 { 100 }
+fn default_page() -> u32 {
+    1
+}
+fn default_page_size() -> u32 {
+    100
+}
 
+/// Response of `GET /api/agents`: one page of agents.
 #[derive(Serialize)]
 pub struct ListResponse {
     agents: Vec<AgentSummary>,
@@ -46,6 +55,7 @@ pub struct ListResponse {
     page_size: u32,
 }
 
+/// One agent in a listing: ID, name, location and state.
 #[derive(Serialize)]
 pub struct AgentSummary {
     id: AgentId,
@@ -64,6 +74,7 @@ pub async fn get(
     Err(StatusCode::NOT_FOUND)
 }
 
+/// Full details of one agent: traits, needs, emotion and counts.
 #[derive(Serialize)]
 pub struct AgentDetail {
     id: AgentId,
@@ -76,6 +87,7 @@ pub struct AgentDetail {
     memories_count: usize,
 }
 
+/// Big Five personality traits, each 0.0 to 1.0.
 #[derive(Serialize, Deserialize)]
 pub struct TraitsDto {
     openness: f32,
@@ -85,6 +97,7 @@ pub struct TraitsDto {
     neuroticism: f32,
 }
 
+/// Need levels, each 0.0 (unsatisfied) to 1.0 (satisfied).
 #[derive(Serialize, Deserialize)]
 pub struct NeedsDto {
     physiological: f32,
@@ -94,6 +107,7 @@ pub struct NeedsDto {
     financial: f32,
 }
 
+/// PAD emotional state (each axis -1.0 to 1.0) and a text label.
 #[derive(Serialize, Deserialize)]
 pub struct EmotionDto {
     pleasure: f32,
@@ -111,6 +125,10 @@ pub async fn create(
     Err(StatusCode::NOT_IMPLEMENTED)
 }
 
+/// Body of `POST /api/agents`.
+// The endpoint is a stub: the request is parsed and validated, but these
+// fields are not used yet.
+#[allow(dead_code)]
 #[derive(Deserialize)]
 pub struct CreateAgentRequest {
     name: String,
@@ -130,6 +148,10 @@ pub async fn update(
     Err(StatusCode::NOT_IMPLEMENTED)
 }
 
+/// Body of `PUT /api/agents/:id`; omitted fields are left unchanged.
+// The endpoint is a stub: the request is parsed and validated, but these
+// fields are not used yet.
+#[allow(dead_code)]
 #[derive(Deserialize)]
 pub struct UpdateAgentRequest {
     needs: Option<NeedsDto>,
@@ -159,6 +181,10 @@ pub async fn memories(
     Err(StatusCode::NOT_IMPLEMENTED)
 }
 
+/// Query parameters for `GET /api/agents/:id/memories` (page, limit, kind).
+// The endpoint is a stub: the request is parsed and validated, but these
+// fields are not used yet.
+#[allow(dead_code)]
 #[derive(Deserialize)]
 pub struct MemoriesParams {
     #[serde(default = "default_page")]
@@ -169,14 +195,18 @@ pub struct MemoriesParams {
     kind: Option<String>,
 }
 
-fn default_memories_limit() -> u32 { 20 }
+fn default_memories_limit() -> u32 {
+    20
+}
 
+/// Response of `GET /api/agents/:id/memories`.
 #[derive(Serialize)]
 pub struct MemoriesResponse {
     memories: Vec<MemoryDto>,
     total: usize,
 }
 
+/// One memory: description, importance (0 to 10), kind and creation time.
 #[derive(Serialize)]
 pub struct MemoryDto {
     id: String,
@@ -196,11 +226,13 @@ pub async fn relationships(
     Err(StatusCode::NOT_IMPLEMENTED)
 }
 
+/// Response of `GET /api/agents/:id/relationships`.
 #[derive(Serialize)]
 pub struct RelationshipsResponse {
     relationships: Vec<RelationshipDto>,
 }
 
+/// One relationship: trust and sentiment (-1.0 to 1.0), closeness (0.0 to 1.0).
 #[derive(Serialize)]
 pub struct RelationshipDto {
     other_id: AgentId,

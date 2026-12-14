@@ -143,8 +143,7 @@ impl LlmConfig {
 
     /// Create a new config from environment variables
     pub fn from_env() -> Result<Self, String> {
-        let provider = std::env::var("LLM_PROVIDER")
-            .unwrap_or_else(|_| "ollama".to_string());
+        let provider = std::env::var("LLM_PROVIDER").unwrap_or_else(|_| "ollama".to_string());
 
         let provider_config = match provider.as_str() {
             "openai" => {
@@ -152,21 +151,26 @@ impl LlmConfig {
                     .map_err(|_| "OPENAI_API_KEY is required".to_string())?;
                 let api_base = std::env::var("OPENAI_API_BASE")
                     .unwrap_or_else(|_| "https://api.openai.com/v1".to_string());
-                let model = std::env::var("OPENAI_MODEL")
-                    .unwrap_or_else(|_| "gpt-3.5-turbo".to_string());
+                let model =
+                    std::env::var("OPENAI_MODEL").unwrap_or_else(|_| "gpt-3.5-turbo".to_string());
                 ProviderConfig::OpenAi {
                     api_base,
                     api_key,
                     model,
                 }
             }
-            "ollama" | _ => {
+            _ => {
+                // "ollama" and the default
                 let host = std::env::var("OLLAMA_HOST")
                     .unwrap_or_else(|_| "https://api.ollama.com".to_string());
                 let model = std::env::var("OLLAMA_MODEL")
                     .unwrap_or_else(|_| "minimax-text-01-v2".to_string());
                 let api_key = std::env::var("OLLAMA_API_KEY").ok();
-                ProviderConfig::Ollama { host, model, api_key }
+                ProviderConfig::Ollama {
+                    host,
+                    model,
+                    api_key,
+                }
             }
         };
 
@@ -218,7 +222,11 @@ impl LlmConfig {
     /// Validate the configuration
     pub fn validate(&self) -> Result<(), String> {
         match &self.provider {
-            ProviderConfig::OpenAi { api_key, api_base, model } => {
+            ProviderConfig::OpenAi {
+                api_key,
+                api_base,
+                model,
+            } => {
                 if api_key.is_empty() {
                     return Err("API key is required".to_string());
                 }

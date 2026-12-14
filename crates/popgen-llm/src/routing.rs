@@ -164,15 +164,19 @@ pub struct LearnedPolicy {
 impl LearnedPolicy {
     /// Build from trained weights, bias, and a T3 decision threshold.
     pub fn new(weights: [f32; FEATURE_DIM], bias: f32, threshold: f32) -> Self {
-        Self { weights, bias, threshold }
+        Self {
+            weights,
+            bias,
+            threshold,
+        }
     }
 
     /// Predicted P(heuristic disagrees with LLM) for this request.
     fn divergence_prob(&self, request: &DecisionRequest) -> f32 {
         let x = feature_vector(&request.features);
         let mut z = self.bias;
-        for i in 0..FEATURE_DIM {
-            z += self.weights[i] * x[i];
+        for (w, xi) in self.weights.iter().zip(x.iter()) {
+            z += w * xi;
         }
         1.0 / (1.0 + (-z).exp())
     }
@@ -214,7 +218,10 @@ pub struct Budget {
 impl Budget {
     /// Budget that demotes over-budget T3 requests to T2 (archetype batch).
     pub fn per_tick(max_full_calls_per_tick: usize) -> Self {
-        Self { max_full_calls_per_tick, demote_to: Tier::T2Batch }
+        Self {
+            max_full_calls_per_tick,
+            demote_to: Tier::T2Batch,
+        }
     }
 
     /// Set the demotion target (e.g. `Tier::T0Heuristic`).
@@ -281,7 +288,8 @@ impl<P: RoutingPolicy> TieredRouter<P> {
 
     /// Apply per-agent variation to a cluster's shared decision.
     fn vary(&self, base: &Decision, req: &DecisionRequest, tick: u64) -> Decision {
-        if self.variation_prob <= 0.0 || deterministic_unit(req.agent_id, tick) >= self.variation_prob
+        if self.variation_prob <= 0.0
+            || deterministic_unit(req.agent_id, tick) >= self.variation_prob
         {
             return base.clone();
         }
@@ -312,10 +320,18 @@ impl<P: RoutingPolicy> DecisionRouter for TieredRouter<P> {
             .into_iter()
             .map(|(id, req)| {
                 let cache_hit = self.llm.check_cache(&req).is_some();
-                let ctx = RouteContext { tick: info.tick, cache_hit };
+                let ctx = RouteContext {
+                    tick: info.tick,
+                    cache_hit,
+                };
                 let tier = self.policy.route(&req, &ctx);
                 let priority = self.policy.priority(&req, &ctx);
-                Planned { id, req, tier, priority }
+                Planned {
+                    id,
+                    req,
+                    tier,
+                    priority,
+                }
             })
             .collect();
 
@@ -364,8 +380,10 @@ impl<P: RoutingPolicy> DecisionRouter for TieredRouter<P> {
 
         // 4. T2: cluster the batch, one call per cluster, fan out with variation.
         if !batch_idx.is_empty() {
-            let sub: Vec<(AgentId, DecisionRequest)> =
-                batch_idx.iter().map(|&i| (items[i].id, items[i].req.clone())).collect();
+            let sub: Vec<(AgentId, DecisionRequest)> = batch_idx
+                .iter()
+                .map(|&i| (items[i].id, items[i].req.clone()))
+                .collect();
             let labels = self.clusterer.assign(&sub);
             let num_clusters = labels.iter().copied().max().map(|m| m + 1).unwrap_or(0);
 
@@ -393,7 +411,9 @@ impl<P: RoutingPolicy> DecisionRouter for TieredRouter<P> {
             for (si, &lab) in labels.iter().enumerate() {
                 let (id, req) = &sub[si];
                 let routed = match cdec.get(&lab) {
-                    Some(Some(dec)) => RoutedDecision::llm(Tier::T2Batch, self.vary(dec, req, info.tick)),
+                    Some(Some(dec)) => {
+                        RoutedDecision::llm(Tier::T2Batch, self.vary(dec, req, info.tick))
+                    }
                     _ => RoutedDecision::heuristic(Tier::T2Batch),
                 };
                 results.insert(*id, routed);
@@ -402,7 +422,9 @@ impl<P: RoutingPolicy> DecisionRouter for TieredRouter<P> {
 
         // 5. T3 (and T1 misses): concurrent full calls.
         if !full_calls.is_empty() {
-            let calls = full_calls.iter().map(|&i| self.llm.decide(items[i].req.clone()));
+            let calls = full_calls
+                .iter()
+                .map(|&i| self.llm.decide(items[i].req.clone()));
             let decided = join_all(calls).await;
             for (&i, res) in full_calls.iter().zip(decided) {
                 let routed = match res {
@@ -451,7 +473,10 @@ mod tests {
             DecisionRequest {
                 agent_id: id,
                 archetype: Default::default(),
-                features: AgentFeatures { needs, ..Default::default() },
+                features: AgentFeatures {
+                    needs,
+                    ..Default::default()
+                },
                 system_prompt: "p".into(),
                 situation: "s".into(),
                 memories: vec![],
@@ -464,14 +489,18 @@ mod tests {
     }
 
     fn info() -> RoutingTickInfo {
-        RoutingTickInfo { tick: 0, time: chrono::Utc::now() }
+        RoutingTickInfo {
+            tick: 0,
+            time: chrono::Utc::now(),
+        }
     }
 
     #[tokio::test]
     async fn t2_batches_into_few_calls() {
-        let mock = Arc::new(
-            MockLlmService::new().with_response(Decision { action: "work".into(), ..Default::default() }),
-        );
+        let mock = Arc::new(MockLlmService::new().with_response(Decision {
+            action: "work".into(),
+            ..Default::default()
+        }));
         let llm: SharedLlmService = mock.clone();
         let router = TieredRouter::new(llm, StaticPolicy::new(Tier::T2Batch))
             .with_clusters(4)
@@ -484,7 +513,11 @@ mod tests {
         let out = router.decide_batch(&info(), batch).await;
 
         assert_eq!(out.len(), 100, "every agent gets a decision");
-        assert!(mock.call_count() >= 1 && mock.call_count() <= 4, "got {} calls", mock.call_count());
+        assert!(
+            mock.call_count() >= 1 && mock.call_count() <= 4,
+            "got {} calls",
+            mock.call_count()
+        );
         assert!(out.iter().all(|(_, r)| r.tier == Tier::T2Batch));
     }
 
@@ -496,20 +529,32 @@ mod tests {
             .with_clusters(1)
             .with_budget(Budget::per_tick(10));
 
-        let batch: Vec<_> = (0..50).map(|i| req([(i as f32) / 50.0, 0.5, 0.5, 0.5, 0.5])).collect();
+        let batch: Vec<_> = (0..50)
+            .map(|i| req([(i as f32) / 50.0, 0.5, 0.5, 0.5, 0.5]))
+            .collect();
         let out = router.decide_batch(&info(), batch).await;
 
         assert_eq!(out.len(), 50);
         // 10 T3 calls (the cap) + 1 batched call for the 40 demoted to a single
         // cluster = 11; without the budget it would have been 50.
-        assert_eq!(mock.call_count(), 11, "budget should cap T3 and batch the rest");
+        assert_eq!(
+            mock.call_count(),
+            11,
+            "budget should cap T3 and batch the rest"
+        );
     }
 
     #[test]
     fn threshold_policy_reaches_all_tiers() {
         let p = ThresholdPolicy::default();
-        let hit = RouteContext { tick: 0, cache_hit: true };
-        let miss = RouteContext { tick: 0, cache_hit: false };
+        let hit = RouteContext {
+            tick: 0,
+            cache_hit: true,
+        };
+        let miss = RouteContext {
+            tick: 0,
+            cache_hit: false,
+        };
         let clear = req([0.0, 0.95, 0.95, 0.95, 0.95]).1; // one dominant need
         let balanced = req([0.5, 0.5, 0.9, 0.9, 0.9]).1; // two equally urgent needs
 

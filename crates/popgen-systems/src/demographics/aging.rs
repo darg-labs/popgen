@@ -44,7 +44,7 @@ impl AgingSystem {
 
         // Fallback: age on day 0 of each year
         let current_day = ctx.tick / self.ticks_per_day;
-        current_day % self.days_per_year as u64 == 0
+        current_day.is_multiple_of(self.days_per_year as u64)
     }
 }
 
@@ -68,7 +68,7 @@ impl ConditionSystem for AgingSystem {
         }
     }
 
-    fn apply(&self, state: &mut CoreState, ctx: &TickContext) -> Vec<AnyEvent> {
+    fn apply(&self, state: &mut CoreState, _ctx: &TickContext) -> Vec<AnyEvent> {
         let mut events = vec![];
 
         if let Some(age) = get_agent_age(state) {
@@ -121,7 +121,7 @@ impl ConditionSystem for AgingSystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(age: u32) -> CoreState {

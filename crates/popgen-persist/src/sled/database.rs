@@ -3,7 +3,6 @@
 use crate::config::StorageConfig;
 use crate::error::{PersistError, PersistResult};
 use popgen_core::AgentId;
-use std::path::Path;
 
 /// Wrapper around Sled database with typed trees
 pub struct SledDatabase {
@@ -102,7 +101,11 @@ impl SledDatabase {
     }
 
     /// Load events in tick range
-    pub fn load_events(&self, start_tick: u64, end_tick: u64) -> PersistResult<Vec<(u64, Vec<u8>)>> {
+    pub fn load_events(
+        &self,
+        start_tick: u64,
+        end_tick: u64,
+    ) -> PersistResult<Vec<(u64, Vec<u8>)>> {
         let start_key = event_key(start_tick, 0);
         let end_key = event_key(end_tick + 1, 0);
 

@@ -62,7 +62,11 @@ impl NativeEnv {
                     .ok_or_else(|| PyValueError::new_err(format!("unknown background type '{s}'")))
             })
             .collect::<PyResult<Vec<_>>>()?;
-        let composition = if iid { Composition::Iid(types) } else { Composition::Fixed(types) };
+        let composition = if iid {
+            Composition::Iid(types)
+        } else {
+            Composition::Fixed(types)
+        };
         let (temptation, reward, punishment, sucker) = payoff;
         let cfg = EnvConfig {
             task,
@@ -70,7 +74,12 @@ impl NativeEnv {
             n_background,
             horizon,
             composition,
-            payoff: Payoff { temptation, reward, punishment, sucker },
+            payoff: Payoff {
+                temptation,
+                reward,
+                punishment,
+                sucker,
+            },
             history_depth,
         };
         let env = PopEnv::new(cfg).map_err(PyValueError::new_err)?;

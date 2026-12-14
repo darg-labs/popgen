@@ -9,7 +9,6 @@ use crate::provider::openai::{OpenAiConfig, OpenAiProvider};
 use crate::provider::{ChatResponse, LlmProvider, Message as ProviderMessage};
 use crate::rate_limiter::RateLimiter;
 use std::sync::Arc;
-use tracing::debug;
 
 /// OpenAI-compatible API client
 ///
@@ -26,9 +25,11 @@ impl LlmClient {
         config.validate().map_err(LlmError::ConfigError)?;
 
         let (api_base, api_key, model) = match &config.provider {
-            ProviderConfig::OpenAi { api_base, api_key, model } => {
-                (api_base.clone(), api_key.clone(), model.clone())
-            }
+            ProviderConfig::OpenAi {
+                api_base,
+                api_key,
+                model,
+            } => (api_base.clone(), api_key.clone(), model.clone()),
             _ => {
                 return Err(LlmError::ConfigError(
                     "LlmClient requires OpenAI provider config".to_string(),
@@ -63,10 +64,7 @@ impl LlmClient {
     }
 
     /// Send a chat completion request
-    pub async fn chat_completion(
-        &self,
-        messages: Vec<ProviderMessage>,
-    ) -> LlmResult<ChatResponse> {
+    pub async fn chat_completion(&self, messages: Vec<ProviderMessage>) -> LlmResult<ChatResponse> {
         let prompt_messages: Vec<crate::prompt::Message> = messages
             .iter()
             .map(|m| crate::prompt::Message {

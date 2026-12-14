@@ -1,7 +1,7 @@
 //! Crime systems: offenses, justice
 
-mod offenses;
 mod justice;
+mod offenses;
 
-pub use offenses::OffenseSystem;
 pub use justice::JusticeSystem;
+pub use offenses::OffenseSystem;

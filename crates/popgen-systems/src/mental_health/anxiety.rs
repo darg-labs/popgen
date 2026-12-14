@@ -66,9 +66,9 @@ impl ConditionSystem for AnxietySystem {
         }
     }
 
-    fn check(&self, state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
+    fn check(&self, _state: &CoreState, ctx: &TickContext) -> ConditionCheckResult {
         // Only check once per day
-        if ctx.tick % self.ticks_per_day != 0 {
+        if !ctx.tick.is_multiple_of(self.ticks_per_day) {
             return ConditionCheckResult::Inactive;
         }
 
@@ -118,7 +118,7 @@ impl ConditionSystem for AnxietySystem {
 mod tests {
     use super::*;
     use popgen_core::AgentId;
-    use std::collections::HashMap;
+
     use uuid::Uuid;
 
     fn make_agent(arousal: f32, dominance: f32) -> CoreState {
@@ -127,8 +127,12 @@ mod tests {
             name: "Test Agent".to_string(),
             ..Default::default()
         };
-        state.properties.insert("emotion_arousal".to_string(), arousal.to_string());
-        state.properties.insert("emotion_dominance".to_string(), dominance.to_string());
+        state
+            .properties
+            .insert("emotion_arousal".to_string(), arousal.to_string());
+        state
+            .properties
+            .insert("emotion_dominance".to_string(), dominance.to_string());
         state
     }
 

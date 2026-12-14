@@ -174,9 +174,14 @@ pub async fn run_experiment(
     for &seed in &seeds {
         for policy in &policy_list {
             tracing::info!("Running policy={} seed={}", policy, seed);
-            let r =
-                run_one(scenario_path, seed, policy, ticks_override, model_override.as_deref())
-                    .await?;
+            let r = run_one(
+                scenario_path,
+                seed,
+                policy,
+                ticks_override,
+                model_override.as_deref(),
+            )
+            .await?;
             tracing::info!(
                 "  → pop {} | calls {} | tokens {} | tiers {:?}",
                 r.population,
@@ -192,11 +197,20 @@ pub async fn run_experiment(
         // trajectory drift) — any policy near it is as faithful as the LLM is to
         // itself.
         if noise_floor {
-            let mut r =
-                run_one(scenario_path, seed, "static-t3", ticks_override, model_override.as_deref())
-                    .await?;
+            let mut r = run_one(
+                scenario_path,
+                seed,
+                "static-t3",
+                ticks_override,
+                model_override.as_deref(),
+            )
+            .await?;
             r.policy = "t3-noise-floor".to_string();
-            tracing::info!("  → noise floor (t3 vs t3): pop {} | calls {}", r.population, r.calls);
+            tracing::info!(
+                "  → noise floor (t3 vs t3): pop {} | calls {}",
+                r.population,
+                r.calls
+            );
             results.push(r);
         }
     }
@@ -243,7 +257,7 @@ pub async fn train(
             need_decay: crate::scenario::need_decay_factors(scenario.simulation.need_decay_scale),
             decision_actions: crate::scenario::decision_actions(&scenario.routing),
             social_signal: crate::scenario::social_signal_config(&scenario.social),
-        dyadic_pairing: crate::scenario::dyadic_pairing_config(&scenario.reciprocity),
+            dyadic_pairing: crate::scenario::dyadic_pairing_config(&scenario.reciprocity),
             ..RuntimeConfig::default()
         };
         let runtime = RuntimeBuilder::new()
@@ -263,8 +277,14 @@ pub async fn train(
         }
         for spec in scenario.build_agents(None) {
             runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
-        );
+                spec.core,
+                spec.x,
+                spec.y,
+                spec.needs,
+                spec.emotions,
+                spec.forced_action,
+                spec.forced_policy,
+            );
         }
 
         runtime
@@ -281,7 +301,14 @@ pub async fn train(
                     let ref_class = action_class(&rec.action);
                     let heuristic_class = action_class(needs.heuristic_action());
                     // M6: divergence label (heuristic disagrees with the LLM).
-                    samples.push((x.clone(), if heuristic_class != ref_class { 1.0 } else { 0.0 }));
+                    samples.push((
+                        x.clone(),
+                        if heuristic_class != ref_class {
+                            1.0
+                        } else {
+                            0.0
+                        },
+                    ));
                     // M7: distillation target (the LLM's action class).
                     action_samples.push((x, ref_class));
                     if heuristic_class == ref_class {
@@ -303,14 +330,25 @@ pub async fn train(
         acc
     );
     crate::learned::save(
-        &crate::learned::Weights { weights: w, bias: b, threshold },
+        &crate::learned::Weights {
+            weights: w,
+            bias: b,
+            threshold,
+        },
         &out,
     )?;
     tracing::info!("Wrote learned router weights to {}", out.display());
 
     // M7 — distillation: how well can a cheap model reproduce the LLM's action,
     // and does it beat the free heuristic? (The core "what does the LLM add?".)
-    let distilled = crate::learned::train_multiclass(&action_samples, ACTION_CLASSES.len(), FEATURE_DIM, 400, 0.5, 1e-4);
+    let distilled = crate::learned::train_multiclass(
+        &action_samples,
+        ACTION_CLASSES.len(),
+        FEATURE_DIM,
+        400,
+        0.5,
+        1e-4,
+    );
     let distilled_correct = action_samples
         .iter()
         .filter(|(x, y)| crate::learned::predict_class(&distilled, x) == *y)
@@ -335,9 +373,7 @@ async fn run_one(
 ) -> anyhow::Result<RunResult> {
     let mut scenario = Scenario::load(Path::new(scenario_path))?;
     scenario.simulation.seed = Some(seed); // drives agent generation
-    let ticks = ticks_override
-        .or(scenario.simulation.ticks)
-        .unwrap_or(200);
+    let ticks = ticks_override.or(scenario.simulation.ticks).unwrap_or(200);
 
     // Cross-model ablation: --model overrides the scenario's llm.model. The
     // rest of the scenario (action menu, social signal, world, seed) stays
@@ -377,7 +413,13 @@ async fn run_one(
 
     for spec in scenario.build_agents(None) {
         runtime.spawn_agent_full_scripted(
-            spec.core, spec.x, spec.y, spec.needs, spec.emotions, spec.forced_action, spec.forced_policy,
+            spec.core,
+            spec.x,
+            spec.y,
+            spec.needs,
+            spec.emotions,
+            spec.forced_action,
+            spec.forced_policy,
         );
     }
 
@@ -556,7 +598,10 @@ fn walk_paired_decisions(
         if scripted.contains(&agent) {
             continue;
         }
-        by_pair.entry((agent, entry.partner)).or_default().push(entry);
+        by_pair
+            .entry((agent, entry.partner))
+            .or_default()
+            .push(entry);
     }
     for v in by_pair.values_mut() {
         v.sort_by_key(|e| e.tick);
@@ -568,12 +613,6 @@ fn walk_paired_decisions(
         }
     }
     rows
-}
-
-/// Thin wrapper retained for the existing call-site; returns just the rates.
-fn conditional_cooperation(runtime: &popgen_runtime::Runtime) -> (f64, f64) {
-    let c = conditional_cooperation_counts(runtime);
-    (c.p_c(), c.p_d())
 }
 
 /// Build a fresh LLM service (kept concrete for cost metrics) and a router for
@@ -619,10 +658,22 @@ fn build_service_and_router(
     };
 
     let router: SharedDecisionRouter = match policy {
-        "static-t0" => Arc::new(apply_budget(TieredRouter::new(svc, StaticPolicy::new(Tier::T0Heuristic)))),
-        "static-t1" => Arc::new(apply_budget(TieredRouter::new(svc, StaticPolicy::new(Tier::T1Cache)))),
-        "static-t2" => Arc::new(apply_budget(TieredRouter::new(svc, StaticPolicy::new(Tier::T2Batch)))),
-        "static-t3" => Arc::new(apply_budget(TieredRouter::new(svc, StaticPolicy::new(Tier::T3Full)))),
+        "static-t0" => Arc::new(apply_budget(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T0Heuristic),
+        ))),
+        "static-t1" => Arc::new(apply_budget(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T1Cache),
+        ))),
+        "static-t2" => Arc::new(apply_budget(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T2Batch),
+        ))),
+        "static-t3" => Arc::new(apply_budget(TieredRouter::new(
+            svc,
+            StaticPolicy::new(Tier::T3Full),
+        ))),
         // "threshold" or "threshold:N" — adaptive policy with an optional per-tick
         // full-call budget N (the most-uncertain agents keep T3, the rest are
         // demoted to T2). Tracing N draws the adaptive cost–fidelity curve.
@@ -643,9 +694,7 @@ fn build_service_and_router(
         p if p.starts_with("learned:") => {
             let rest = p.strip_prefix("learned:").unwrap();
             let (path, budget_n) = match rest.rsplit_once(':') {
-                Some((path, n)) if n.parse::<usize>().is_ok() => {
-                    (path, n.parse::<usize>().ok())
-                }
+                Some((path, n)) if n.parse::<usize>().is_ok() => (path, n.parse::<usize>().ok()),
                 _ => (rest, budget),
             };
             let w = crate::learned::load(Path::new(path))?;
@@ -693,15 +742,19 @@ fn macro_fractions(snapshot: &[(CoreState, (f32, f32))]) -> BTreeMap<&'static st
 /// same-partner predecessor. Used downstream for mixed-effects modelling
 /// (action ~ partner_prev_action * model + (1 | seed/agent/partner)).
 fn write_decisions(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
-    let mut csv = String::from(
-        "policy,seed,tick,agent_id,partner_id,partner_prev_action,my_action\n",
-    );
+    let mut csv =
+        String::from("policy,seed,tick,agent_id,partner_id,partner_prev_action,my_action\n");
     for r in results {
         for d in &r.decisions {
             csv.push_str(&format!(
                 "{},{},{},{},{},{},{}\n",
-                d.policy, d.seed, d.tick, d.agent_id, d.partner_id,
-                d.partner_prev_action, d.my_action,
+                d.policy,
+                d.seed,
+                d.tick,
+                d.agent_id,
+                d.partner_id,
+                d.partner_prev_action,
+                d.my_action,
             ));
         }
     }
@@ -728,7 +781,9 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
          employed,depressed,anxious,incarcerated\n",
     );
     // Collect per-policy series for aggregation.
-    let mut by_policy: BTreeMap<String, (Vec<f64>, Vec<f64>, Vec<f64>)> = BTreeMap::new(); // tokens, disagree, calls
+    // Per policy: (tokens, disagree, calls) series.
+    type PolicySeries = (Vec<f64>, Vec<f64>, Vec<f64>);
+    let mut by_policy: BTreeMap<String, PolicySeries> = BTreeMap::new();
     for r in results {
         let (disagree, action_js, macro_l1) = match reference.get(&r.seed) {
             Some(refr) => (
@@ -741,7 +796,13 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
         let f = |k: &str| r.macro_frac.get(k).copied().unwrap_or(0.0);
         // Render NaN as empty (CSV-friendly) for the conditional-cooperation
         // cells when a model never paired or never had a same-partner repeat.
-        let nan_str = |x: f64| if x.is_nan() { String::new() } else { format!("{:.3}", x) };
+        let nan_str = |x: f64| {
+            if x.is_nan() {
+                String::new()
+            } else {
+                format!("{:.3}", x)
+            }
+        };
         csv.push_str(&format!(
             "{},{},{},{},{},{:.4},{:.4},{:.4},{:.3},{:.3},{:.3},{:.3},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3}\n",
             r.policy, r.seed, r.population, r.calls, r.tokens, disagree, action_js, macro_l1,
@@ -759,9 +820,8 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
     std::fs::write(out_dir.join("summary.csv"), &csv)?;
 
     // Aggregate across seeds — the cost–fidelity Pareto points.
-    let mut agg = String::from(
-        "policy,n_seeds,mean_calls,mean_tokens,mean_disagree,std_disagree\n",
-    );
+    let mut agg =
+        String::from("policy,n_seeds,mean_calls,mean_tokens,mean_disagree,std_disagree\n");
     for (policy, (tokens, disagree, calls)) in &by_policy {
         let (mc, _) = mean_std(calls);
         let (mt, _) = mean_std(tokens);
@@ -778,6 +838,9 @@ fn write_summary(out_dir: &Path, results: &[RunResult]) -> anyhow::Result<()> {
     }
     std::fs::write(out_dir.join("summary_by_policy.csv"), &agg)?;
 
-    print!("\n=== per run ===\n{}\n=== by policy (Pareto) ===\n{}", csv, agg);
+    print!(
+        "\n=== per run ===\n{}\n=== by policy (Pareto) ===\n{}",
+        csv, agg
+    );
     Ok(())
 }
