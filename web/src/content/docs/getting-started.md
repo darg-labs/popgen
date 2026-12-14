@@ -16,7 +16,7 @@ This guide will help you run your first PopGen simulation.
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/popgen/popgen.git
+git clone https://github.com/skelf-labs/popgen.git
 cd popgen
 ```
 

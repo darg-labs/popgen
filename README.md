@@ -51,7 +51,7 @@ PopGen is a Rust-based simulation framework for modeling hundreds of thousands o
 ### Installation
 
 ```bash
-git clone https://github.com/user/popgen
+git clone https://github.com/skelf-labs/popgen
 cd popgen
 cargo build --release
 ```

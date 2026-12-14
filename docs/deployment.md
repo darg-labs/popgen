@@ -45,7 +45,7 @@ sudo dnf install gcc openssl-devel
 ### From Source
 
 ```bash
-git clone https://github.com/user/popgen
+git clone https://github.com/skelf-labs/popgen
 cd popgen
 cargo build --release
 ```
