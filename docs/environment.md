@@ -16,6 +16,7 @@ is written from that code. Measured baselines are in
 - [Episode end](#episode-end)
 - [`info` keys](#info-keys)
 - [PettingZoo ParallelEnv](#pettingzoo-parallelenv)
+- [Seed splits](#seed-splits)
 - [Seeds and determinism](#seeds-and-determinism)
 - [Isolation and safety](#isolation-and-safety)
 - [Scope and known limitations](#scope-and-known-limitations)
@@ -213,6 +214,32 @@ Agents are named `learner_0 … learner_{n-1}`, all act every tick, and spaces
 and rewards are as in the single-agent tasks. After the last tick, every agent
 gets `terminations=True` and `env.agents` is empty. These factories are for
 small multi-agent runs and are not registered Gymnasium IDs.
+
+## Seed splits
+
+The seeds are split by use, and the splits are disjoint
+([`crates/popgen-gym/python/popgen_gym/seeds.py`](../crates/popgen-gym/python/popgen_gym/seeds.py)):
+
+| split | seeds | use |
+|---|---|---|
+| `DEV` | 0–999 | development: tests, examples, heuristic design, debugging, training |
+| `BENCHMARK` | 1000–1029 | **sealed**: only `benchmark.py` runs these, to produce the committed results |
+| `RESERVED` | 1030–1999 | **sealed** and never run: held back for a future benchmark version |
+| `SELECTION` | 2000–2999 | validation for learners: checkpoint, hyper-parameter and prompt selection |
+
+- **The guard.** [`test_sealed_seeds.py`](../crates/popgen-gym/python/tests/test_sealed_seeds.py) parses every module of
+  the package, every test and every example, and fails if any of them other
+  than `benchmark.py` contains an integer literal in 1000–1999 or names the
+  sealed splits. It also checks that `benchmark.py`'s default seeds are exactly
+  `BENCHMARK`.
+- **For training and selection code.** Draw seeds with `seeds.dev_seeds(n)` and
+  `seeds.selection_seeds(n)`, or pass them through `seeds.check_not_sealed()`;
+  all three raise `SealedSeedError` on a sealed seed.
+- **Unseeded resets** draw the episode seed uniformly from [0, 2^63 − 1), so
+  the chance that one lands in the sealed range is about 1e-16 per episode.
+  Pass explicit `DEV` seeds to rule it out.
+- **Not yet held out:** the sealed seeds come from the same task generators
+  as the development seeds. No generator setting (population size, partner mix or horizon) has been reserved for evaluation only.
 
 ## Seeds and determinism
 

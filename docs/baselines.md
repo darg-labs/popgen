@@ -80,7 +80,7 @@ Episode return, mean ± 95% CI over 30 seeds (1000–1029):
       partner who has always cooperated, then exploits it if it does not
       retaliate.
     - `oracle` (privileged): see above.
-- **Seeds.** 1000–1029, so n = 30 episodes per cell. Every policy sees the same
+- **Seeds.** 1000–1029, the sealed benchmark split ([seed splits](environment.md#seed-splits)), so n = 30 episodes per cell. Every policy sees the same
   worlds. `random` draws actions from `numpy.random.default_rng(seed)`.
 - **Statistics.** Mean ± 95% confidence interval, Student t with n − 1 degrees
   of freedom. Comparisons are paired t-tests on per-seed returns, using

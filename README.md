@@ -12,6 +12,7 @@
 [![Status](https://img.shields.io/badge/status-research-yellow.svg?style=flat-square)](#status)
 
 [Quickstart](#quickstart) ·
+[What doesn't work yet](#what-doesnt-work-yet) ·
 [Environments](#environments) ·
 [Contract](docs/environment.md) ·
 [Baselines](docs/baselines.md) ·
@@ -19,6 +20,16 @@
 [Cite](#citation)
 
 </div>
+
+> **Headline result.** On `Popgen/Reciprocity-v0`, tit-for-tat earns
+> 484.5 ± 4.4 against 319.9 ± 7.7 for random (paired +164.7 ± 8.0, ahead on
+> 30/30 seeds), and a privileged oracle that knows each partner's type earns a
+> further +61.9 ± 3.3, so there is measured room for a learner (30 sealed
+> benchmark seeds, 1000–1029, mean ± 95% CI). Receipt:
+> [`baselines_v0.md`](crates/popgen-gym/results/baselines_v0.md), raw rows in
+> [`baselines_v0.csv`](crates/popgen-gym/results/baselines_v0.csv). Every
+> number in this README has a row in [`CLAIMS.md`](CLAIMS.md); local CI logs
+> are in [`receipts/ci/`](receipts/ci).
 
 ---
 
@@ -38,8 +49,9 @@ action sequence replays byte-for-byte.
 
 ## Results
 
-Episode return, mean ± 95% CI over 30 seeds (1000–1029). Every number comes
-from a committed run: [`benchmark.py`](crates/popgen-gym/benchmark.py), raw
+Episode return, mean ± 95% CI over the 30 sealed benchmark seeds (1000–1029).
+Every number comes from a committed run: [`benchmark.py`](crates/popgen-gym/benchmark.py),
+tables in [`baselines_v0.md`](crates/popgen-gym/results/baselines_v0.md), raw
 rows in [`baselines_v0.csv`](crates/popgen-gym/results/baselines_v0.csv),
 method and all policies in [`docs/baselines.md`](docs/baselines.md).
 
@@ -59,6 +71,40 @@ method and all policies in [`docs/baselines.md`](docs/baselines.md).
 - **The oracle knows each partner's type**: it is a reference, not an upper
   bound. No upper bound is computed for Wellbeing; its return ceiling is 300.
 - No learned (RL or LLM) agent results are reported yet.
+- **Seed splits.** Seeds 1000–1029 are the sealed benchmark and 1030–1999 a
+  sealed reserve: only `benchmark.py` runs them. Develop and train on 0–999
+  and select on 2000–2999 (`popgen_gym.seeds`);
+  [`test_sealed_seeds.py`](crates/popgen-gym/python/tests/test_sealed_seeds.py)
+  fails if any other module, test or example names a sealed seed
+  ([details](docs/environment.md#seed-splits)).
+
+## What doesn't work yet
+
+- **No learned agent results.** No RL or LLM agent has been evaluated on the
+  `Popgen/*-v0` tasks; only random, heuristic and oracle baselines exist.
+- **No upper bound for Wellbeing.** Its return ceiling is 300, but no oracle
+  or search bound was computed, so the true headroom over `most_urgent`
+  (at most 56.9) is unknown. The Reciprocity oracle is a reference, not an
+  upper bound: sequence-dependent play could beat it.
+- **On ReciprocityCrowd the strongest simple policy is always-defect.** A
+  learner that matches it has learned nothing partner-specific; compare
+  against it, not against random.
+- **The sealed seeds come from the same generators as the development
+  seeds.** No population size, partner mix or horizon has been held out for
+  evaluation only.
+- **No baselines for the PettingZoo factories**; they are covered by the API
+  and determinism tests only.
+- **The agents are abstract need and payoff models**, not validated models of
+  human behaviour. Results must not be presented as findings about people.
+- **Simulator features not yet implemented:** the rule DSL (`popgen-dsl` is a
+  placeholder), distributed `worker` / `coordinator` modes, and validated
+  large-scale (100K-agent) runs. Parts of [`docs/`](docs) describe this
+  planned design ([Status](#status)).
+- **LLM-tier example scenarios use hosted Ollama Cloud tags**
+  (`gpt-oss:20b`, `deepseek-v3.1:671b`), which cannot be pinned; their
+  registry digests on 2026-12-17 are recorded in
+  [`receipts/models/`](receipts/models). No reported result depends on them.
+- **Only Linux x86-64 is tested** (CI and the local logs).
 
 ## Quickstart
 
@@ -80,7 +126,7 @@ import popgen_gym  # noqa: F401  (registers the Popgen/* IDs)
 from popgen_gym.policies import ipd_tit_for_tat
 
 env = gym.make("Popgen/Reciprocity-v0")
-obs, info = env.reset(seed=1000)
+obs, info = env.reset(seed=7)
 total, done = 0.0, False
 while not done:
     action = ipd_tit_for_tat(env, obs, None)  # or env.action_space.sample()
@@ -335,6 +381,45 @@ crates/
 - [Life systems](docs/life-systems.md): built-in simulation systems
 - [Plugin guide](docs/plugin-guide.md): custom condition systems
 - [DSL reference](docs/dsl-reference.md) and [deployment](docs/deployment.md): planned design, partly not yet implemented
+
+## Repo map
+
+| Path | What it is |
+|---|---|
+| [`crates/`](crates) | The Cargo workspace: the simulator crates and the RL environments (`popgen-env`, `popgen-gym`); see [Crates](#crates) |
+| [`docs/`](docs) | [`environment.md`](docs/environment.md) (RL contract, written from the code), [`baselines.md`](docs/baselines.md), and simulator docs (architecture, life systems, plugin guide, DSL reference, deployment; the last two partly planned design) |
+| [`examples/`](examples) | `python/quickstart.py` (the README quickstart CI runs), scenario TOML files for `popgen run` (`village`, `town`, `society*` LLM-tier scenarios, `calibration`, `experiment`) |
+| [`frontend/`](frontend) | The **current** live viewer (Vite + TypeScript). Built to `frontend/dist`, which `popgen-api` embeds into the binary and `popgen serve` serves |
+| [`web/`](web) | The project website (Astro): landing page and articles, with its own `Dockerfile` and `nginx.conf`. Not part of the simulator |
+| [`receipts/`](receipts) | Evidence: `ci/` local CI logs, `models/` Ollama registry digests |
+| [`tools/`](tools) | `pin_ollama_models.py`: records the registry digests of Ollama tags |
+| [`Dockerfile.api`](Dockerfile.api) | Container image for the API server (`popgen serve`), embedding the built `frontend/` |
+| [`deny.toml`](deny.toml) | `cargo-deny` licence policy, checked in CI |
+| [`rust-toolchain.toml`](rust-toolchain.toml) | Pins the tested Rust toolchain (1.100) |
+| [`Cargo.toml`](Cargo.toml), [`Cargo.lock`](Cargo.lock) | Workspace manifest and locked dependency versions |
+| [`CLAIMS.md`](CLAIMS.md) | Every number in the README and docs, with its evidence |
+| [`CITATION.cff`](CITATION.cff) | Citation metadata |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md) | Community files |
+| [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) | The dual licence |
+| [`.github/`](.github) | CI workflow (`ci.yml`) and Dependabot configuration |
+| `.gitignore` | Git configuration |
+
+## Reproducibility
+
+- **Rust:** [`rust-toolchain.toml`](rust-toolchain.toml) pins 1.100, the
+  toolchain of the committed CI log; `Cargo.lock` pins every crate. The
+  stated minimum, Rust 1.90, is not built in CI.
+- **Python:** [`crates/popgen-gym/uv.lock`](crates/popgen-gym/uv.lock) pins the
+  environment's dependencies (`uv sync --locked --extra test --project
+  crates/popgen-gym`); CI checks it is current. The front ends pin theirs in
+  `package-lock.json`.
+- **Seeds:** listed in [`docs/environment.md`](docs/environment.md#seed-splits).
+- **Models:** no reported result uses an LLM. The example LLM scenarios name
+  hosted Ollama Cloud tags; their registry digests are in
+  [`receipts/models/ollama-2026-12-17.json`](receipts/models/ollama-2026-12-17.json)
+  (regenerate with `python3 tools/pin_ollama_models.py <tag>...`).
+- **CI:** hosted Actions are blocked for this private repository, so local runs
+  of every CI job are saved in [`receipts/ci/`](receipts/ci).
 
 ## Citation
 

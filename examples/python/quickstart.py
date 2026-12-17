@@ -4,7 +4,7 @@ import popgen_gym  # noqa: F401  (registers the Popgen/* IDs)
 from popgen_gym.policies import ipd_tit_for_tat
 
 env = gym.make("Popgen/Reciprocity-v0")
-obs, info = env.reset(seed=1000)
+obs, info = env.reset(seed=7)
 total, done = 0.0, False
 while not done:
     action = ipd_tit_for_tat(env, obs, None)  # or env.action_space.sample()
