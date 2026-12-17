@@ -67,6 +67,11 @@ jobs:
           python -m venv .venv
           . .venv/bin/activate
           pip install "./crates/popgen-gym[test]"
+      - name: crates/popgen-gym/uv.lock is current
+        run: |
+          . .venv/bin/activate
+          pip install uv==0.12.5
+          uv lock --check --project crates/popgen-gym
       - name: check_env, parallel_api_test, determinism and README tests
         run: |
           . .venv/bin/activate
