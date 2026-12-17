@@ -94,8 +94,13 @@ Episode return, mean ± 95% CI over 30 seeds (1000–1029):
   fresh venv (Python 3.12, Linux x86-64). A second build of the same code
   (`maturin develop`) gave a byte-identical CSV. The script and results
   were later moved from `crates/popgen-gym/python/` to `crates/popgen-gym/`
-  without changes to the code.
-- **Reproduce.** The run is deterministic. It takes about 20 s on 4 processes.
+  without changes to the code. On 2026-12-17 the run was repeated at
+  `f23f2aa` (Rust 1.100, Python 3.12) on a 12th Gen Intel Core i9-12950HX:
+  the CSV was byte-identical, and only the header of `baselines_v0.md`
+  changed, now recording the commit, OS, CPU and worker count.
+- **Reproduce.** The run is deterministic. It took 1.7 s wall-clock on 4
+  processes on that machine (an earlier note said about 20 s; timings depend
+  on the machine and its load).
 
 ```bash
 pip install ./crates/popgen-gym
