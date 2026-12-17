@@ -67,12 +67,8 @@ impl FertilitySystem {
             }
         }
 
-        // Check if already pregnant
-        if get_property_bool(state, "pregnant").unwrap_or(false) {
-            return false;
-        }
-
-        true
+        // Not already pregnant
+        !get_property_bool(state, "pregnant").unwrap_or(false)
     }
 }
 
