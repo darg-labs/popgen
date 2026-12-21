@@ -1,0 +1,83 @@
+{
+  "task": "Popgen/Commute-v0",
+  "algorithm": "PPO (Stable-Baselines3), MLP 64x64 tanh, greedy masked evaluation",
+  "training_reward": "environment reward plus potential-based shaping, potential = -free-flow ticks-to-go, scaled by VecNormalize (training only; evaluation uses the environment reward)",
+  "hyperparameters": {
+    "n_steps": 512,
+    "batch_size": 512,
+    "n_epochs": 10,
+    "learning_rate": 0.0003,
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "ent_coef": 0.1,
+    "clip_range": 0.2,
+    "net_arch": [
+      64,
+      64
+    ]
+  },
+  "total_steps": 600000,
+  "n_envs": 8,
+  "training_seeds": "DEV split, 0-999, drawn uniformly per episode",
+  "selection_seeds": "2000-2099 (100 seeds)",
+  "best_selection_mean_return": 64.135,
+  "selection_mean_return_of_heuristics": {
+    "random": -151.595,
+    "shortest_path": -29.898,
+    "congestion_aware": 55.35
+  },
+  "curve": [
+    {
+      "steps": 50000,
+      "selection_mean_return": -120.49
+    },
+    {
+      "steps": 100000,
+      "selection_mean_return": -78.157
+    },
+    {
+      "steps": 150000,
+      "selection_mean_return": 49.788
+    },
+    {
+      "steps": 200000,
+      "selection_mean_return": 59.93
+    },
+    {
+      "steps": 250000,
+      "selection_mean_return": 61.987
+    },
+    {
+      "steps": 300000,
+      "selection_mean_return": 62.328
+    },
+    {
+      "steps": 350000,
+      "selection_mean_return": 63.578
+    },
+    {
+      "steps": 400000,
+      "selection_mean_return": 63.365
+    },
+    {
+      "steps": 450000,
+      "selection_mean_return": 63.8
+    },
+    {
+      "steps": 500000,
+      "selection_mean_return": 64.135
+    },
+    {
+      "steps": 550000,
+      "selection_mean_return": 63.545
+    },
+    {
+      "steps": 600000,
+      "selection_mean_return": 64.002
+    }
+  ],
+  "wall_clock_seconds": 747.4,
+  "torch": "2.16.0+cpu",
+  "python": "3.12.14",
+  "cpu": "x86_64"
+}

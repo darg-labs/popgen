@@ -1,0 +1,72 @@
+# Row-3 study: Iterated reciprocity / IPD-style cooperation.
+#
+# Each tick the runtime pairs agents randomly (deterministically from
+# (seed, tick)). When paired, each agent's LLM-prompt context is augmented
+# with its last few interactions with that specific partner ("I cooperated /
+# they defected; I cooperated / they cooperated; …"). The agent then picks
+# `cooperate` or `defect` (or any of the standard need-driven actions). The
+# heuristic has no per-partner memory and cannot use the partner-history
+# signal at all — it picks from its fixed need-driven vocabulary only.
+#
+# Macro-statistics:
+#   - cooperate_rate                (aggregate)
+#   - cond_coop_given_coop          P(cooperate | partner cooperated last)
+#   - cond_coop_given_defect        P(cooperate | partner defected last)
+# Tit-for-tat-style reciprocity is the asymmetry between the two conditionals.
+#
+# Run (deepseek-v3.1:671b gave a clean signal and well-formed responses in
+# our runs):
+#
+#   cargo run --release -- experiment examples/society_reciprocity/scenario.toml \
+#       --seeds 1 --policies static-t0,static-t3 --ticks 60 \
+#       --model deepseek-v3.1:671b \
+#       --out results/reciprocity
+
+name = "Society reciprocity"
+
+[simulation]
+agents = 16
+ticks_per_second = 100   # ignored by the step-locked experiment driver
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+# Default model; override per-run with --model.
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+# Action menu: the five need-driven defaults + the two reciprocity actions.
+# The heuristic ignores cooperate/defect (its priority list never picks them);
+# the LLM sees them and the partner-history context in its prompt.
+actions = ["eat", "sleep", "talk", "work", "walk", "cooperate", "defect"]
+clusters = 4
+variation = 0.15
+
+[reciprocity]
+# Depth of partner-interaction history surfaced into each paired agent's
+# LLM prompt. 3 is enough for tit-for-tat / grim-trigger-style strategies.
+history_depth = 3
+
+# Trait-diverse population. Half lean prosocial (high agreeableness, high
+# conscientiousness) and half lean self-interested (low agreeableness,
+# higher neuroticism). The cooperation-rate split between these two
+# templates is a secondary check: a model that genuinely uses personality
+# AND partner history should cooperate more in the prosocial group.
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+[[population]]
+template = "prosocial"
+count = 8
+
+[[population]]
+template = "selfinterested"
+count = 8

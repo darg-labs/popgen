@@ -1,0 +1,30 @@
+# Positive-case scenario: the LLM is offered a prosocial "help" action the
+# need-driven heuristic can never select. The LLM chooses it based on personality
+# (agreeableness, which the heuristic ignores), so the population's cooperation
+# rate — a macro-statistic — should diverge sharply between heuristic and LLM,
+# unlike the cosmetic need-driven case.
+#
+#   cargo run --release -- experiment examples/society_prosocial/scenario.toml \
+#       --seeds 1 --policies static-t0 --ticks 40
+name = "Society (prosocial)"
+
+[simulation]
+agents = 16
+ticks_per_second = 200
+ticks = 40
+seed = 1
+
+[world]
+width = 400.0
+height = 400.0
+
+[llm]
+provider = "ollama"
+model = "gpt-oss:20b"
+temperature = 0.0
+
+[routing]
+clusters = 8
+variation = 0.15
+# Richer menu than the heuristic's need-only vocabulary: adds "help".
+actions = ["eat", "sleep", "talk", "work", "walk", "help"]

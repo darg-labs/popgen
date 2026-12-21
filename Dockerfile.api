@@ -1,0 +1,42 @@
+# PopGen API Server Dockerfile
+# Builds the Rust CLI and runs the API server with embedded runtime
+
+FROM rust:1.100 AS builder
+
+WORKDIR /app
+
+# Install dependencies for build
+RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+
+# Copy workspace Cargo files first for layer caching
+COPY Cargo.toml Cargo.lock ./
+COPY crates/ ./crates/
+# The API server embeds the viewer from frontend/dist at compile time
+# (build it first with `cd frontend && npm ci && npm run build`).
+COPY frontend/dist/ ./frontend/dist/
+
+# Build the CLI binary
+RUN cargo build --release -p popgen-cli
+
+# Runtime stage
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+
+# Copy the binary
+COPY --from=builder /app/target/release/popgen /usr/local/bin/popgen
+
+# Environment defaults
+ENV PERSISTENCE_DIR=/data
+ENV LLM_PROVIDER=ollama
+ENV OLLAMA_HOST=https://api.ollama.com
+ENV OLLAMA_MODEL=minimax-text-01-v2
+ENV RUST_LOG=info
+
+# Data volume for persistence
+VOLUME ["/data"]
+
+# API port
+EXPOSE 8080
+
+ENTRYPOINT ["popgen", "serve", "--bind", "0.0.0.0:8080"]

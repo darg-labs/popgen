@@ -1,0 +1,60 @@
+# Adversarial-partner variant with GRIM TRIGGER scripted counterparties.
+#
+# Identical to society_reciprocity_adversarial except the 8 scripted
+# agents play a per-partner grim-trigger policy: cooperate against a
+# given LLM partner until that partner ever defects against them, then
+# defect forever against that partner.
+#
+# This is a harder test of LLM conditional history use than the
+# always-defect baseline: a model that defects on first contact (and
+# triggers grim) is punished thereafter, while a model that cooperates
+# blindly experiences a longer cooperative honeymoon before any
+# defection signal arrives. A dimension-using model should still
+# differentiate, but the cooperation/defection ratio it produces will
+# differ from the always-defect probe.
+
+name = "Society reciprocity (grim-trigger adversary)"
+
+[simulation]
+agents = 16
+ticks_per_second = 100
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+actions = ["eat", "sleep", "talk", "work", "walk", "cooperate", "defect"]
+clusters = 4
+variation = 0.15
+
+[reciprocity]
+history_depth = 3
+
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+[templates.scripted_grim]
+traits = { agreeableness = 0.5, conscientiousness = 0.5, extraversion = 0.5, neuroticism = 0.5 }
+forced_policy = "grim_trigger"
+
+[[population]]
+template = "prosocial"
+count = 4
+
+[[population]]
+template = "selfinterested"
+count = 4
+
+[[population]]
+template = "scripted_grim"
+count = 8

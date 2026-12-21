@@ -1,0 +1,67 @@
+# Row-4 study: Schelling-style social-conformity / norm cascade.
+#
+# Tests whether the LLM produces neighbor-driven action prevalence the
+# information-isolated heuristic cannot. The action menu adds two
+# need-neutral options ("attend_event" / "stay_home") that the heuristic's
+# fixed need-driven vocabulary never selects; the LLM sees, in its prompt,
+# how many nearby agents are currently attending and can act on it.
+#
+# Run:
+#     cargo run --release -- experiment examples/society_norms/scenario.toml \
+#         --seeds 1 --policies static-t0,static-t3 --out results_norms
+
+name = "Society norms"
+
+[simulation]
+agents = 16
+ticks_per_second = 100   # ignored by the step-locked experiment driver
+ticks = 40
+# seed overridden per-run by --seeds
+
+[world]
+# Denser layout: 16 agents in 300x300 with radius 100 -> ~5 neighbours each
+# on average, enough signal without triggering Ollama Cloud's concurrent-burst
+# rate limit (we hit it at 20 agents).
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "gpt-oss:20b"
+temperature = 0.0
+
+[routing]
+# Action menu: the five need-driven defaults + the two row-4 conformity
+# options. The heuristic ignores the latter two; only the LLM sees the
+# neighbor signal that's surfaced via DecisionRequest.context.
+actions = ["eat", "sleep", "talk", "work", "walk", "attend_event", "stay_home"]
+clusters = 4
+variation = 0.15
+
+[social]
+signal_action = "attend_event"
+radius = 100.0           # ~ a quarter of the world's diagonal
+
+# A trait-diverse population so any LLM conformity is driven by the signal,
+# not by trait homogeneity. Positions are randomised in the world; agents
+# don't move much in 40 ticks, so the neighbor structure is roughly static.
+[templates.gregarious]
+traits = { extraversion = 0.75, agreeableness = 0.6, neuroticism = 0.35 }
+
+[templates.reserved]
+traits = { extraversion = 0.25, agreeableness = 0.4, neuroticism = 0.55 }
+
+[templates.middling]
+traits = { extraversion = 0.5, agreeableness = 0.5, neuroticism = 0.5 }
+
+[[population]]
+template = "gregarious"
+count = 5
+
+[[population]]
+template = "reserved"
+count = 6
+
+[[population]]
+template = "middling"
+count = 5

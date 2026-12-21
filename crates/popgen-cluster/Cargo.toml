@@ -1,0 +1,15 @@
+[package]
+name = "popgen-cluster"
+description = "NNG messaging, distributed regions, and agent migration for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+popgen-persist = { path = "../popgen-persist" }
+nng.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+thiserror.workspace = true

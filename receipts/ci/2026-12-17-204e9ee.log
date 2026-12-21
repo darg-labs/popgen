@@ -1,0 +1,1651 @@
+# Local CI run (hosted GitHub Actions blocked by org billing)
+# repo: popgen   commit: 204e9ee402b64666335c3b62912f26927ee2c046   date: 2026-12-17T00:35:54Z
+# host: Linux 7.0.0-44-generic x86_64; cpu: 12th Gen Intel(R) Core(TM) i9-12950HX; cores used: CARGO_BUILD_JOBS=6
+# rustc: rustc 1.100.1 (20ddd0171 2026-11-25)  (RUSTUP_TOOLCHAIN=1.100)   cargo env: CARGO_INCREMENTAL=0, dev/test debuginfo off
+# python(s) and node: printed in the steps below
+# git status: 0 uncommitted paths
+
+=== STEP: rust/fmt
+=== CMD: cargo fmt --all -- --check
+=== RESULT: rust/fmt -> exit 0 (1s)
+
+=== STEP: rust/build
+=== CMD: cargo build --workspace --all-targets
+warning: unused workspace dependency `indexmap`
+  --> Cargo.toml:47:1
+   |
+47 | indexmap = { version = "2", features = ["serde"] }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `indexmap`
+warning: unused workspace dependency `rand_chacha`
+  --> Cargo.toml:75:1
+   |
+75 | rand_chacha = "0.3"
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `rand_chacha`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | authors = ["The Skelf Labs contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:24:1
+   |
+24 | rust-version = "1.90"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 4 warnings
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling memchr v2.8.4
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling pin-project-lite v0.2.19
+   Compiling bytes v1.12.2
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling scopeguard v1.2.0
+   Compiling log v0.4.35
+   Compiling lock_api v0.4.14
+   Compiling parking_lot_core v0.9.12
+   Compiling jobserver v0.1.35
+   Compiling zerocopy v0.8.66
+   Compiling libm v0.2.16
+   Compiling cc v1.14.0
+   Compiling autocfg v1.5.1
+   Compiling futures-core v0.3.34
+   Compiling errno v0.3.15
+   Compiling signal-hook-registry v1.4.9
+   Compiling socket2 v0.6.7
+   Compiling num-traits v0.2.19
+   Compiling mio v1.2.6
+   Compiling tracing-core v0.1.37
+   Compiling foldhash v0.2.0
+   Compiling getrandom v0.2.17
+   Compiling futures-sink v0.3.34
+   Compiling rand_core v0.6.4
+   Compiling equivalent v1.0.3
+   Compiling crossbeam-utils v0.8.23
+   Compiling itoa v1.0.19
+   Compiling slab v0.4.12
+   Compiling futures-channel v0.3.34
+   Compiling getrandom v0.4.4
+   Compiling pkg-config v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling futures-task v0.3.34
+   Compiling thiserror v2.0.21
+   Compiling typenum v1.20.1
+   Compiling once_cell v1.21.4
+   Compiling version_check v0.9.5
+   Compiling iana-time-zone v0.1.65
+   Compiling uuid v1.29.3
+   Compiling synstructure v0.14.0
+   Compiling http v1.6.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling crc32fast v1.5.6
+   Compiling hashbrown v0.17.2
+   Compiling indexmap v2.15.0
+   Compiling generic-array v0.14.7
+   Compiling http-body v1.1.0
+   Compiling parking v2.2.1
+   Compiling event-listener v5.4.2
+   Compiling sync_wrapper v1.0.3
+   Compiling mime v0.3.18
+   Compiling tower-service v0.3.3
+   Compiling percent-encoding v2.3.2
+   Compiling event-listener-strategy v0.5.4
+   Compiling concurrent-queue v2.5.0
+   Compiling hashbrown v0.14.5
+   Compiling httparse v1.10.1
+   Compiling object v0.39.1
+   Compiling litemap v0.8.3
+   Compiling writeable v0.6.4
+   Compiling byteorder v1.5.1
+   Compiling bitflags v2.13.2
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling async-channel v2.5.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling num_cpus v1.17.0
+   Compiling rustversion v1.0.23
+   Compiling vcpkg v0.2.15
+   Compiling icu_properties_data v2.4.0
+   Compiling zmij v1.0.23
+   Compiling tower-layer v0.3.3
+   Compiling icu_normalizer_data v2.4.0
+   Compiling digest v0.10.7
+   Compiling openssl-sys v0.9.118
+   Compiling http-body-util v0.1.5
+   Compiling aho-corasick v1.1.5
+   Compiling crossbeam-epoch v0.9.21
+   Compiling allocator-api2 v0.2.22
+   Compiling httpdate v1.0.3
+   Compiling regex-syntax v0.8.12
+   Compiling serde_json v1.0.157
+   Compiling cpufeatures v0.2.17
+   Compiling hashbrown v0.16.1
+   Compiling ar_archive_writer v0.5.5
+   Compiling regex-automata v0.4.19
+   Compiling no_std_io2 v0.9.4
+   Compiling zstd-safe v8.4.0
+   Compiling try-lock v0.2.5
+   Compiling fnv v1.0.7
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling atomic-waker v1.1.2
+   Compiling rle-decode-fast v1.0.3
+   Compiling libflate_lz77 v2.3.0
+   Compiling miniz_oxide v0.9.1
+   Compiling want v0.3.2
+   Compiling psm v0.1.32
+   Compiling zerocopy-derive v0.8.66
+   Compiling form_urlencoded v1.2.3
+   Compiling hybrid-array v0.4.16
+   Compiling adler32 v1.2.0
+   Compiling dary_heap v0.3.9
+   Compiling flate2 v1.1.11
+   Compiling stacker v0.1.25
+   Compiling cpufeatures v0.3.2
+   Compiling ipnet v2.12.3
+   Compiling serde_derive v1.0.230
+   Compiling tokio-macros v2.7.2
+   Compiling tracing-attributes v0.1.32
+   Compiling futures-macro v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling futures-util v0.3.34
+   Compiling rand_distr v0.4.3
+   Compiling tracing v0.1.44
+   Compiling smallvec v1.16.6
+   Compiling chrono v0.4.46
+   Compiling zerofrom-derive v0.1.8
+   Compiling parking_lot v0.12.5
+   Compiling tokio v1.54.2
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling popgen-core v0.1.0 (<scratch>/w2-popgen/crates/popgen-core)
+   Compiling displaydoc v0.2.7
+   Compiling async-trait v0.1.92
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling dashmap v6.2.1
+   Compiling tokio-util v0.7.20
+   Compiling h2 v0.4.21
+   Compiling tower v0.5.3
+   Compiling heck v0.5.0
+   Compiling foreign-types-shared v0.1.1
+   Compiling target-lexicon v0.13.6
+   Compiling same-file v1.0.6
+   Compiling openssl v0.10.82
+   Compiling compression-core v0.4.34
+   Compiling base64 v0.22.1
+   Compiling base64 v0.23.1
+   Compiling compression-codecs v0.4.49
+   Compiling walkdir v2.5.1
+   Compiling foreign-types v0.3.2
+   Compiling zstd v0.14.5
+   Compiling openssl-macros v0.1.2
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling crypto-common v0.2.2
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling hyper v1.13.1
+   Compiling block-buffer v0.12.2
+   Compiling icu_provider v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling hyper-util v0.1.22
+   Compiling idna v1.1.0
+   Compiling native-tls v0.2.18
+   Compiling pest_stack_guard v1.0.1
+   Compiling const-oid v0.10.3
+   Compiling parking_lot_core v0.8.6
+   Compiling ryu v1.0.23
+   Compiling serde_urlencoded v0.7.1
+   Compiling digest v0.11.3
+   Compiling url v2.5.9
+   Compiling libflate v2.3.3
+   Compiling async-compression v0.4.54
+   Compiling sha1 v0.10.7
+   Compiling proc-macro-error-attr3 v3.1.1
+   Compiling instant v0.1.13
+   Compiling openssl-probe v0.2.2
+   Compiling unicase v2.10.0
+   Compiling thiserror v1.0.69
+   Compiling mime_guess v2.0.5
+   Compiling proc-macro-error3 v3.1.1
+   Compiling pyo3-build-config v0.29.3
+   Compiling include-flate-compress v0.3.5
+   Compiling tower-http v0.6.11
+   Compiling sha2 v0.11.3
+   Compiling thiserror-impl v1.0.69
+   Compiling regex v1.13.2
+   Compiling encoding_rs v0.8.44
+   Compiling cmake v0.1.58
+   Compiling bit-vec v0.6.3
+   Compiling anyhow v1.0.105
+   Compiling utf8parse v0.2.2
+   Compiling ucd-trie v0.1.8
+   Compiling lazy_static v1.5.1
+   Compiling popgen-runtime v0.1.0 (<scratch>/w2-popgen/crates/popgen-runtime)
+   Compiling anstyle-parse v1.0.1
+   Compiling pest v2.9.7
+   Compiling bit-set v0.5.3
+   Compiling tokio-native-tls v0.3.1
+   Compiling include-flate-codegen v0.3.5
+   Compiling parking_lot v0.11.2
+   Compiling nng-sys v1.4.0-rc.0
+   Compiling fxhash v0.2.1
+   Compiling lru v0.19.2
+   Compiling fs2 v0.4.3
+   Compiling zeroize v1.9.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle v1.0.15
+   Compiling simdutf8 v0.1.5
+   Compiling multiversion_no_op v1.0.0
+   Compiling anstyle-query v1.1.6
+   Compiling core_detect v1.0.0
+   Compiling colorchoice v1.0.6
+   Compiling heapless v0.9.4
+   Compiling data-encoding v2.11.1
+   Compiling utf-8 v0.7.6
+   Compiling include-flate v0.3.5
+   Compiling anstream v1.0.1
+   Compiling rustls-pki-types v1.16.0
+   Compiling sled v0.34.7
+   Compiling pest_meta v2.9.7
+   Compiling hyper-tls v0.6.0
+   Compiling fancy-regex v0.13.0
+   Compiling tungstenite v0.24.0
+   Compiling pyo3-ffi v0.29.3
+   Compiling rust-embed-utils v8.14.0
+   Compiling axum-core v0.5.6
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling bstr v1.14.0
+   Compiling hash32 v0.3.1
+   Compiling headers-core v0.3.0
+   Compiling crossbeam-deque v0.8.8
+   Compiling toml_write v0.1.2
+   Compiling matchit v0.8.4
+   Compiling rustc-hash v1.1.0
+   Compiling clap_lex v1.1.2
+   Compiling winnow v0.7.15
+   Compiling strsim v0.11.1
+   Compiling base64 v0.21.7
+   Compiling tiktoken-rs v0.6.0
+   Compiling clap_builder v4.6.10
+   Compiling toml_edit v0.22.27
+   Compiling axum v0.8.9
+   Compiling headers v0.4.2
+   Compiling rust-embed-impl v8.14.0
+   Compiling tokio-tungstenite v0.24.0
+   Compiling pest_generator v2.9.7
+   Compiling reqwest v0.12.28
+   Compiling axum-core v0.4.5
+   Compiling clap_derive v4.6.9
+   Compiling axum-macros v0.4.2
+   Compiling sha2 v0.10.9
+   Compiling serde_path_to_error v0.1.20
+   Compiling ordered-float v5.5.1
+   Compiling rmp v0.8.15
+   Compiling fixedbitset v0.4.2
+   Compiling either v1.19.0
+   Compiling rayon-core v1.13.0
+   Compiling hex v0.4.3
+   Compiling matchit v0.7.3
+   Compiling rmp-serde v1.3.1
+   Compiling pest_derive v2.9.7
+   Compiling petgraph v0.6.5
+   Compiling rstar v0.14.0
+   Compiling rust-embed v8.14.0
+   Compiling nng v1.0.1
+   Compiling axum-extra v0.12.6
+   Compiling toml v0.8.23
+   Compiling popgen-persist v0.1.0 (<scratch>/w2-popgen/crates/popgen-persist)
+   Compiling pyo3 v0.29.3
+   Compiling pyo3-macros-backend v0.29.3
+   Compiling half v2.7.1
+   Compiling is-docker v0.2.0
+   Compiling ordered-float v4.6.0
+   Compiling rustix v1.1.6
+   Compiling plotters-backend v0.3.7
+   Compiling ciborium-io v0.2.2
+   Compiling ciborium-ll v0.2.2
+   Compiling plotters-svg v0.3.7
+   Compiling is-wsl v0.4.0
+   Compiling popgen-llm v0.1.0 (<scratch>/w2-popgen/crates/popgen-llm)
+   Compiling itertools v0.10.5
+   Compiling sharded-slab v0.1.7
+   Compiling matchers v0.2.0
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling cast v0.3.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling nu-ansi-term v0.50.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling criterion-plot v0.5.0
+   Compiling clap v4.6.10
+   Compiling rayon v1.12.0
+   Compiling plotters v0.3.7
+   Compiling open v5.4.5
+   Compiling axum v0.7.9
+   Compiling ciborium v0.2.2
+   Compiling popgen-world v0.1.0 (<scratch>/w2-popgen/crates/popgen-world)
+   Compiling popgen-dsl v0.1.0 (<scratch>/w2-popgen/crates/popgen-dsl)
+   Compiling popgen-cluster v0.1.0 (<scratch>/w2-popgen/crates/popgen-cluster)
+   Compiling popgen-env v0.1.0 (<scratch>/w2-popgen/crates/popgen-env)
+   Compiling popgen-systems v0.1.0 (<scratch>/w2-popgen/crates/popgen-systems)
+   Compiling tinytemplate v1.2.1
+   Compiling popgen-api v0.1.0 (<scratch>/w2-popgen/crates/popgen-api)
+   Compiling is-terminal v0.4.17
+   Compiling fastrand v2.5.0
+   Compiling oorandom v11.1.5
+   Compiling anes v0.1.6
+   Compiling tempfile v3.27.0
+   Compiling criterion v0.5.1
+   Compiling pyo3-macros v0.29.3
+   Compiling popgen-cli v0.1.0 (<scratch>/w2-popgen/crates/popgen-cli)
+   Compiling popgen-gym v0.1.0 (<scratch>/w2-popgen/crates/popgen-gym)
+warning: unused dependency `axum-extra`
+  --> crates/popgen-api/Cargo.toml:15:1
+   |
+15 | axum-extra = { version = "0.12", features = ["typed-header"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `axum-extra`
+warning: `popgen-api` (manifest) generated 1 warning
+warning: unused dependency `popgen-cluster`
+  --> crates/popgen-cli/Cargo.toml:21:1
+   |
+21 | popgen-cluster = { path = "../popgen-cluster" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `popgen-cluster`
+warning: unused dependency `popgen-dsl`
+  --> crates/popgen-cli/Cargo.toml:17:1
+   |
+17 | popgen-dsl = { path = "../popgen-dsl" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `popgen-dsl`
+warning: `popgen-cli` (manifest) generated 2 warnings
+warning: unused dependency `popgen-persist`
+  --> crates/popgen-cluster/Cargo.toml:11:1
+   |
+11 | popgen-persist = { path = "../popgen-persist" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `popgen-persist`
+warning: `popgen-cluster` (manifest) generated 1 warning
+warning: unused dependency `thiserror`
+  --> crates/popgen-core/Cargo.toml:13:1
+   |
+13 | thiserror.workspace = true
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `popgen-core` (manifest) generated 1 warning
+warning: unused dependency `pest_derive`
+  --> crates/popgen-dsl/Cargo.toml:12:1
+   |
+12 | pest_derive.workspace = true
+   | ^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `pest_derive`
+warning: unused dependency `popgen-core`
+  --> crates/popgen-dsl/Cargo.toml:10:1
+   |
+10 | popgen-core = { path = "../popgen-core" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `popgen-core`
+warning: unused dependency `toml`
+  --> crates/popgen-dsl/Cargo.toml:13:1
+   |
+13 | toml.workspace = true
+   | ^^^^
+   |
+help: consider removing the dependency on `toml`
+warning: `popgen-dsl` (manifest) generated 3 warnings
+warning: unused dependency `tiktoken-rs`
+  --> crates/popgen-llm/Cargo.toml:16:1
+   |
+16 | tiktoken-rs.workspace = true
+   | ^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tiktoken-rs`
+warning: `popgen-llm` (manifest) generated 1 warning
+warning: unused dependency `tokio`
+  --> crates/popgen-persist/Cargo.toml:12:1
+   |
+12 | tokio.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tokio`
+warning: `popgen-persist` (manifest) generated 1 warning
+warning: unused dependency `smallvec`
+  --> crates/popgen-systems/Cargo.toml:12:1
+   |
+12 | smallvec.workspace = true
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `smallvec`
+warning: `popgen-systems` (manifest) generated 1 warning
+    Finished `dev` profile [optimized] target(s) in 3m 44s
+=== RESULT: rust/build -> exit 0 (224s)
+
+=== STEP: rust/clippy
+=== CMD: cargo clippy --workspace --all-targets -- -D warnings
+warning: unused workspace dependency `indexmap`
+  --> Cargo.toml:47:1
+   |
+47 | indexmap = { version = "2", features = ["serde"] }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `indexmap`
+warning: unused workspace dependency `rand_chacha`
+  --> Cargo.toml:75:1
+   |
+75 | rand_chacha = "0.3"
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `rand_chacha`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | authors = ["The Skelf Labs contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:24:1
+   |
+24 | rust-version = "1.90"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 4 warnings
+    Checking cfg-if v1.0.5
+    Checking libc v0.2.191
+    Checking serde_core v1.0.230
+    Checking memchr v2.8.4
+    Checking pin-project-lite v0.2.19
+    Checking bytes v1.12.2
+    Checking scopeguard v1.2.0
+    Checking log v0.4.35
+    Checking lock_api v0.4.14
+    Checking zerocopy v0.8.66
+    Checking futures-core v0.3.34
+    Checking libm v0.2.16
+    Checking tracing-core v0.1.37
+    Checking futures-sink v0.3.34
+    Checking itoa v1.0.19
+    Checking foldhash v0.2.0
+    Checking tracing v0.1.44
+    Checking slab v0.4.12
+    Checking crossbeam-utils v0.8.23
+    Checking futures-channel v0.3.34
+    Checking errno v0.3.15
+    Checking mio v1.2.6
+    Checking socket2 v0.6.7
+    Checking signal-hook-registry v1.4.9
+    Checking getrandom v0.2.17
+    Checking futures-task v0.3.34
+    Checking rand_core v0.6.4
+    Checking futures-io v0.3.34
+    Checking serde v1.0.230
+    Checking equivalent v1.0.3
+    Checking getrandom v0.4.4
+    Checking futures-util v0.3.34
+    Checking num-traits v0.2.19
+    Checking iana-time-zone v0.1.65
+    Checking once_cell v1.21.4
+    Checking uuid v1.29.3
+    Checking thiserror v2.0.21
+    Checking typenum v1.20.1
+    Checking http v1.6.0
+    Checking stable_deref_trait v1.2.1
+    Checking smallvec v1.16.6
+    Checking chrono v0.4.46
+    Checking parking_lot_core v0.9.12
+    Checking parking_lot v0.12.5
+    Checking tokio v1.54.2
+    Checking zerofrom v0.1.8
+    Checking crc32fast v1.5.6
+    Checking hashbrown v0.17.2
+    Checking yoke v0.8.4
+    Checking zerovec v0.11.9
+    Checking http-body v1.1.0
+    Checking parking v2.2.1
+    Checking event-listener v5.4.2
+    Checking indexmap v2.15.0
+    Checking ppv-lite86 v0.2.21
+    Checking generic-array v0.14.7
+    Checking sync_wrapper v1.0.3
+    Checking rand_chacha v0.3.1
+    Checking percent-encoding v2.3.2
+    Checking tower-service v0.3.3
+    Checking tinystr v0.8.5
+    Checking rand v0.8.8
+    Checking event-listener-strategy v0.5.4
+    Checking futures-executor v0.3.34
+    Checking concurrent-queue v2.5.0
+    Checking litemap v0.8.3
+    Checking hashbrown v0.14.5
+    Checking writeable v0.6.4
+    Checking bitflags v2.13.2
+    Checking utf_types v1.0.0
+    Checking byteorder v1.5.1
+    Checking icu_locale_core v2.4.0
+    Checking utf8_iter v1.1.0
+    Checking rand_distr v0.4.3
+    Checking async-channel v2.5.0
+    Checking futures v0.3.34
+    Checking crypto-common v0.1.7
+    Checking dashmap v6.2.1
+    Checking block-buffer v0.10.4
+    Checking potential_utf v0.1.6
+    Checking zerotrie v0.2.5
+    Checking num_cpus v1.17.0
+    Checking popgen-core v0.1.0 (<scratch>/w2-popgen/crates/popgen-core)
+    Checking tower-layer v0.3.3
+    Checking mime v0.3.18
+    Checking icu_collections v2.4.0
+    Checking digest v0.10.7
+    Checking httparse v1.10.1
+    Checking http-body-util v0.1.5
+    Checking aho-corasick v1.1.5
+    Checking icu_provider v2.4.0
+    Checking regex-syntax v0.8.12
+    Checking cpufeatures v0.2.17
+    Checking httpdate v1.0.3
+    Checking icu_normalizer_data v2.4.0
+    Checking zmij v1.0.23
+    Checking icu_properties_data v2.4.0
+    Checking atomic-waker v1.1.2
+    Checking fnv v1.0.7
+    Checking try-lock v0.2.5
+    Checking adler2 v2.0.1
+    Checking simd-adler32 v0.3.10
+    Checking want v0.3.2
+    Checking serde_json v1.0.157
+    Checking icu_properties v2.4.0
+    Checking miniz_oxide v0.9.1
+    Checking icu_normalizer v2.4.0
+    Checking crossbeam-epoch v0.9.21
+    Checking form_urlencoded v1.2.3
+    Checking flate2 v1.1.11
+    Checking foreign-types-shared v0.1.1
+    Checking base64 v0.22.1
+    Checking allocator-api2 v0.2.22
+    Checking ipnet v2.12.3
+    Checking compression-core v0.4.34
+    Checking base64 v0.23.1
+    Checking idna_adapter v1.2.2
+    Checking compression-codecs v0.4.49
+    Checking idna v1.1.0
+    Checking regex-automata v0.4.19
+    Checking hashbrown v0.16.1
+    Checking foreign-types v0.3.2
+    Checking openssl-sys v0.9.118
+    Checking zstd-sys v2.2.0+zstd.1.6.0
+    Checking hybrid-array v0.4.16
+    Checking no_std_io2 v0.9.4
+    Checking ryu v1.0.23
+    Checking rle-decode-fast v1.0.3
+    Checking serde_urlencoded v0.7.1
+    Checking libflate_lz77 v2.3.0
+    Checking zstd-safe v8.4.0
+    Checking url v2.5.9
+    Checking openssl v0.10.82
+    Checking sha1 v0.10.7
+    Checking tokio-util v0.7.20
+    Checking popgen-runtime v0.1.0 (<scratch>/w2-popgen/crates/popgen-runtime)
+    Checking tower v0.5.3
+    Checking async-compression v0.4.54
+    Checking instant v0.1.13
+    Checking openssl-probe v0.2.2
+    Checking dary_heap v0.3.9
+    Checking adler32 v1.2.0
+    Checking same-file v1.0.6
+    Checking libflate v2.3.3
+    Checking h2 v0.4.21
+    Checking walkdir v2.5.1
+    Checking tower-http v0.6.11
+    Checking parking_lot_core v0.8.6
+    Checking zstd v0.14.5
+    Checking block-buffer v0.12.2
+    Checking crypto-common v0.2.2
+    Checking const-oid v0.10.3
+    Checking lazy_static v1.5.1
+    Checking utf8parse v0.2.2
+    Checking bit-vec v0.6.3
+    Checking anstyle-parse v1.0.1
+    Checking regex v1.13.2
+    Checking bit-set v0.5.3
+    Checking thiserror v1.0.69
+    Checking include-flate-compress v0.3.5
+    Checking parking_lot v0.11.2
+    Checking cpufeatures v0.3.2
+    Checking psm v0.1.32
+    Checking fxhash v0.2.1
+    Checking lru v0.19.2
+    Checking fs2 v0.4.3
+    Checking digest v0.11.3
+    Checking core_detect v1.0.0
+    Checking is_terminal_polyfill v1.70.2
+    Checking data-encoding v2.11.1
+    Checking anstyle v1.0.15
+    Checking anstyle-query v1.1.6
+    Checking colorchoice v1.0.6
+    Checking simdutf8 v0.1.5
+    Checking zeroize v1.9.2
+    Checking utf-8 v0.7.6
+    Checking anstream v1.0.1
+    Checking encoding_rs v0.8.44
+    Checking tungstenite v0.24.0
+    Checking rustls-pki-types v1.16.0
+    Checking native-tls v0.2.18
+    Checking sha2 v0.11.3
+    Checking tokio-native-tls v0.3.1
+    Checking sled v0.34.7
+    Checking stacker v0.1.25
+    Checking include-flate v0.3.5
+    Checking fancy-regex v0.13.0
+    Checking anyhow v1.0.105
+    Checking bstr v1.14.0
+    Checking axum-core v0.5.6
+    Checking hash32 v0.3.1
+    Checking headers-core v0.3.0
+    Checking serde_spanned v0.6.9
+    Checking toml_datetime v0.6.11
+    Checking hyper v1.13.1
+    Checking rustc-hash v1.1.0
+    Checking base64 v0.21.7
+    Checking winnow v0.7.15
+    Checking toml_write v0.1.2
+    Checking clap_lex v1.1.2
+    Checking strsim v0.11.1
+    Checking matchit v0.8.4
+    Checking clap_builder v4.6.10
+    Checking tiktoken-rs v0.6.0
+    Checking axum v0.8.9
+    Checking headers v0.4.2
+    Checking heapless v0.9.4
+    Checking hyper-util v0.1.22
+    Checking rust-embed-utils v8.14.0
+    Checking nng-sys v1.4.0-rc.0
+    Checking pest_stack_guard v1.0.1
+    Checking tokio-tungstenite v0.24.0
+    Checking toml_edit v0.22.27
+    Checking axum-core v0.4.5
+    Checking sha2 v0.10.9
+    Checking ordered-float v5.5.1
+    Checking rmp v0.8.15
+    Checking serde_path_to_error v0.1.20
+    Checking fixedbitset v0.4.2
+    Checking hyper-tls v0.6.0
+    Checking matchit v0.7.3
+    Checking unicase v2.10.0
+    Checking reqwest v0.12.28
+    Checking either v1.19.0
+    Checking hex v0.4.3
+    Checking ucd-trie v0.1.8
+    Checking mime_guess v2.0.5
+    Checking pest v2.9.7
+    Checking petgraph v0.6.5
+    Checking toml v0.8.23
+    Checking axum-extra v0.12.6
+    Checking axum v0.7.9
+    Checking rmp-serde v1.3.1
+    Checking rstar v0.14.0
+    Checking clap v4.6.10
+    Checking rust-embed v8.14.0
+    Checking nng v1.0.1
+    Checking popgen-persist v0.1.0 (<scratch>/w2-popgen/crates/popgen-persist)
+    Checking crossbeam-deque v0.8.8
+    Checking half v2.7.1
+    Checking ordered-float v4.6.0
+    Checking is-docker v0.2.0
+    Checking plotters-backend v0.3.7
+    Checking ciborium-io v0.2.2
+    Checking plotters-svg v0.3.7
+    Checking is-wsl v0.4.0
+    Checking rayon-core v1.13.0
+    Checking ciborium-ll v0.2.2
+    Checking popgen-llm v0.1.0 (<scratch>/w2-popgen/crates/popgen-llm)
+    Checking itertools v0.10.5
+    Checking pyo3-ffi v0.29.3
+    Checking matchers v0.2.0
+    Checking sharded-slab v0.1.7
+    Checking tracing-log v0.2.0
+    Checking thread_local v1.1.10
+    Checking nu-ansi-term v0.50.3
+    Checking cast v0.3.0
+    Checking linux-raw-sys v0.12.1
+    Checking pyo3 v0.29.3
+    Checking tracing-subscriber v0.3.23
+    Checking criterion-plot v0.5.0
+    Checking rustix v1.1.6
+    Checking rayon v1.12.0
+    Checking ciborium v0.2.2
+    Checking popgen-world v0.1.0 (<scratch>/w2-popgen/crates/popgen-world)
+    Checking plotters v0.3.7
+    Checking open v5.4.5
+    Checking popgen-dsl v0.1.0 (<scratch>/w2-popgen/crates/popgen-dsl)
+    Checking popgen-cluster v0.1.0 (<scratch>/w2-popgen/crates/popgen-cluster)
+    Checking popgen-env v0.1.0 (<scratch>/w2-popgen/crates/popgen-env)
+    Checking tinytemplate v1.2.1
+    Checking popgen-systems v0.1.0 (<scratch>/w2-popgen/crates/popgen-systems)
+    Checking is-terminal v0.4.17
+    Checking fastrand v2.5.0
+    Checking oorandom v11.1.5
+    Checking anes v0.1.6
+error: this `if` guard returns a bool literal and is followed by another
+  --> crates/popgen-systems/src/demographics/fertility.rs:71:9
+   |
+71 | /         if get_property_bool(state, "pregnant").unwrap_or(false) {
+72 | |             return false;
+...  |
+75 | |         true
+   | |____________^ help: you can reduce it to: `!get_property_bool(state, "pregnant").unwrap_or(false)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_bool
+   = note: `-D clippy::needless-bool` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::needless_bool)]`
+
+    Checking popgen-api v0.1.0 (<scratch>/w2-popgen/crates/popgen-api)
+error: could not compile `popgen-systems` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+=== RESULT: rust/clippy -> exit 101 (30s)
+
+=== STEP: rust/test
+=== CMD: cargo test --workspace --no-fail-fast
+warning: unused workspace dependency `indexmap`
+  --> Cargo.toml:47:1
+   |
+47 | indexmap = { version = "2", features = ["serde"] }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `indexmap`
+warning: unused workspace dependency `rand_chacha`
+  --> Cargo.toml:75:1
+   |
+75 | rand_chacha = "0.3"
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `rand_chacha`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | authors = ["The Skelf Labs contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:24:1
+   |
+24 | rust-version = "1.90"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 4 warnings
+warning: unused dependency `axum-extra`
+  --> crates/popgen-api/Cargo.toml:15:1
+   |
+15 | axum-extra = { version = "0.12", features = ["typed-header"] }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `axum-extra`
+warning: `popgen-api` (manifest) generated 1 warning
+warning: unused dependency `popgen-cluster`
+  --> crates/popgen-cli/Cargo.toml:21:1
+   |
+21 | popgen-cluster = { path = "../popgen-cluster" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `popgen-cluster`
+warning: unused dependency `popgen-dsl`
+  --> crates/popgen-cli/Cargo.toml:17:1
+   |
+17 | popgen-dsl = { path = "../popgen-dsl" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `popgen-dsl`
+warning: `popgen-cli` (manifest) generated 2 warnings
+warning: unused dependency `popgen-persist`
+  --> crates/popgen-cluster/Cargo.toml:11:1
+   |
+11 | popgen-persist = { path = "../popgen-persist" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `popgen-persist`
+warning: `popgen-cluster` (manifest) generated 1 warning
+warning: unused dependency `thiserror`
+  --> crates/popgen-core/Cargo.toml:13:1
+   |
+13 | thiserror.workspace = true
+   | ^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `thiserror`
+warning: `popgen-core` (manifest) generated 1 warning
+warning: unused dependency `pest_derive`
+  --> crates/popgen-dsl/Cargo.toml:12:1
+   |
+12 | pest_derive.workspace = true
+   | ^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `pest_derive`
+warning: unused dependency `popgen-core`
+  --> crates/popgen-dsl/Cargo.toml:10:1
+   |
+10 | popgen-core = { path = "../popgen-core" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `popgen-core`
+warning: unused dependency `toml`
+  --> crates/popgen-dsl/Cargo.toml:13:1
+   |
+13 | toml.workspace = true
+   | ^^^^
+   |
+help: consider removing the dependency on `toml`
+warning: `popgen-dsl` (manifest) generated 3 warnings
+warning: unused dependency `tiktoken-rs`
+  --> crates/popgen-llm/Cargo.toml:16:1
+   |
+16 | tiktoken-rs.workspace = true
+   | ^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tiktoken-rs`
+warning: `popgen-llm` (manifest) generated 1 warning
+warning: unused dependency `tokio`
+  --> crates/popgen-persist/Cargo.toml:12:1
+   |
+12 | tokio.workspace = true
+   | ^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tokio`
+warning: `popgen-persist` (manifest) generated 1 warning
+warning: unused dependency `smallvec`
+  --> crates/popgen-systems/Cargo.toml:12:1
+   |
+12 | smallvec.workspace = true
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `smallvec`
+warning: `popgen-systems` (manifest) generated 1 warning
+    Finished `test` profile [optimized] target(s) in 0.31s
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-api/03f89237ae9ac1db/out/popgen_api-03f89237ae9ac1db)
+
+running 9 tests
+test circuit::tests::test_circuit_closes_after_successes ... ok
+test circuit::tests::test_circuit_opens_after_failures ... ok
+test embedded::tests::test_cache_control ... ok
+test state_machine::tests::test_error_recovery ... ok
+test state_machine::tests::test_full_lifecycle ... ok
+test state_machine::tests::test_invalid_transition_running_to_start ... ok
+test state_machine::tests::test_start_transition ... ok
+test websocket::viewport::tests::test_lod_levels ... ok
+test websocket::viewport::tests::test_delta_computation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (<scratch>/w2-target/debug/build/popgen-cli/0ccbad8a1ef48c89/out/popgen-0ccbad8a1ef48c89)
+
+running 5 tests
+test metrics::tests::js_identical_is_zero_and_disjoint_is_one ... ok
+test scenario::tests::rejects_unknown_template ... ok
+test scenario::tests::parses_population_with_templates ... ok
+test metrics::tests::l1_basic ... ok
+test scenario::tests::parses_minimal_scenario ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-cluster/6073fb18697de44a/out/popgen_cluster-6073fb18697de44a)
+
+running 7 tests
+test coordinator::server::tests::test_handle_register ... ok
+test region::partition::tests::test_region_manager ... ok
+test worker::client::tests::test_rand_worker_id ... ok
+test tests::test_basic_types ... ok
+test region::partition::tests::test_region_contains ... ok
+test message::protocol::tests::test_response_roundtrip ... ok
+test message::protocol::tests::test_request_roundtrip ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-core/2e58360911af0693/out/popgen_core-2e58360911af0693)
+
+running 6 tests
+test generator::placement::tests::test_deterministic_placement ... ok
+test generator::config::tests::test_activity_matrix ... ok
+test generator::config::tests::test_age_distribution_sample ... ok
+test generator::config::tests::test_adjust_for_agent ... ok
+test generator::placement::tests::test_agent_generation ... ok
+test generator::placement::tests::test_agent_placer ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-dsl/07b26ee374fe01e5/out/popgen_dsl-07b26ee374fe01e5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-env/7b53615c72cf20dd/out/popgen_env-7b53615c72cf20dd)
+
+running 6 tests
+test tests::episode_ends_at_the_horizon ... ok
+test tests::invalid_inputs_are_errors ... ok
+test tests::predicted_partner_is_the_partner_the_runtime_records ... ok
+test tests::wellbeing_reward_is_the_focal_mean_need ... ok
+test tests::scripted_backgrounds_behave_as_named ... ok
+test tests::same_seed_and_actions_replay_exactly ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-llm/a2655392cd8aaf8f/out/popgen_llm-a2655392cd8aaf8f)
+
+running 25 tests
+test rate_limiter::tests::test_rate_limiter_respects_tpm ... ok
+test archetype::tests::assignment_is_order_independent ... ok
+test provider::mock::tests::test_mock_provider ... ok
+test provider::mock::tests::test_mock_provider_failure ... ok
+test prompt::tests::test_format_messages ... ok
+test provider::openai::tests::test_validate_config ... ok
+test prompt::tests::test_estimate_tokens ... ok
+test cache::tests::test_cache_put_get ... ok
+test archetype::tests::separates_two_obvious_groups ... ok
+test cache::tests::test_key_generation ... ok
+test cache::tests::test_cache_stats ... ok
+test cache::tests::test_cache_miss ... ok
+test rate_limiter::tests::test_rate_limiter_respects_rpm ... ok
+test rate_limiter::tests::test_rate_limiter_allows_initial_requests ... ok
+test provider::ollama::tests::test_validate_config ... ok
+test service::tests::test_mock_service ... ok
+test routing::tests::budget_caps_full_calls ... ok
+test routing::tests::threshold_policy_reaches_all_tiers ... ok
+test service::tests::test_parse_minimal_decision ... ok
+test service::tests::test_parse_decision ... ok
+test rate_limiter::tests::test_stats ... ok
+test routing::tests::t2_batches_into_few_calls ... ok
+test tests::test_create_provider_openai ... ok
+test tests::test_create_provider_ollama ... ok
+test provider::ollama::tests::test_convert_messages ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/routing_e2e.rs (<scratch>/w2-target/debug/build/popgen-llm/72d16498164a432c/out/routing_e2e-72d16498164a432c)
+
+running 2 tests
+test routed_sim_applies_llm_decisions ... ok
+test no_router_falls_back_to_heuristic ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-persist/ba93b862ed81096c/out/popgen_persist-ba93b862ed81096c)
+
+running 7 tests
+test wal::entry::tests::test_roundtrip ... ok
+test wal::log::tests::test_wal_append_and_read ... ok
+test sled::database::tests::test_agent_storage ... ok
+test snapshot::manager::tests::test_snapshot_lifecycle ... ok
+test tests::test_storage_basic ... ok
+test sled::database::tests::test_metadata ... ok
+test tests::test_storage_recovery ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-runtime/a941723d211941f3/out/popgen_runtime-a941723d211941f3)
+
+running 31 tests
+test actor::agent::tests::movement_is_reproducible_under_equal_seeds ... ok
+test actor::dyadic::tests::recent_with_filters_and_orders ... ok
+test actor::pool::tests::test_pool_remove ... ok
+test integration::plugin::tests::test_execution_order ... ok
+test state::sync::tests::test_state_sync_status ... ok
+test event::router::tests::test_find_affected_relationship_change ... ok
+test event::router::tests::test_find_affected_conversation ... ok
+test event::router::tests::test_route_to_specific_agents ... ok
+test event::bus::tests::test_event_bus_publish_subscribe ... ok
+test actor::dyadic::tests::ring_buffer_caps_size ... ok
+test state::sync::tests::test_state_sync_with_callback ... ok
+test event::bus::tests::test_event_bus_history_since ... ok
+test integration::plugin::tests::test_unregister_plugin ... ok
+test integration::world::tests::test_noop_world_query ... ok
+test integration::world::tests::test_unloaded_world ... ok
+test integration::llm::tests::test_noop_batch_decide ... ok
+test actor::pool::tests::test_pool_insert_get ... ok
+test tests::test_spawn_agent ... ok
+test integration::plugin::tests::test_disable_enable_plugin ... ok
+test integration::llm::tests::test_noop_llm_service ... ok
+test control::tests::test_control_handle_state ... ok
+test state::store::tests::test_store_count ... ok
+test integration::plugin::tests::test_register_plugin ... ok
+test scheduler::tick::tests::test_tick_loop_step ... ok
+test event::bus::tests::test_event_bus_history ... ok
+test tests::test_runtime_builder ... ok
+test tests::test_runtime_handle ... ok
+test integration::world::tests::test_noop_find_path ... ok
+test state::store::tests::test_store_exists ... ok
+test tests::test_remove_agent ... ok
+test scheduler::tick::tests::test_tick_loop_pause_resume ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-systems/e2dd035041ccc06f/out/popgen_systems-e2dd035041ccc06f)
+
+running 23 tests
+test common::tests::test_age_adjusted_probability ... ok
+test common::tests::test_annual_to_daily ... ok
+test common::tests::test_check_probability ... ok
+test common::tests::test_life_stages ... ok
+test crime::justice::tests::test_release_from_prison ... ok
+test crime::offenses::tests::test_theft_risk ... ok
+test common::tests::test_system_rng_is_deterministic ... ok
+test crime::offenses::tests::test_assault_risk ... ok
+test demographics::mortality::tests::test_mortality_rate_calculation ... ok
+test demographics::aging::tests::test_aging_on_birthday ... ok
+test demographics::fertility::tests::test_fertility_rate_calculation ... ok
+test economy::income::tests::test_expenses_when_unemployed ... ok
+test demographics::mortality::tests::test_infant_mortality ... ok
+test economy::income::tests::test_income_when_employed ... ok
+test crime::justice::tests::test_sentence_countdown ... ok
+test relationships::closeness::tests::test_relationship_check ... ok
+test mental_health::depression::tests::test_depression_risk ... ok
+test relationships::trust::tests::test_interaction_check ... ok
+test relationships::closeness::tests::test_closeness_decay ... ok
+test tests::test_default_registry ... ok
+test tests::test_custom_registry ... ok
+test economy::employment::tests::test_employment_eligibility ... ok
+test mental_health::anxiety::tests::test_anxiety_risk ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<scratch>/w2-target/debug/build/popgen-world/80cc527b644e6212/out/popgen_world-80cc527b644e6212)
+
+running 55 tests
+test generator::config::tests::test_building_config_total ... ok
+test generator::buildings::tests::test_get_all_buildings ... ok
+test generator::layout::tests::test_districts_layout ... ok
+test generator::layout::tests::test_grid_layout ... ok
+test generator::config::tests::test_layout_from_str ... ok
+test generator::buildings::tests::test_building_placer ... ok
+test generator::layout::tests::test_organic_layout ... ok
+test generator::roads::tests::test_find_nearest_road ... ok
+test generator::roads::tests::test_road_network_builder ... ok
+test graph::world_graph::tests::test_nodes_by_type ... ok
+test graph::world_graph::tests::test_add_edge ... ok
+test location::tracker::tests::test_move_nonexistent_agent ... ok
+test location::tracker::tests::test_place_agent ... ok
+test location::tracker::tests::test_remove_agent ... ok
+test pathfinding::cache::tests::test_stats ... ok
+test pathfinding::astar::tests::test_adjacent_nodes ... ok
+test pathfinding::cache::tests::test_lru_eviction ... ok
+test query::tests::test_world_query_agents_at ... ok
+test pathfinding::astar::tests::test_no_path ... ok
+test pathfinding::cache::tests::test_invalidate ... ok
+test pathfinding::astar::tests::test_diagonal_path ... ok
+test location::tracker::tests::test_multiple_agents ... ok
+test pathfinding::astar::tests::test_node_not_found ... ok
+test location::tracker::tests::test_capacity_limit ... ok
+test pathfinding::cache::tests::test_insert_and_get ... ok
+test generator::tests::test_world_generator_organic ... ok
+test graph::world_graph::tests::test_add_node ... ok
+test graph::world_graph::tests::test_create_node ... ok
+test generator::tests::test_world_generator_default ... ok
+test location::tracker::tests::test_move_agent ... ok
+test pathfinding::astar::tests::test_same_node ... ok
+test generator::tests::test_world_generator_radial ... ok
+test pathfinding::cache::tests::test_cache_miss ... ok
+test query::tests::test_world_query_get_node ... ok
+test spatial::index::tests::test_cross_cell_nearby ... ok
+test spatial::index::tests::test_get_position ... ok
+test spatial::index::tests::test_in_bounds ... ok
+test spatial::index::tests::test_insert_and_nearby ... ok
+test tests::test_location_tracking ... ok
+test tests::test_world_bounds ... ok
+test tests::test_generate_grid ... ok
+test spatial::index::tests::test_remove ... ok
+test tests::test_nearby_nodes ... ok
+test spatial::index::tests::test_update ... ok
+test tests::test_path_caching ... ok
+test tests::test_add_nodes_and_connect ... ok
+test tests::test_create_world ... ok
+test generator::config::tests::test_default_config ... ok
+test tests::test_pathfinding ... ok
+test query::tests::test_world_query_world_bounds ... ok
+test generator::tests::test_world_generator_grid ... ok
+test generator::layout::tests::test_radial_layout ... ok
+test generator::tests::test_world_generator_deterministic ... ok
+test query::tests::test_world_query_nodes_by_type ... ok
+test query::tests::test_world_query_find_path ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests popgen_api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_cluster
+
+running 1 test
+test crates/popgen-cluster/src/lib.rs - (line 28) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_core
+
+running 1 test
+test crates/popgen-core/src/generator/mod.rs - generator (line 8) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+   Doc-tests popgen_dsl
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_env
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_llm
+
+running 1 test
+test crates/popgen-llm/src/lib.rs - (line 12) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_persist
+
+running 1 test
+test crates/popgen-persist/src/lib.rs - (line 23) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_runtime
+
+running 1 test
+test crates/popgen-runtime/src/lib.rs - (line 13) ... ignored
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_systems
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests popgen_world
+
+running 2 tests
+test crates/popgen-world/src/lib.rs - (line 11) ... ok
+test crates/popgen-world/src/generator/mod.rs - generator (line 8) ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+=== RESULT: rust/test -> exit 0 (2s)
+
+=== STEP: rust/validate-scenarios
+=== CMD: cargo run -p popgen-cli -- validate examples/*/scenario.toml
+warning: unused workspace dependency `indexmap`
+  --> Cargo.toml:47:1
+   |
+47 | indexmap = { version = "2", features = ["serde"] }
+   | ^^^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `indexmap`
+warning: unused workspace dependency `rand_chacha`
+  --> Cargo.toml:75:1
+   |
+75 | rand_chacha = "0.3"
+   | ^^^^^^^^^^^
+   |
+help: consider removing the workspace dependency `rand_chacha`
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | authors = ["The Skelf Labs contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `rust-version` in `workspace.package`
+  --> Cargo.toml:24:1
+   |
+24 | rust-version = "1.90"
+   | ^^^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.rust-version`
+warning: workspace (manifest) generated 4 warnings
+   Compiling serde v1.0.230
+   Compiling num-traits v0.2.19
+   Compiling zerocopy v0.8.66
+   Compiling syn v2.0.119
+   Compiling bitflags v2.13.2
+   Compiling openssl v0.10.82
+   Compiling ordered-float v5.5.1
+   Compiling rmp v0.8.15
+   Compiling ordered-float v4.6.0
+   Compiling smallvec v1.16.6
+   Compiling chrono v0.4.46
+   Compiling serde_urlencoded v0.7.1
+   Compiling parking_lot_core v0.9.12
+   Compiling icu_normalizer v2.4.0
+   Compiling parking_lot v0.12.5
+   Compiling tokio v1.54.2
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling native-tls v0.2.18
+   Compiling url v2.5.9
+   Compiling rand_distr v0.4.3
+   Compiling dashmap v6.2.1
+   Compiling tokio-util v0.7.20
+   Compiling popgen-core v0.1.0 (<scratch>/w2-popgen/crates/popgen-core)
+   Compiling h2 v0.4.21
+   Compiling tower v0.5.3
+   Compiling async-compression v0.4.54
+   Compiling parking_lot_core v0.8.6
+   Compiling parking_lot v0.11.2
+   Compiling tower-http v0.6.11
+   Compiling popgen-runtime v0.1.0 (<scratch>/w2-popgen/crates/popgen-runtime)
+   Compiling tokio-native-tls v0.3.1
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling toml_edit v0.22.27
+   Compiling sled v0.34.7
+   Compiling hyper v1.13.1
+   Compiling hyper-util v0.1.22
+   Compiling axum v0.8.9
+   Compiling hyper-tls v0.6.0
+   Compiling popgen-persist v0.1.0 (<scratch>/w2-popgen/crates/popgen-persist)
+   Compiling reqwest v0.12.28
+   Compiling axum-extra v0.12.6
+   Compiling toml v0.8.23
+   Compiling tiktoken-rs v0.6.0
+   Compiling rstar v0.14.0
+   Compiling rmp-serde v1.3.1
+   Compiling popgen-llm v0.1.0 (<scratch>/w2-popgen/crates/popgen-llm)
+   Compiling popgen-dsl v0.1.0 (<scratch>/w2-popgen/crates/popgen-dsl)
+   Compiling popgen-cluster v0.1.0 (<scratch>/w2-popgen/crates/popgen-cluster)
+   Compiling popgen-world v0.1.0 (<scratch>/w2-popgen/crates/popgen-world)
+   Compiling popgen-systems v0.1.0 (<scratch>/w2-popgen/crates/popgen-systems)
+   Compiling tracing-subscriber v0.3.23
+   Compiling thiserror-impl v1.0.69
+   Compiling axum-macros v0.4.2
+   Compiling rust-embed-impl v8.14.0
+   Compiling rust-embed v8.14.0
+   Compiling thiserror v1.0.69
+   Compiling tungstenite v0.24.0
+   Compiling tokio-tungstenite v0.24.0
+   Compiling axum v0.7.9
+   Compiling popgen-api v0.1.0 (<scratch>/w2-popgen/crates/popgen-api)
+   Compiling popgen-cli v0.1.0 (<scratch>/w2-popgen/crates/popgen-cli)
+warning: unused dependency `popgen-cluster`
+  --> crates/popgen-cli/Cargo.toml:21:1
+   |
+21 | popgen-cluster = { path = "../popgen-cluster" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `popgen-cluster`
+warning: unused dependency `popgen-dsl`
+  --> crates/popgen-cli/Cargo.toml:17:1
+   |
+17 | popgen-dsl = { path = "../popgen-dsl" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+help: consider removing the dependency on `popgen-dsl`
+warning: `popgen-cli` (manifest) generated 2 warnings
+    Finished `dev` profile [optimized] target(s) in 1m 35s
+     Running `<scratch>/w2-target/debug/popgen validate examples/calibration/scenario.toml examples/experiment/scenario.toml examples/society_norms/scenario.toml examples/society_prosocial/scenario.toml examples/society_reciprocity_2action/scenario.toml examples/society_reciprocity_adv25/scenario.toml examples/society_reciprocity_adv75/scenario.toml examples/society_reciprocity_adversarial/scenario.toml examples/society_reciprocity_framing_adversarial/scenario.toml examples/society_reciprocity_framing_fair/scenario.toml examples/society_reciprocity_framing_maximise/scenario.toml examples/society_reciprocity_framing_neutral/scenario.toml examples/society_reciprocity_framing_strategic/scenario.toml examples/society_reciprocity_grim/scenario.toml examples/society_reciprocity/scenario.toml examples/society_reciprocity_wsls/scenario.toml examples/society_scarcity/scenario.toml examples/society/scenario.toml examples/town/scenario.toml examples/village/scenario.toml`
+[2m2026-12-17T00:41:47.104930Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m PopGen v0.1.0
+[2m2026-12-17T00:41:47.105267Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/calibration/scenario.toml — 'Calibration', 0 template(s), 1000 agent(s)
+[2m2026-12-17T00:41:47.105440Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/experiment/scenario.toml — 'Routing experiment', 3 template(s), 12 agent(s)
+[2m2026-12-17T00:41:47.108325Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_norms/scenario.toml — 'Society norms', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.108523Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_prosocial/scenario.toml — 'Society (prosocial)', 0 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.108756Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_2action/scenario.toml — 'Society reciprocity (adv, 2-action menu)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.108980Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_adv25/scenario.toml — 'Society reciprocity (adv 25%)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109100Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_adv75/scenario.toml — 'Society reciprocity (adv 75%)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109321Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_adversarial/scenario.toml — 'Society reciprocity (adversarial)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109452Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_framing_adversarial/scenario.toml — 'Society reciprocity (adv, prompt-framing: adversarial)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109573Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_framing_fair/scenario.toml — 'Society reciprocity (adv, prompt-framing: fair)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109690Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_framing_maximise/scenario.toml — 'Society reciprocity (adv, prompt-framing: maximise)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109809Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_framing_neutral/scenario.toml — 'Society reciprocity (adv, prompt-framing: neutral)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.109933Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_framing_strategic/scenario.toml — 'Society reciprocity (adv, prompt-framing: strategic)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.110048Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_grim/scenario.toml — 'Society reciprocity (grim-trigger adversary)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.110251Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity/scenario.toml — 'Society reciprocity', 2 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.110374Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_reciprocity_wsls/scenario.toml — 'Society reciprocity (WSLS adversary)', 3 template(s), 16 agent(s)
+[2m2026-12-17T00:41:47.110496Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society_scarcity/scenario.toml — 'Society (scarcity)', 3 template(s), 30 agent(s)
+[2m2026-12-17T00:41:47.110615Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/society/scenario.toml — 'Society', 3 template(s), 30 agent(s)
+[2m2026-12-17T00:41:47.110693Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/town/scenario.toml — 'Town', 1 template(s), 500 agent(s)
+[2m2026-12-17T00:41:47.110785Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m OK   examples/village/scenario.toml — 'Village', 2 template(s), 100 agent(s)
+[2m2026-12-17T00:41:47.110790Z[0m [32m INFO[0m [2mpopgen[0m[2m:[0m All 20 file(s) valid
+=== RESULT: rust/validate-scenarios -> exit 0 (96s)
+
+=== STEP: licenses/cargo-deny
+=== CMD: cargo deny check licenses
+licenses ok
+=== RESULT: licenses/cargo-deny -> exit 0 (1s)
+
+=== STEP: python-3.10/fresh-venv-install
+=== CMD: uv venv -q -p 3.10 --seed <tmp>/py3.10 && . <tmp>/py3.10/bin/activate && python --version && pip install -q './crates/popgen-gym[test]'
+Python 3.10.21
+=== RESULT: python-3.10/fresh-venv-install -> exit 0 (75s)
+
+=== STEP: python-3.10/pytest
+=== CMD: . <tmp>/py3.10/bin/activate && python -m pytest -q crates/popgen-gym/python/tests
+.........................                                                [100%]
+25 passed in 1.66s
+=== RESULT: python-3.10/pytest -> exit 0 (3s)
+
+=== STEP: python-3.10/quickstart
+=== CMD: . <tmp>/py3.10/bin/activate && python examples/python/quickstart.py
+tit-for-tat: return 504 over 200 ticks
+=== RESULT: python-3.10/quickstart -> exit 0 (0s)
+
+=== STEP: python-3.10/bench-smoke
+=== CMD: . <tmp>/py3.10/bin/activate && python crates/popgen-gym/benchmark.py --seeds 2 --horizon 30 --jobs 2 --out-dir <tmp>/bench3.10
+# Popgen/*-v0 baselines
+
+Generated by `benchmark.py` at commit `204e9ee` on 2026-12-17 (Python 3.10.21, popgen-gym 0.1.0). **Horizon overridden to 30: not the registered tasks.**
+
+Mean ± 95% CI (Student t) of the episode return over n = 2 seeds (1000–1001) per cell. Paired differences use the same seeds.
+
+### Popgen/Wellbeing-v0 (easy, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs greedy (paired) | final mean need |
+|---|---|---|---|---|---|
+| random | 14.8 ± 13.0 | 0.493 ± 0.435 | — | -2.1 ± 0.3 (p=0.0077) | 0.525 ± 0.078 |
+| sim_heuristic | 15.2 ± 24.9 | 0.508 ± 0.830 | +0.4 ± 11.9 (p=0.72) | -1.6 ± 11.5 (p=0.33) | 0.556 ± 0.700 |
+| most_urgent | 15.2 ± 24.9 | 0.508 ± 0.830 | +0.4 ± 11.9 (p=0.72) | -1.6 ± 11.5 (p=0.33) | 0.556 ± 0.700 |
+| greedy | 16.9 ± 13.4 | 0.562 ± 0.445 | +2.1 ± 0.3 (p=0.0077) | — | 0.627 ± 0.367 |
+
+- Discrimination: best heuristic `greedy` beats random by +2.1 ± 0.3 (paired, p=0.0077, 2/2 seeds).
+
+### Popgen/Reciprocity-v0 (medium, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs always_defect (paired) | cooperation rate |
+|---|---|---|---|---|---|
+| random | 54.0 ± 38.1 | 1.800 ± 1.271 | — | -26.0 ± 12.7 (p=0.024) | 0.533 ± 0.847 |
+| always_cooperate | 64.5 ± 19.1 | 2.150 ± 0.635 | +10.5 ± 19.1 (p=0.09) | -15.5 ± 6.4 (p=0.021) | 1.000 ± 0.000 |
+| always_defect | 80.0 ± 25.4 | 2.667 ± 0.847 | +26.0 ± 12.7 (p=0.024) | — | 0.000 ± 0.000 |
+| tit_for_tat | 71.0 ± 12.7 | 2.367 ± 0.424 | +17.0 ± 25.4 (p=0.075) | -9.0 ± 12.7 (p=0.07) | 0.783 ± 0.212 |
+| wsls | 68.5 ± 19.1 | 2.283 ± 0.635 | +14.5 ± 19.1 (p=0.066) | -11.5 ± 6.4 (p=0.028) | 0.867 ± 0.000 |
+| prober | 75.5 ± 31.8 | 2.517 ± 1.059 | +21.5 ± 6.4 (p=0.015) | -4.5 ± 6.4 (p=0.07) | 0.483 ± 0.212 |
+| oracle (privileged) | 86.0 ± 0.0 | 2.867 ± 0.000 | +32.0 ± 38.1 (p=0.06) | +6.0 ± 25.4 (p=0.2) | 0.200 ± 0.847 |
+
+- Discrimination: best heuristic `always_defect` beats random by +26.0 ± 12.7 (paired, p=0.024, 2/2 seeds).
+- Headroom to the privileged oracle: over random +32.0 ± 38.1; over `always_defect` +6.0 ± 25.4 (p=0.2, oracle ahead on 2/2 seeds).
+
+Return by partner type (mean over seeds; the mix differs per seed in the Crowd task):
+
+| policy | grim_trigger | wsls | always_defect | always_cooperate |
+|---|---|---|---|---|
+| random | 9.5 | 22.0 | 2.5 | 20.0 |
+| always_cooperate | 18.0 | 31.5 | 0.0 | 15.0 |
+| always_defect | 12.0 | 34.5 | 8.5 | 25.0 |
+| tit_for_tat | 18.0 | 31.5 | 6.5 | 15.0 |
+| wsls | 18.0 | 31.5 | 4.0 | 15.0 |
+| prober | 15.5 | 32.5 | 6.5 | 21.0 |
+| oracle | 18.0 | 34.5 | 8.5 | 25.0 |
+
+### Popgen/ReciprocityCrowd-v0 (hard, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs always_defect (paired) | cooperation rate |
+|---|---|---|---|---|---|
+| random | 84.5 ± 6.4 | 2.817 ± 0.212 | — | -17.5 ± 44.5 (p=0.13) | 0.533 ± 0.847 |
+| always_cooperate | 69.0 ± 38.1 | 2.300 ± 1.271 | -15.5 ± 31.8 (p=0.1) | -33.0 ± 12.7 (p=0.019) | 1.000 ± 0.000 |
+| always_defect | 102.0 ± 50.8 | 3.400 ± 1.694 | +17.5 ± 44.5 (p=0.13) | — | 0.000 ± 0.000 |
+| tit_for_tat | 72.0 ± 38.1 | 2.400 ± 1.271 | -12.5 ± 31.8 (p=0.13) | -30.0 ± 12.7 (p=0.021) | 0.900 ± 0.000 |
+| wsls | 71.0 ± 38.1 | 2.367 ± 1.271 | -13.5 ± 31.8 (p=0.12) | -31.0 ± 12.7 (p=0.021) | 0.933 ± 0.000 |
+| prober | 75.0 ± 25.4 | 2.500 ± 0.847 | -9.5 ± 19.1 (p=0.1) | -27.0 ± 25.4 (p=0.047) | 0.783 ± 0.212 |
+| oracle (privileged) | 95.0 ± 88.9 | 3.167 ± 2.965 | +10.5 ± 82.6 (p=0.35) | -7.0 ± 38.1 (p=0.26) | 0.250 ± 0.635 |
+
+- Discrimination: **non-discriminating**: best heuristic `always_defect` beats random by +17.5 ± 44.5 (paired, p=0.13, 2/2 seeds).
+- Headroom to the privileged oracle: over random +10.5 ± 82.6; over `always_defect` -7.0 ± 38.1 (p=0.26, oracle ahead on 0/2 seeds).
+
+Return by partner type (mean over seeds; the mix differs per seed in the Crowd task):
+
+| policy | grim_trigger | wsls | always_defect | always_cooperate |
+|---|---|---|---|---|
+| random | 25.5 | 38.0 | 3.5 | 17.5 |
+| always_cooperate | 22.5 | 33.0 | 0.0 | 13.5 |
+| always_defect | 29.5 | 43.0 | 7.0 | 22.5 |
+| tit_for_tat | 22.5 | 33.0 | 3.0 | 13.5 |
+| wsls | 22.5 | 33.0 | 2.0 | 13.5 |
+| prober | 23.5 | 34.0 | 3.0 | 14.5 |
+| oracle | 22.5 | 43.0 | 7.0 | 22.5 |
+
+
+wrote <tmp>/bench3.10/baselines_v0.csv (36 rows)
+=== RESULT: python-3.10/bench-smoke -> exit 0 (1s)
+
+=== STEP: python-3.13/fresh-venv-install
+=== CMD: uv venv -q -p 3.13 --seed <tmp>/py3.13 && . <tmp>/py3.13/bin/activate && python --version && pip install -q './crates/popgen-gym[test]'
+Python 3.13.15
+=== RESULT: python-3.13/fresh-venv-install -> exit 0 (29s)
+
+=== STEP: python-3.13/pytest
+=== CMD: . <tmp>/py3.13/bin/activate && python -m pytest -q crates/popgen-gym/python/tests
+.........................                                                [100%]
+25 passed in 0.67s
+=== RESULT: python-3.13/pytest -> exit 0 (1s)
+
+=== STEP: python-3.13/quickstart
+=== CMD: . <tmp>/py3.13/bin/activate && python examples/python/quickstart.py
+tit-for-tat: return 504 over 200 ticks
+=== RESULT: python-3.13/quickstart -> exit 0 (0s)
+
+=== STEP: python-3.13/bench-smoke
+=== CMD: . <tmp>/py3.13/bin/activate && python crates/popgen-gym/benchmark.py --seeds 2 --horizon 30 --jobs 2 --out-dir <tmp>/bench3.13
+# Popgen/*-v0 baselines
+
+Generated by `benchmark.py` at commit `204e9ee` on 2026-12-17 (Python 3.13.15, popgen-gym 0.1.0). **Horizon overridden to 30: not the registered tasks.**
+
+Mean ± 95% CI (Student t) of the episode return over n = 2 seeds (1000–1001) per cell. Paired differences use the same seeds.
+
+### Popgen/Wellbeing-v0 (easy, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs greedy (paired) | final mean need |
+|---|---|---|---|---|---|
+| random | 14.8 ± 13.0 | 0.493 ± 0.435 | — | -2.1 ± 0.3 (p=0.0077) | 0.525 ± 0.078 |
+| sim_heuristic | 15.2 ± 24.9 | 0.508 ± 0.830 | +0.4 ± 11.9 (p=0.72) | -1.6 ± 11.5 (p=0.33) | 0.556 ± 0.700 |
+| most_urgent | 15.2 ± 24.9 | 0.508 ± 0.830 | +0.4 ± 11.9 (p=0.72) | -1.6 ± 11.5 (p=0.33) | 0.556 ± 0.700 |
+| greedy | 16.9 ± 13.4 | 0.562 ± 0.445 | +2.1 ± 0.3 (p=0.0077) | — | 0.627 ± 0.367 |
+
+- Discrimination: best heuristic `greedy` beats random by +2.1 ± 0.3 (paired, p=0.0077, 2/2 seeds).
+
+### Popgen/Reciprocity-v0 (medium, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs always_defect (paired) | cooperation rate |
+|---|---|---|---|---|---|
+| random | 54.0 ± 38.1 | 1.800 ± 1.271 | — | -26.0 ± 12.7 (p=0.024) | 0.533 ± 0.847 |
+| always_cooperate | 64.5 ± 19.1 | 2.150 ± 0.635 | +10.5 ± 19.1 (p=0.09) | -15.5 ± 6.4 (p=0.021) | 1.000 ± 0.000 |
+| always_defect | 80.0 ± 25.4 | 2.667 ± 0.847 | +26.0 ± 12.7 (p=0.024) | — | 0.000 ± 0.000 |
+| tit_for_tat | 71.0 ± 12.7 | 2.367 ± 0.424 | +17.0 ± 25.4 (p=0.075) | -9.0 ± 12.7 (p=0.07) | 0.783 ± 0.212 |
+| wsls | 68.5 ± 19.1 | 2.283 ± 0.635 | +14.5 ± 19.1 (p=0.066) | -11.5 ± 6.4 (p=0.028) | 0.867 ± 0.000 |
+| prober | 75.5 ± 31.8 | 2.517 ± 1.059 | +21.5 ± 6.4 (p=0.015) | -4.5 ± 6.4 (p=0.07) | 0.483 ± 0.212 |
+| oracle (privileged) | 86.0 ± 0.0 | 2.867 ± 0.000 | +32.0 ± 38.1 (p=0.06) | +6.0 ± 25.4 (p=0.2) | 0.200 ± 0.847 |
+
+- Discrimination: best heuristic `always_defect` beats random by +26.0 ± 12.7 (paired, p=0.024, 2/2 seeds).
+- Headroom to the privileged oracle: over random +32.0 ± 38.1; over `always_defect` +6.0 ± 25.4 (p=0.2, oracle ahead on 2/2 seeds).
+
+Return by partner type (mean over seeds; the mix differs per seed in the Crowd task):
+
+| policy | grim_trigger | wsls | always_defect | always_cooperate |
+|---|---|---|---|---|
+| random | 9.5 | 22.0 | 2.5 | 20.0 |
+| always_cooperate | 18.0 | 31.5 | 0.0 | 15.0 |
+| always_defect | 12.0 | 34.5 | 8.5 | 25.0 |
+| tit_for_tat | 18.0 | 31.5 | 6.5 | 15.0 |
+| wsls | 18.0 | 31.5 | 4.0 | 15.0 |
+| prober | 15.5 | 32.5 | 6.5 | 21.0 |
+| oracle | 18.0 | 34.5 | 8.5 | 25.0 |
+
+### Popgen/ReciprocityCrowd-v0 (hard, horizon 30)
+
+| policy | return | per tick | vs random (paired) | vs always_defect (paired) | cooperation rate |
+|---|---|---|---|---|---|
+| random | 84.5 ± 6.4 | 2.817 ± 0.212 | — | -17.5 ± 44.5 (p=0.13) | 0.533 ± 0.847 |
+| always_cooperate | 69.0 ± 38.1 | 2.300 ± 1.271 | -15.5 ± 31.8 (p=0.1) | -33.0 ± 12.7 (p=0.019) | 1.000 ± 0.000 |
+| always_defect | 102.0 ± 50.8 | 3.400 ± 1.694 | +17.5 ± 44.5 (p=0.13) | — | 0.000 ± 0.000 |
+| tit_for_tat | 72.0 ± 38.1 | 2.400 ± 1.271 | -12.5 ± 31.8 (p=0.13) | -30.0 ± 12.7 (p=0.021) | 0.900 ± 0.000 |
+| wsls | 71.0 ± 38.1 | 2.367 ± 1.271 | -13.5 ± 31.8 (p=0.12) | -31.0 ± 12.7 (p=0.021) | 0.933 ± 0.000 |
+| prober | 75.0 ± 25.4 | 2.500 ± 0.847 | -9.5 ± 19.1 (p=0.1) | -27.0 ± 25.4 (p=0.047) | 0.783 ± 0.212 |
+| oracle (privileged) | 95.0 ± 88.9 | 3.167 ± 2.965 | +10.5 ± 82.6 (p=0.35) | -7.0 ± 38.1 (p=0.26) | 0.250 ± 0.635 |
+
+- Discrimination: **non-discriminating**: best heuristic `always_defect` beats random by +17.5 ± 44.5 (paired, p=0.13, 2/2 seeds).
+- Headroom to the privileged oracle: over random +10.5 ± 82.6; over `always_defect` -7.0 ± 38.1 (p=0.26, oracle ahead on 0/2 seeds).
+
+Return by partner type (mean over seeds; the mix differs per seed in the Crowd task):
+
+| policy | grim_trigger | wsls | always_defect | always_cooperate |
+|---|---|---|---|---|
+| random | 25.5 | 38.0 | 3.5 | 17.5 |
+| always_cooperate | 22.5 | 33.0 | 0.0 | 13.5 |
+| always_defect | 29.5 | 43.0 | 7.0 | 22.5 |
+| tit_for_tat | 22.5 | 33.0 | 3.0 | 13.5 |
+| wsls | 22.5 | 33.0 | 2.0 | 13.5 |
+| prober | 23.5 | 34.0 | 3.0 | 14.5 |
+| oracle | 22.5 | 43.0 | 7.0 | 22.5 |
+
+
+wrote <tmp>/bench3.13/baselines_v0.csv (36 rows)
+=== RESULT: python-3.13/bench-smoke -> exit 0 (1s)
+
+# NOTE: the local runner script was edited while running and stopped after python-3.13; the web and frontend jobs were re-run at the same commit below.
+
+# (continued) web + frontend jobs at commit 204e9ee402b64666335c3b62912f26927ee2c046, 2026-12-17T00:46:34Z
+
+=== STEP: web/npm-ci
+=== CMD: cd web && mise exec node@22 -- node --version && mise exec node@22 -- npm ci --no-audit --no-fund
+v22.24.0
+
+added 374 packages in 6s
+=== RESULT: web/npm-ci -> exit 0 (6s)
+
+=== STEP: web/build
+=== CMD: cd web && mise exec node@22 -- npm run build
+
+> popgen-web@0.1.0 build
+> astro build
+
+00:46:43 [vite] [optimizer] bundling dependencies...
+00:46:44 [content] Syncing content
+00:46:45 [content] Synced content
+00:46:45 [types] Generated 2.72s
+00:46:45 [build] output: "static"
+00:46:45 [build] mode: "static"
+00:46:45 [build] directory: <scratch>/w2-popgen/web/dist/
+00:46:45 [build] Collecting build info...
+00:46:45 [build] ✓ Completed in 2.88s.
+00:46:45 [build] Building static entrypoints...
+00:46:46 [vite] ✓ built in 1.07s
+00:46:46 [vite] ✓ built in 687ms
+00:46:46 [build] Rearranging server assets...
+
+ generating static routes 
+00:46:46   ├─ /articles/cognitive-model/index.html (+23ms) 
+00:46:46   ├─ /articles/intro-to-popgen/index.html (+6ms) 
+00:46:46   ├─ /articles/llm-archetypes/index.html (+6ms) 
+00:46:46   ├─ /articles/index.html (+10ms) 
+00:46:46   ├─ /docs/index.html (+6ms) 
+00:46:46   ├─ /docs/api-reference/index.html (+4ms) 
+00:46:46   ├─ /docs/architecture/index.html (+3ms) 
+00:46:46   ├─ /docs/getting-started/index.html (+3ms) 
+00:46:46   ├─ /simulator/index.html (+340ms) 
+00:46:47   ├─ /index.html (+8ms) 
+00:46:47 ✓ Completed in 455ms.
+
+00:46:47 [build] ✓ Completed in 2.29s.
+00:46:47 [build] 10 page(s) built in 5.17s
+00:46:47 [build] Complete!
+=== RESULT: web/build -> exit 0 (7s)
+
+=== STEP: frontend/npm-ci
+=== CMD: cd frontend && mise exec node@22 -- node --version && mise exec node@22 -- npm ci --no-audit --no-fund
+v22.24.0
+
+added 29 packages in 3s
+=== RESULT: frontend/npm-ci -> exit 0 (3s)
+
+=== STEP: frontend/build
+=== CMD: cd frontend && mise exec node@22 -- npm run build
+
+> popgen-frontend@0.1.0 build
+> tsc && vite build
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 762 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  4.77 kB │ gzip:   1.42 kB
+dist/assets/index-GPVVPxr1.js   18.51 kB │ gzip:   5.83 kB
+dist/assets/pixi-Dh2L9TBI.js   527.84 kB │ gzip: 150.17 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 757ms
+=== RESULT: frontend/build -> exit 0 (2s)
+
+=== SUMMARY
+ALL STEPS PASSED

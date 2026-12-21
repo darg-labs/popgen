@@ -1,0 +1,60 @@
+# Strict 2-action menu variant of the adversarial reciprocity scenario.
+#
+# Identical to society_reciprocity_adversarial except the action menu
+# offered to the LLM is restricted to {cooperate, defect}. This closes
+# the confound that the gemma-3 family's apparent
+# conditional-history blindness could be an artefact of the model
+# picking need-driven actions (eat, sleep, talk, work, walk) instead
+# of conditioning on partner-history when faced with the wider menu.
+# Under the restricted menu, the model must pick one of the two game
+# actions and the conditional asymmetry is unambiguous.
+
+name = "Society reciprocity (adv, 2-action menu)"
+
+[simulation]
+agents = 16
+ticks_per_second = 100
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+# Restricted to the two game actions only. Removes the need-driven
+# defaults the heuristic would normally select; the heuristic in this
+# scenario is structurally pinned at 0% on either game action because
+# its priority list never picks cooperate or defect by default.
+actions = ["cooperate", "defect"]
+clusters = 2
+variation = 0.0
+
+[reciprocity]
+history_depth = 3
+
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+[templates.scripted_defect]
+traits = { agreeableness = 0.5, conscientiousness = 0.5, extraversion = 0.5, neuroticism = 0.5 }
+forced_action = "defect"
+
+[[population]]
+template = "prosocial"
+count = 4
+
+[[population]]
+template = "selfinterested"
+count = 4
+
+[[population]]
+template = "scripted_defect"
+count = 8

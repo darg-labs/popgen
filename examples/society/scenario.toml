@@ -1,0 +1,57 @@
+# "Consequential divergence" scenario: condition systems AND LLM decisions both
+# enabled, so the choice of decision-maker (heuristic vs LLM) can feed the
+# mental-health / crime macro-statistics via the need→emotion coupling.
+#
+# Tests whether the ~49% per-decision heuristic-vs-LLM divergence is
+# CONSEQUENTIAL (changes macro-stats) or cosmetic:
+#
+#   cargo run --release -- experiment examples/society/scenario.toml \
+#       --seeds 1 --policies static-t0 --ticks 120
+
+name = "Society"
+
+[simulation]
+agents = 30
+ticks_per_second = 100
+ticks = 120
+seed = 1
+
+[world]
+width = 600.0
+height = 600.0
+
+[systems]
+enabled = true
+ticks_per_day = 1
+
+[llm]
+provider = "ollama"
+model = "gpt-oss:20b"
+temperature = 0.0
+
+[routing]
+clusters = 8
+variation = 0.15
+
+# Diverse needs so some agents face chronic deprivation that decisions must
+# manage; mismanagement → low mood → depression / crime via the coupling.
+[templates.hungry]
+needs = { physiological = 0.15, safety = 0.6, social = 0.5, esteem = 0.5, financial = 0.4 }
+
+[templates.lonely]
+needs = { physiological = 0.6, safety = 0.6, social = 0.12, esteem = 0.5, financial = 0.4 }
+
+[templates.balanced]
+needs = { physiological = 0.45, safety = 0.45, social = 0.45, esteem = 0.45, financial = 0.45 }
+
+[[population]]
+template = "hungry"
+count = 10
+
+[[population]]
+template = "lonely"
+count = 10
+
+[[population]]
+template = "balanced"
+count = 10

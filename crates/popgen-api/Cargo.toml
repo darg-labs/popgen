@@ -1,0 +1,46 @@
+[package]
+name = "popgen-api"
+description = "REST API and WebSocket server with embedded UI for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+popgen-runtime = { path = "../popgen-runtime" }
+
+# Web framework
+axum = { version = "0.7", features = ["ws", "macros"] }
+axum-extra = { version = "0.12", features = ["typed-header"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "compression-gzip", "trace"] }
+
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.24"
+futures = "0.3"
+futures-util = "0.3"
+
+# Serialization
+serde.workspace = true
+serde_json.workspace = true
+rmp-serde = "1"
+
+# Embedded assets
+rust-embed = { version = "8", features = ["compression"] }
+mime_guess = "2"
+
+# Spatial indexing
+rstar = "0.14"
+
+# Utilities
+uuid.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+dashmap.workspace = true
+parking_lot = "0.12"
+
+[build-dependencies]
+# For embedding frontend assets at build time

@@ -1,0 +1,61 @@
+# Adversarial-partner variant with WIN-STAY-LOSE-SHIFT scripted partners.
+#
+# Identical to society_reciprocity_adversarial except the 8 scripted
+# agents play per-partner WSLS: repeat last own action against this
+# partner if the partner cooperated last; flip otherwise. Default to
+# cooperate when no history exists.
+#
+# WSLS is symmetric and reciprocative: it cooperates with cooperators
+# and defects against defectors, but its dynamics differ from grim
+# trigger (it can recover from an isolated defection if both sides
+# subsequently cooperate, whereas grim cannot). A dimension-using LLM
+# should drive the dyad into a stable cooperative or stable defective
+# fixed point depending on its first move; a dimension-blind LLM
+# leaves WSLS oscillating with whatever default the prompt biases it
+# toward.
+
+name = "Society reciprocity (WSLS adversary)"
+
+[simulation]
+agents = 16
+ticks_per_second = 100
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+actions = ["eat", "sleep", "talk", "work", "walk", "cooperate", "defect"]
+clusters = 4
+variation = 0.15
+
+[reciprocity]
+history_depth = 3
+
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+[templates.scripted_wsls]
+traits = { agreeableness = 0.5, conscientiousness = 0.5, extraversion = 0.5, neuroticism = 0.5 }
+forced_policy = "wsls"
+
+[[population]]
+template = "scripted_wsls"
+count = 8
+
+[[population]]
+template = "prosocial"
+count = 4
+
+[[population]]
+template = "selfinterested"
+count = 4

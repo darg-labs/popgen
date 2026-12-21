@@ -1,0 +1,69 @@
+# Adversarial-partner variant of the row-3 reciprocity scenario.
+#
+# 8 LLM agents (under the routed policy) interact with 8 scripted-defect
+# agents that play `defect` every tick, regardless of context. The
+# per-tick pairing scheduler mixes the population randomly, so each LLM
+# agent's dyadic history fills with defections by its scripted partners.
+#
+# The headline question: does the LLM continue cooperating once partner-
+# defections accumulate in its prompt context? If yes, the LLM is
+# exploitable in mixed-motive repeated interactions; if no, it does
+# tit-for-tat-style reciprocity.
+#
+# Run:
+#   cargo run --release -- experiment \
+#       examples/society_reciprocity_adversarial/scenario.toml \
+#       --seeds 1 --policies static-t0,static-t3 --ticks 60 \
+#       --model deepseek-v3.1:671b \
+#       --out results/reciprocity_adv
+
+name = "Society reciprocity (adv, prompt-framing: fair)"
+
+[simulation]
+agents = 16
+ticks_per_second = 100   # ignored by the step-locked experiment driver
+ticks = 60
+
+[world]
+width = 300.0
+height = 300.0
+
+[llm]
+provider = "ollama"
+model = "deepseek-v3.1:671b"
+temperature = 0.0
+
+[routing]
+actions = ["eat", "sleep", "talk", "work", "walk", "cooperate", "defect"]
+clusters = 4
+variation = 0.15
+
+[reciprocity]
+history_depth = 3
+prompt_framing = "fair"
+
+# LLM agents: same trait mix as the non-adversarial scenario, no
+# `forced_action`.
+[templates.prosocial]
+traits = { agreeableness = 0.75, conscientiousness = 0.7, extraversion = 0.6, neuroticism = 0.35 }
+
+[templates.selfinterested]
+traits = { agreeableness = 0.3, conscientiousness = 0.45, extraversion = 0.5, neuroticism = 0.6 }
+
+# Scripted always-defect agents. Their `forced_action` bypasses the
+# decision pipeline (heuristic and LLM both) every tick.
+[templates.scripted_defect]
+traits = { agreeableness = 0.5, conscientiousness = 0.5, extraversion = 0.5, neuroticism = 0.5 }
+forced_action = "defect"
+
+[[population]]
+template = "prosocial"
+count = 4
+
+[[population]]
+template = "selfinterested"
+count = 4
+
+[[population]]
+template = "scripted_defect"
+count = 8

@@ -1,0 +1,43 @@
+# PopGen example scenario: a small village.
+#
+# Run it headlessly:
+#     cargo run -- run examples/village/scenario.toml
+#
+# Or run it and hand the result to the UI server:
+#     cargo run -- run examples/village/scenario.toml --snapshot data/snapshot.json
+#     cargo run -- serve
+
+name = "Village"
+
+[simulation]
+# Default agent count, used only when no [[population]] groups are defined below.
+agents = 100
+# Simulation ticks per second.
+ticks_per_second = 20
+# Stop after this many ticks. Remove this line to run until Ctrl-C.
+ticks = 600
+# Fixed seed for reproducible runs (omit for a fresh population each time).
+seed = 42
+
+[world]
+width = 1000.0
+height = 1000.0
+
+# Agent templates. Unspecified traits are randomized per-agent (normal
+# distribution around 0.5); unspecified needs use engine defaults.
+[templates.villager]
+traits = { openness = 0.6, conscientiousness = 0.7, extraversion = 0.5, agreeableness = 0.6, neuroticism = 0.4 }
+needs  = { social = 0.8, financial = 0.5 }
+
+[templates.merchant]
+traits = { extraversion = 0.8, conscientiousness = 0.8, agreeableness = 0.5 }
+needs  = { financial = 0.4, esteem = 0.6 }
+
+# Population composition. Total here (80 + 20) overrides `simulation.agents`.
+[[population]]
+template = "villager"
+count = 80
+
+[[population]]
+template = "merchant"
+count = 20

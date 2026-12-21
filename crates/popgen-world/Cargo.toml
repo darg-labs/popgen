@@ -1,0 +1,25 @@
+[package]
+name = "popgen-world"
+description = "Graph-based world model, spatial systems, and transportation for PopGen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+popgen-core = { path = "../popgen-core" }
+popgen-runtime = { path = "../popgen-runtime" }
+petgraph.workspace = true
+serde.workspace = true
+ordered-float.workspace = true
+thiserror.workspace = true
+dashmap = "6"
+lru = "0.19"
+parking_lot = "0.12"
+async-trait = "0.1"
+tracing.workspace = true
+rand.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+uuid.workspace = true
