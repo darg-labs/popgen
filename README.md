@@ -4,7 +4,7 @@
 
 **A seeded population simulator in Rust, with reinforcement-learning environments in which an agent acts among a simulated population and the simulator computes its reward.**
 
-[![CI](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skelf-labs/popgen/actions/workflows/ci.yml)
+[![CI](https://github.com/darg-labs/popgen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/darg-labs/popgen/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 [![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange.svg?style=flat-square)](Cargo.toml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
@@ -112,7 +112,7 @@ Building the Python package compiles the Rust extension, so you need a
 [Rust toolchain](https://rustup.rs) (1.90 or newer) and Python 3.10–3.13.
 
 ```bash
-git clone https://github.com/skelf-labs/popgen.git
+git clone https://github.com/darg-labs/popgen.git
 cd popgen
 python -m venv .venv && . .venv/bin/activate
 pip install ./crates/popgen-gym          # builds the extension with maturin; installs gymnasium and numpy
@@ -429,7 +429,7 @@ If you use PopGen in your research, please cite it (see also [`CITATION.cff`](CI
 @software{popgen2026,
   title  = {PopGen: a seeded population simulator with reinforcement-learning environments},
   author = {{Skelf Labs}},
-  url    = {https://github.com/skelf-labs/popgen},
+  url    = {https://github.com/darg-labs/popgen},
   year   = {2026}
 }
 ```

@@ -20,7 +20,7 @@ version = "0.1.0"
 edition = "2021"
 authors = ["The Skelf Labs contributors"]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/skelf-labs/popgen"
+repository = "https://github.com/darg-labs/popgen"
 rust-version = "1.90"
 
 [workspace.dependencies]

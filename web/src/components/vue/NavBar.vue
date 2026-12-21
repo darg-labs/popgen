@@ -26,7 +26,7 @@ const menuOpen = ref(false);
         </div>
         <div class="flex items-center gap-4">
           <a
-            href="https://github.com/skelf-labs/popgen"
+            href="https://github.com/darg-labs/popgen"
             target="_blank"
             rel="noopener noreferrer"
             class="text-popgen-muted hover:text-white transition-colors"

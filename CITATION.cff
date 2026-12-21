@@ -11,8 +11,8 @@ abstract: >-
   reward, with random and heuristic baselines over 30 seeds.
 authors:
   - name: "Skelf Labs"
-repository-code: "https://github.com/skelf-labs/popgen"
-url: "https://github.com/skelf-labs/popgen"
+repository-code: "https://github.com/darg-labs/popgen"
+url: "https://github.com/darg-labs/popgen"
 license:
   - MIT
   - Apache-2.0
