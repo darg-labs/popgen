@@ -52,7 +52,7 @@ pest = "2"
 pest_derive = "2"
 
 # HTTP / LLM
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.13", features = ["json"] }
 tiktoken-rs = "0.6"
 
 # IDs and time
