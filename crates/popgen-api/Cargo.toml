@@ -18,7 +18,7 @@ tower-http = { version = "0.6", features = ["cors", "compression-gzip", "trace"]
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
-tokio-tungstenite = "0.24"
+tokio-tungstenite = "0.30"
 futures = "0.3"
 futures-util = "0.3"
 
