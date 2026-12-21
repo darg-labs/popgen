@@ -8,9 +8,13 @@ import pytest
 pytest.importorskip("pettingzoo")
 from pettingzoo.test import parallel_api_test  # noqa: E402
 
-from popgen_gym.parallel import reciprocity_parallel_v0, wellbeing_parallel_v0  # noqa: E402
+from popgen_gym.parallel import (  # noqa: E402
+    reciprocity_parallel_v0,
+    spatial_reciprocity_parallel_v0,
+    wellbeing_parallel_v0,
+)
 
-FACTORIES = [reciprocity_parallel_v0, wellbeing_parallel_v0]
+FACTORIES = [reciprocity_parallel_v0, wellbeing_parallel_v0, spatial_reciprocity_parallel_v0]
 
 
 @pytest.mark.parametrize("factory", FACTORIES)
@@ -42,4 +46,15 @@ def test_learners_meet_each_other():
     while env.agents:
         seen.update(env.partner_types().values())
         env.step({a: 0 for a in env.agents})
+    assert "learner" in seen
+
+
+def test_spatial_learners_share_the_map_and_meet():
+    env = spatial_reciprocity_parallel_v0(n_learners=4, n_background=12, horizon=80)
+    env.reset(seed=3)
+    seen = set()
+    while env.agents:
+        seen.update(env.partner_types().values())
+        # Everyone heads for the hub of district 0.
+        env.step({a: 2 for a in env.agents})
     assert "learner" in seen

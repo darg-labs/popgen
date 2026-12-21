@@ -53,7 +53,13 @@ def test_same_seed_and_actions_reproduce_exactly(eid):
 def test_episode_length_is_the_horizon(eid):
     env = gym.make(eid)
     traj, rewards, info = rollout(env, 3)
-    assert len(rewards) == env.unwrapped.horizon == info["tick"]
+    if env.unwrapped.task == "commute":
+        # One step is one decision and lasts as long as the move; the episode
+        # ends on arrival or once the tick limit has passed.
+        assert info["arrived"] or info["tick"] >= env.unwrapped.horizon
+        assert info["tick"] < env.unwrapped.horizon + 8 * 4 + 1
+    else:
+        assert len(rewards) == env.unwrapped.horizon == info["tick"]
 
 
 def test_unseeded_resets_follow_the_last_explicit_seed():
@@ -115,4 +121,7 @@ def test_every_reference_policy_runs(name):
     env = make_env(name, horizon=20)
     for pname, policy in policies_for(TASKS[name]["task"]).items():
         out = run_episode(env, policy, seed=7)
-        assert out["steps"] == 20, pname
+        if TASKS[name]["task"] == "commute":
+            assert out["info"]["arrived"] or out["info"]["tick"] >= 20, pname
+        else:
+            assert out["steps"] == 20, pname

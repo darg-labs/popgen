@@ -6,6 +6,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
+from popgen_gym import seeds
 from popgen_gym._native import NativeEnv
 
 
@@ -46,6 +47,8 @@ class PopgenEnv(gym.Env):
         history_depth: int = 4,
         payoff: tuple[float, float, float, float] = (5.0, 3.0, 1.0, 0.0),
         n_focal: int = 1,
+        sealed_only: bool = False,
+        allow_unsealed: bool = False,
     ):
         if n_focal != 1:
             raise ValueError("PopgenEnv controls one focal agent; use popgen_gym.parallel for more")
@@ -54,6 +57,9 @@ class PopgenEnv(gym.Env):
         )
         self.task = task
         self.horizon = horizon
+        # Evaluation-only variants reset on sealed seeds only (seeds.require_sealed).
+        self.sealed_only = sealed_only
+        self.allow_unsealed = allow_unsealed
         self.action_names: list[str] = list(self.native.action_names)
         self.observation_space = spaces.Box(
             low=0.0, high=1.0, shape=(self.native.obs_dim,), dtype=np.float32
@@ -62,6 +68,8 @@ class PopgenEnv(gym.Env):
         self.episode_seed: int | None = None
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
+        if self.sealed_only and not self.allow_unsealed:
+            seeds.require_sealed(seed)
         super().reset(seed=seed)
         if seed is not None:
             self.episode_seed = int(seed)
@@ -99,10 +107,18 @@ class PopgenEnv(gym.Env):
         return list(self.native.background_types())
 
 
-def make_env(name: str, **overrides) -> PopgenEnv:
+def make_env(name: str, **overrides) -> gym.Env:
     """Construct a task's environment without ``gym.make`` wrappers."""
     from popgen_gym.tasks import task_kwargs
 
     kw = task_kwargs(name)
     kw.update(overrides)
+    if kw["task"] == "spatial_reciprocity":
+        from popgen_gym.spatial import SpatialReciprocityEnv
+
+        return SpatialReciprocityEnv(**kw)
+    if kw["task"] == "commute":
+        from popgen_gym.spatial import CommuteEnv
+
+        return CommuteEnv(**kw)
     return PopgenEnv(**kw)

@@ -34,12 +34,31 @@ SEALED = range(1000, 2000)  # BENCHMARK and RESERVED
 
 __all__ = [
     "DEV", "BENCHMARK", "RESERVED", "SELECTION", "SEALED",
-    "SealedSeedError", "is_sealed", "check_not_sealed", "dev_seeds", "selection_seeds",
+    "SealedSeedError", "SealedSeedOnly", "is_sealed", "check_not_sealed", "require_sealed",
+    "dev_seeds", "selection_seeds",
 ]
 
 
 class SealedSeedError(ValueError):
     """A sealed (benchmark or reserved) seed reached development or selection code."""
+
+
+class SealedSeedOnly(ValueError):
+    """An evaluation-only task was reset with a seed outside the sealed splits."""
+
+
+def require_sealed(seed: int | None, task: str = "this task") -> None:
+    """Raise :class:`SealedSeedOnly` unless ``seed`` is a sealed seed.
+
+    Evaluation-only tasks (the held-out generator settings) call this on every
+    reset, so development, training and selection code, which only has DEV and
+    SELECTION seeds, cannot run them by accident.
+    """
+    if seed is None or not is_sealed(seed):
+        raise SealedSeedOnly(
+            f"{task} is for sealed evaluation seeds only (benchmark.py); got seed {seed!r}. "
+            "Develop, train and select on the standard tasks."
+        )
 
 
 def is_sealed(seed: int) -> bool:

@@ -6,8 +6,14 @@ learner-versus-learner play is part of the game. In ``wellbeing`` the learners
 do not interact (the simulator's heuristic tier has no agent-to-agent
 coupling), so it is a set of independent problems sharing a clock.
 
+In ``spatial_reciprocity`` the learners share the road graph with the
+scripted background: each chooses where to go as well as whether to
+cooperate, they compete for the same districts and meet each other when
+close.
+
 Factories follow PettingZoo's versioned-module naming:
-:func:`reciprocity_parallel_v0` and :func:`wellbeing_parallel_v0`.
+:func:`reciprocity_parallel_v0`, :func:`wellbeing_parallel_v0` and
+:func:`spatial_reciprocity_parallel_v0`.
 """
 
 from __future__ import annotations
@@ -22,9 +28,10 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise ImportError("popgen_gym.parallel needs PettingZoo: pip install 'popgen-gym[multiagent]'") from exc
 
-from popgen_gym._native import NativeEnv
+from popgen_gym._native import NativeEnv, NativeSpatialEnv
 from popgen_gym.env import _info
-from popgen_gym.tasks import IPD_TYPES
+from popgen_gym.spatial import _spatial_info
+from popgen_gym.tasks import IPD_TYPES, SPATIAL_PROFILES, TASKS
 
 
 class PopgenParallelEnv(ParallelEnv):
@@ -137,3 +144,59 @@ def wellbeing_parallel_v0(
 ) -> PopgenParallelEnv:
     """Need maintenance for ``n_learners`` independent focal agents."""
     return PopgenParallelEnv("wellbeing", n_learners, n_background, horizon, ["heuristic"], True)
+
+
+class SpatialParallelEnv(PopgenParallelEnv):
+    """``n_learners`` learners on the SpatialReciprocity road graph."""
+
+    metadata = {"render_modes": [], "name": "popgen_spatial_v0", "is_parallelizable": True}
+
+    def __init__(
+        self,
+        city: dict,
+        n_learners: int,
+        n_background: int,
+        horizon: int,
+        profiles: list,
+        move_prob: float = 0.5,
+        radius_blocks: float = 1.0,
+        payoff: tuple[float, float, float, float] = (5.0, 3.0, 1.0, 0.0),
+    ):
+        self.native = NativeSpatialEnv(
+            dict(city), n_learners, n_background, horizon, [list(map(tuple, p)) for p in profiles],
+            move_prob, radius_blocks, tuple(payoff),
+        )
+        self.task = "spatial_reciprocity"
+        self.horizon = horizon
+        self.possible_agents = [f"learner_{i}" for i in range(n_learners)]
+        self.agents = []
+        self._obs_space = spaces.Box(0.0, 1.0, shape=(self.native.obs_dim,), dtype=np.float32)
+        self._act_space = spaces.Discrete(self.native.n_actions)
+        self._rng = np.random.default_rng()
+        self.episode_seed = None
+
+    def _pack(self, obs, raw):
+        n = self._act_space.n
+        observations = {a: np.asarray(obs[i], dtype=np.float32) for i, a in enumerate(self.possible_agents)}
+        infos = {a: _spatial_info(raw, i, self.episode_seed, n) for i, a in enumerate(self.possible_agents)}
+        return observations, infos
+
+    def district_types(self) -> list[list[str]]:
+        """Privileged: background types homed in each district."""
+        return [list(t) for t in self.native.district_types()]
+
+
+def spatial_reciprocity_parallel_v0(
+    n_learners: int = 4, n_background: int = 28, horizon: int = 300
+) -> SpatialParallelEnv:
+    """SpatialReciprocity with ``n_learners`` learners.
+
+    The map, district profiles and walk are those of
+    ``Popgen/SpatialReciprocity-v0``; the default background is 28 agents, so
+    the default population (32) matches the single-agent task.
+    """
+    kw = TASKS["SpatialReciprocity"]
+    return SpatialParallelEnv(
+        kw["city"], n_learners, n_background, horizon, SPATIAL_PROFILES,
+        kw["move_prob"], kw["radius_blocks"],
+    )

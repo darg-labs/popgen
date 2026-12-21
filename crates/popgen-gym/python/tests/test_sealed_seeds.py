@@ -3,6 +3,9 @@
 The benchmark seeds (1000-1029) and the reserve (1030-1999) are sealed: only
 benchmark.py may run them. This test fails if any other module, example or
 test names a sealed seed, or if the seed helpers hand one out.
+
+The held-out generator settings (popgen_gym/heldout.py) are sealed the same
+way: no development, training or selection code may name them.
 """
 
 import ast
@@ -91,6 +94,59 @@ def test_no_development_code_names_a_sealed_seed():
         "sealed seeds (1000-1999) are only for benchmark.py; use seeds.dev_seeds() or "
         "seeds.selection_seeds() instead:\n  " + "\n  ".join(found)
     )
+
+
+# Files allowed to name the held-out settings: their definition, their
+# registration, the benchmark and the tests of the mechanism.
+HELDOUT_ALLOWED = {
+    (PKG_DIR / "heldout.py").resolve(),
+    (PKG_DIR / "__init__.py").resolve(),
+    BENCHMARK.resolve(),
+    (HERE.parent / "test_heldout.py").resolve(),
+    HERE,
+}
+
+
+def heldout_references(path):
+    """(line, text) for every name, attribute, import or string that mentions
+    the held-out settings (``heldout``, any case), or passes ``allow_unsealed``."""
+    tree = ast.parse(path.read_text(), filename=str(path))
+    hits = []
+    for node in ast.walk(tree):
+        texts = []
+        if isinstance(node, ast.Name):
+            texts.append(node.id)
+        elif isinstance(node, ast.Attribute):
+            texts.append(node.attr)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            texts.append(node.value)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            texts += [a.name for a in node.names] + [getattr(node, "module", "") or ""]
+        elif isinstance(node, ast.keyword) and node.arg == "allow_unsealed":
+            hits.append((node.value.lineno, "allow_unsealed=..."))  # passing the bypass
+        hits += [(node.lineno, t) for t in texts if "heldout" in t.lower()]
+    return hits
+
+
+def test_no_development_code_touches_the_heldout_settings():
+    files = set(PKG_DIR.rglob("*.py")) | set(HERE.parent.rglob("*.py"))
+    files |= set((ROOT / "examples").rglob("*.py"))
+    files = sorted(f.resolve() for f in files if f.resolve() not in HELDOUT_ALLOWED)
+    assert files
+    found = [f"{p.relative_to(ROOT)}:{line}: {txt[:60]!r}" for p in files for line, txt in heldout_references(p)]
+    assert not found, (
+        "held-out generator settings are for benchmark.py on sealed seeds only:\n  " + "\n  ".join(found)
+    )
+
+
+def test_the_heldout_scan_catches_a_reference(tmp_path):
+    bad = tmp_path / "bad.py"
+    bad.write_text(
+        "import gymnasium as gym\nfrom popgen_gym import heldout\n"
+        "env = gym.make('Popgen/CommuteHeldout-v0', allow_unsealed=True)\nx = 1\n"
+    )
+    lines = sorted({line for line, _ in heldout_references(bad)})
+    assert lines == [2, 3]
 
 
 def test_the_scan_catches_a_sealed_seed(tmp_path):
