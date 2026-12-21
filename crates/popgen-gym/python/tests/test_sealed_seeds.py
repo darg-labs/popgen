@@ -1,4 +1,4 @@
-"""Sealed seeds (Skelf Labs RL standard, section 4b).
+"""Sealed seeds (the Darg Labs RL environment standard: sealed evaluation seeds).
 
 The benchmark seeds (1000-1029) and the reserve (1030-1999) are sealed: only
 benchmark.py may run them. This test fails if any other module, example or

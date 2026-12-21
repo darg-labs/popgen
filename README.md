@@ -428,7 +428,7 @@ If you use PopGen in your research, please cite it (see also [`CITATION.cff`](CI
 ```bibtex
 @software{popgen2026,
   title  = {PopGen: a seeded population simulator with reinforcement-learning environments},
-  author = {{Skelf Labs}},
+  author = {{Darg Labs}},
   url    = {https://github.com/darg-labs/popgen},
   year   = {2026}
 }

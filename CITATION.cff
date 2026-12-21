@@ -10,7 +10,7 @@ abstract: >-
   among a simulated background population and the simulator computes the
   reward, with random and heuristic baselines over 30 seeds.
 authors:
-  - name: "Skelf Labs"
+  - name: "Darg Labs"
 repository-code: "https://github.com/darg-labs/popgen"
 url: "https://github.com/darg-labs/popgen"
 license:
