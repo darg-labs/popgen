@@ -262,7 +262,7 @@ impl Runtime {
                         // The free-running loop ignores the per-tick outcome; the
                         // step-locked driver (`run_steplocked`) consumes it.
                         let _ = process_tick_inner(
-                            tick, time, &agents, &config, &router, &plugins, &pool,
+                            tick, time, &agents, &config, &router, &plugins, &pool, None,
                         )
                         .await;
                     }
@@ -367,6 +367,7 @@ impl Runtime {
                 &self.decision_router,
                 &self.plugin_registry,
                 &self.pool,
+                None,
             )
             .await;
             on_tick(tick, &outcome);
@@ -423,6 +424,35 @@ impl Runtime {
             &self.decision_router,
             &self.plugin_registry,
             &self.pool,
+            None,
+        )
+        .await
+    }
+
+    /// Like [`Self::step_tick`], but with the caller's dyadic pairing for this
+    /// tick instead of [`dyadic_pairing_for_tick`].
+    ///
+    /// `pairs` must hold both directions (`a -> b` and `b -> a`); agents not
+    /// in it are unpaired this tick. Scripted policies (`grim_trigger`,
+    /// `wsls`) resolve against this pairing and the interactions are written
+    /// to both agents' dyadic histories exactly as with the built-in pairing.
+    /// Used by spatial RL tasks, where partners are met by proximity on the
+    /// road graph. Runs that never call this are unaffected.
+    pub async fn step_tick_with_pairing(
+        &self,
+        tick: u64,
+        time: chrono::DateTime<chrono::Utc>,
+        pairs: HashMap<AgentId, AgentId>,
+    ) -> TickOutcome {
+        process_tick_inner(
+            tick,
+            time,
+            &self.agents,
+            &self.config,
+            &self.decision_router,
+            &self.plugin_registry,
+            &self.pool,
+            Some(pairs),
         )
         .await
     }
@@ -529,6 +559,7 @@ async fn process_tick_inner(
     router: &Option<SharedDecisionRouter>,
     plugins: &Arc<PluginRegistry>,
     pool: &Arc<AgentPool>,
+    pairing_override: Option<HashMap<AgentId, AgentId>>,
 ) -> TickOutcome {
     let ctx = TickContext::new(tick, time, config.sim_delta());
 
@@ -550,10 +581,14 @@ async fn process_tick_inner(
     // tick)`); each paired agent gets its partner's id surfaced into its
     // decision-request context, with the last few interactions inlined.
     // Unpaired agents (the odd one out) fall through to ordinary decisions.
-    let pairing: Option<HashMap<AgentId, AgentId>> = config.dyadic_pairing.as_ref().map(|_| {
-        let ids: Vec<AgentId> = agents.read().keys().copied().collect();
-        dyadic_pairing_for_tick(config.seed, tick, ids)
-    });
+    // An external driver may supply its own pairing (e.g. by proximity).
+    let pairing: Option<HashMap<AgentId, AgentId>> = match pairing_override {
+        Some(pairs) => Some(pairs),
+        None => config.dyadic_pairing.as_ref().map(|_| {
+            let ids: Vec<AgentId> = agents.read().keys().copied().collect();
+            dyadic_pairing_for_tick(config.seed, tick, ids)
+        }),
+    };
 
     // Resolve stateful scripted policies (grim_trigger, wsls) into a per-tick
     // scripted_action by consulting the agent's dyadic history against the
