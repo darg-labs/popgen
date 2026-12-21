@@ -32,6 +32,10 @@
 
 #![warn(missing_docs)]
 
+pub mod city;
+pub mod commute;
+pub mod spatial;
+
 use chrono::{DateTime, TimeZone, Utc};
 use popgen_core::agent::CoreState;
 use popgen_core::cognitive::NeedState;

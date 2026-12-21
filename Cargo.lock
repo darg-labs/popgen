@@ -2094,6 +2094,7 @@ dependencies = [
  "futures",
  "popgen-core",
  "popgen-runtime",
+ "popgen-world",
  "rand",
 ]
 
