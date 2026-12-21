@@ -1,39 +1,40 @@
-<div align="center">
+<p align="center"><img src="docs/assets/banner.svg" alt="popgen: a seeded population simulator with spatial reinforcement-learning tasks. A city grid with four tinted districts; a background population heads for the centre, arterial roads jam, and one commuter takes the side streets." width="100%"></p>
 
-# PopGen
-
-**A seeded population in a spatial world, for training agents that act among others in shared space. The reward is computed by the simulator, never judged by a model.**
+**PopGen is a seeded population in a spatial world, for training agents that act among others in shared space. The reward is computed by the simulator, never judged by a model.**
 
 [![CI](https://github.com/darg-labs/popgen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/darg-labs/popgen/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 [![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange.svg?style=flat-square)](Cargo.toml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
-[![Gymnasium](https://img.shields.io/badge/gymnasium-Popgen%2F*--v0-9cf.svg?style=flat-square)](docs/environment.md)
-[![Status](https://img.shields.io/badge/status-research-yellow.svg?style=flat-square)](#status)
 
 [Quickstart](#quickstart) ·
 [Environments](#environments) ·
 [Results](#results) ·
 [What doesn't work yet](#what-doesnt-work-yet) ·
-[Contract](docs/environment.md) ·
-[Baselines](docs/baselines.md) ·
 [Roadmap](ROADMAP.md) ·
-[Cite](#citation)
+[Contributing](#contributing) ·
+[Discussions](https://github.com/orgs/darg-labs/discussions)
 
-</div>
+**At a glance**
 
-PopGen is a [Darg Labs](https://github.com/darg-labs) project (Scotland, UK),
-part of its work on agents in shared space. A sibling public project,
-[`darg-labs/waremax`](https://github.com/darg-labs/waremax), does the same for
-warehouse fleets.
-
-<p align="center">
-  <img src="docs/assets/commute.svg" width="620"
-       alt="Animated map of Popgen/Commute-v0 on dev seed 4: 250 background commuters move toward the city centre while roads shade with load; the free-flow shortest-path agent gets stuck on a jammed arterial and arrives at tick 47, the optimal agent takes a side street and arrives at tick 18.">
-</p>
-<p align="center"><sub>A real recorded episode of <code>Popgen/Commute-v0</code> (dev seed 4), rendered by
-<a href="examples/python/render_commute_svg.py"><code>render_commute_svg.py</code></a>: the same rush hour,
-crossed by the free-flow shortest-path heuristic (red) and the exact optimum (blue).</sub></p>
+- **What it is:** Gymnasium and PettingZoo environments on a Rust simulator of
+  a seeded background population. Two spatial tasks
+  (`Popgen/SpatialReciprocity-v0`, `Popgen/Commute-v0`), three original ones,
+  and held-out variants for evaluation only. A seed plus an action sequence
+  replays byte-for-byte.
+- **Who it is for:** RL and multi-agent researchers who need agents to act
+  among others in shared space, with a reward they can trust and a run they
+  can replay.
+- **What is measured:** episode return for random, heuristic, privileged-oracle
+  and one learned (PPO) policy on 30 sealed benchmark seeds (1000–1029), mean
+  ± 95% CI. Every number has a row in [`CLAIMS.md`](CLAIMS.md).
+- **Honest limits:** one learned agent on one task, which ties the best
+  heuristic in distribution and does worse held out. The agents are abstract
+  models, not people. See [What doesn't work yet](#what-doesnt-work-yet).
+- **Where it sits:** a [Darg Labs](https://github.com/darg-labs) project
+  (Scotland, UK), part of its work on agents in shared space. A sibling public
+  project, [`darg-labs/waremax`](https://github.com/darg-labs/waremax), does
+  the same for warehouse fleets.
 
 > **Headline result.** On `Popgen/SpatialReciprocity-v0`, where partners are
 > met by proximity and their types cluster by district, an explore-then-commit
@@ -47,23 +48,13 @@ crossed by the free-flow shortest-path heuristic (red) and the exact optimum (bl
 > Receipt: [`baselines_spatial_v0.md`](crates/popgen-gym/results/baselines_spatial_v0.md).
 > Every number in this README has a row in [`CLAIMS.md`](CLAIMS.md).
 
----
-
-## The problem
-
-Agents that act among other agents (negotiating, cooperating, competing for
-road space) need training and evaluation worlds with a population in them,
-and the population needs to be *somewhere*: who you meet and what it costs to
-get there depend on where you are. Most open options are a two-player matrix
-game with nothing around it, a gridworld with no population, or a social
-scenario scored by another language model. None gives a learner a reward it
-can trust and a run it can replay.
-
-PopGen puts one or a few **focal** agents inside a seeded **background**
-population on a road graph that the simulator runs itself. The reward is a
-number the simulator computes from its own state (recorded prisoner's-dilemma
-payoffs, ticks spent on congested roads, need levels); nothing is
-model-judged, and a seed plus an action sequence replays byte-for-byte.
+<p align="center">
+  <img src="docs/assets/commute.svg" width="620"
+       alt="Animated map of Popgen/Commute-v0 on dev seed 4: 250 background commuters move toward the city centre while roads shade with load; the free-flow shortest-path agent gets stuck on a jammed arterial and arrives at tick 47, the optimal agent takes a side street and arrives at tick 18.">
+</p>
+<p align="center"><sub>A real recorded episode of <code>Popgen/Commute-v0</code> (dev seed 4), rendered by
+<a href="examples/python/render_commute_svg.py"><code>render_commute_svg.py</code></a>: the same rush hour,
+crossed by the free-flow shortest-path heuristic (red) and the exact optimum (blue).</sub></p>
 
 ## Quickstart
 
@@ -96,6 +87,22 @@ print(f"congestion-aware routing: {status} (deadline {info['deadline']}), return
 
 For PettingZoo and the tests, install `"./crates/popgen-gym[test]"` and run
 `python -m pytest -q crates/popgen-gym/python/tests`.
+
+## The problem
+
+Agents that act among other agents (negotiating, cooperating, competing for
+road space) need training and evaluation worlds with a population in them,
+and the population needs to be *somewhere*: who you meet and what it costs to
+get there depend on where you are. Most open options are a two-player matrix
+game with nothing around it, a gridworld with no population, or a social
+scenario scored by another language model. None gives a learner a reward it
+can trust and a run it can replay.
+
+PopGen puts one or a few **focal** agents inside a seeded **background**
+population on a road graph that the simulator runs itself. The reward is a
+number the simulator computes from its own state (recorded prisoner's-dilemma
+payoffs, ticks spent on congested roads, need levels); nothing is
+model-judged, and a seed plus an action sequence replays byte-for-byte.
 
 ## Environments
 
@@ -229,6 +236,9 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 
 ## Repo map
 
+<details>
+<summary>Every top-level path and what it is</summary>
+
 | Path | What it is |
 |---|---|
 | [`crates/`](crates) | The Cargo workspace: the simulator crates and the RL environments (`popgen-env`, `popgen-gym`); see [Crates](#crates) |
@@ -246,6 +256,8 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 | [`deny.toml`](deny.toml), [`rust-toolchain.toml`](rust-toolchain.toml), [`Cargo.toml`](Cargo.toml), [`Cargo.lock`](Cargo.lock) | Licence policy (checked in CI), pinned toolchain (1.100), workspace manifest and lock |
 | [`CITATION.cff`](CITATION.cff), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) | Citation, community files and the dual licence |
 | [`.github/`](.github) | CI workflow (`ci.yml`) and Dependabot configuration |
+
+</details>
 
 ## Baselines
 
@@ -338,6 +350,9 @@ count = 100
 
 ### Architecture
 
+<details>
+<summary>Target design: regions, agents and the LLM layer</summary>
+
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Cluster                                  │
@@ -363,8 +378,10 @@ count = 100
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-The cluster layer shown above is the target design; today a simulation runs
-on a single node.
+</details>
+
+The cluster layer in this diagram is the target design; today a simulation
+runs on a single node.
 
 ### Cognitive model
 
@@ -404,7 +421,10 @@ Each agent has a rich cognitive model based on psychological research:
 
 ### Extensibility
 
-Create custom condition systems to model any aspect of human life:
+Create custom condition systems to model any aspect of human life.
+
+<details>
+<summary>Example: a custom condition system in Rust</summary>
 
 ```rust
 struct ReligionSystem;
@@ -427,6 +447,8 @@ impl ConditionSystem for ReligionSystem {
 }
 ```
 
+</details>
+
 ### Research foundations
 
 PopGen draws on:
@@ -438,6 +460,9 @@ PopGen draws on:
 - [MemGPT](https://memgpt.ai) - Tiered memory architecture
 
 ### Crates
+
+<details>
+<summary>The twelve workspace crates</summary>
 
 ```
 crates/
@@ -454,6 +479,8 @@ crates/
 ├── popgen-env       # Reset/step core for the RL environments
 └── popgen-gym       # Python package: Gymnasium and PettingZoo environments
 ```
+
+</details>
 
 ### Documentation
 
@@ -499,13 +526,19 @@ If you use PopGen in your research, please cite it (see also [`CITATION.cff`](CI
 
 Work is planned in the open: [`ROADMAP.md`](ROADMAP.md) lists what is being
 done now, next and later, one issue per line, and every issue states its
-evidence bar. Good starting points are the
-[`good first issue`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-tickets; the lab-wide board is
-[Darg Labs Project #1](https://github.com/orgs/darg-labs/projects/1). See
-[`CONTRIBUTING.md`](CONTRIBUTING.md) for setup and the quality bar, and our
-[Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately, as
-described in [`SECURITY.md`](SECURITY.md).
+evidence bar.
+
+- **Start here:** the
+  [`good first issue`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  tickets, then [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup and the
+  quality bar.
+- **Pick a track:** the contributor
+  [track threads](https://github.com/orgs/darg-labs/discussions/9) and the
+  lab-wide board, [Darg Labs Project #1](https://github.com/orgs/darg-labs/projects/1).
+- **Ask:** [Darg Labs Discussions](https://github.com/orgs/darg-labs/discussions).
+
+Please follow our [Code of Conduct](CODE_OF_CONDUCT.md). Report security
+issues privately, as described in [`SECURITY.md`](SECURITY.md).
 
 ## License
 
@@ -518,3 +551,7 @@ at your option. Unless you explicitly state otherwise, any contribution
 intentionally submitted for inclusion in the work by you, as defined in the
 Apache-2.0 license, shall be dual-licensed as above, without any additional
 terms or conditions.
+
+---
+
+<sub>A Darg Labs project · Scotland, UK · <a href="https://github.com/darg-labs">github.com/darg-labs</a></sub>
