@@ -138,7 +138,7 @@ def main() -> None:
     out.append("</svg>")
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text("\n".join(out) + "\n")
-    print(f"wrote {args.out} ({args.out.stat().st_size / 1024:.0f} KiB, {len(frames)} frames)")
+    print(f"wrote {args.out} ({args.out.stat().st_size / 1024:.0f} KiB, {len(frames)} frames)")  # not-a-seed
     for name, (_, info, total) in runs.items():
         print(f"  {name}: arrived={info['arrived']} tick={info['tick']} return={total:.1f}")
 
