@@ -265,10 +265,11 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 | [`tools/`](tools) | `pin_ollama_models.py`: records the registry digests of Ollama tags |
 | [`Dockerfile.api`](Dockerfile.api) | Container image for the API server (`popgen serve`) |
 | [`CLAIMS.md`](CLAIMS.md) | Every number in the README and docs, with its evidence |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release notes, in Keep a Changelog format |
 | [`ROADMAP.md`](ROADMAP.md) | Now / Next / Later, one issue per line |
 | [`deny.toml`](deny.toml), [`rust-toolchain.toml`](rust-toolchain.toml), [`Cargo.toml`](Cargo.toml), [`Cargo.lock`](Cargo.lock) | Licence policy (checked in CI), pinned toolchain (1.100), workspace manifest and lock |
 | [`CITATION.cff`](CITATION.cff), [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), [`SECURITY.md`](SECURITY.md), [`LICENSE-MIT`](LICENSE-MIT), [`LICENSE-APACHE`](LICENSE-APACHE) | Citation, community files and the dual licence |
-| [`.github/`](.github) | CI workflow (`ci.yml`) and Dependabot configuration |
+| [`.github/`](.github) | Workflows (`ci.yml`; `codeql.yml` and `scorecard.yml` for code scanning and the OpenSSF Scorecard), Dependabot configuration and the social preview card |
 
 </details>
 
