@@ -46,6 +46,7 @@ from popgen_gym import CORE_TASKS, SPATIAL_TASKS, TASKS, env_id, make_env
 from popgen_gym.heldout import (
     HELDOUT_CHANGES,
     HELDOUT_OF,
+    HELDOUT_PARALLEL_CHANGES,
     HELDOUT_PARALLEL_OF,
     HELDOUT_TASKS,
     make_heldout,
@@ -417,6 +418,11 @@ def _table(rows: list[dict], task: str, names: list[str], title: str, extra: lis
         who = "Learned policy" if name == "learned" else f"Learned `{name}`"
         out.append(f"- {who} vs `{best}`: {lb['mean']:+.1f} ± {lb['ci']:.1f} "
                    f"(p={lb['p']:.2g}, ahead on {lb['wins']}/{lb['n']} seeds).")
+    present = [n for n in learned if n in ret]
+    for other in present[1:]:
+        ll = paired_test(ret[present[0]], ret[other])
+        out.append(f"- Learned `{present[0]}` vs learned `{other}`: {ll['mean']:+.1f} ± {ll['ci']:.1f} "
+                   f"(p={ll['p']:.2g}, ahead on {ll['wins']}/{ll['n']} seeds).")
     out.append("")
     return out
 
@@ -446,8 +452,7 @@ def summarize_generic(suite: str, rows: list[dict], seeds: list[int], tasks: lis
         if suite == "parallel" and task in HELDOUT_PARALLEL_OF:
             family = PARALLEL[task][0]
             title = f"`{task}()` (held out from `{HELDOUT_PARALLEL_OF[task]}()`; sealed seeds only)"
-            out.append(f"Changes: {HELDOUT_CHANGES['SpatialReciprocityHeldout']}; 44 background agents "
-                       "and 4 learners (not 28 and 4).\n")
+            out.append(f"Changes: {HELDOUT_PARALLEL_CHANGES[task]}.\n")
         elif suite == "parallel":
             family = PARALLEL[task][0]
             title = f"`{task}()` (default arguments, {family})"

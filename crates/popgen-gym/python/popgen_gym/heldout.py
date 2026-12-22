@@ -123,6 +123,13 @@ HELDOUT_PARALLEL_OF = {
     "spatial_reciprocity_heldout_parallel_v0": "spatial_reciprocity_parallel_v0",
 }
 
+#: What changes relative to the standard factory, for the results.
+HELDOUT_PARALLEL_CHANGES = {
+    "spatial_reciprocity_heldout_parallel_v0": "8 x 8 grid (not 6 x 6) with 15% of side streets removed; "
+    "4 learners and 44 background agents (not 4 and 28); four unseen district profiles; "
+    "walk probability 0.4 (not 0.5)",
+}
+
 
 def spatial_reciprocity_heldout_parallel_v0(
     n_learners: int = 4, n_background: int = 44, horizon: int | None = None, allow_unsealed: bool = False
