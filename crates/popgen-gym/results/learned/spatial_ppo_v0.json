@@ -1,0 +1,221 @@
+{
+  "task": "Popgen/SpatialReciprocity-v0",
+  "algorithm": "PPO (Stable-Baselines3), MLP 64x64 tanh, greedy evaluation, no action mask",
+  "training_reward": "environment reward, scaled by VecNormalize during training only (no shaping)",
+  "hyperparameters": {
+    "n_steps": 512,
+    "batch_size": 512,
+    "n_epochs": 10,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "net_arch": [
+      64,
+      64
+    ],
+    "ent_coef": "per run, see runs"
+  },
+  "total_steps_per_run": 1000000,
+  "n_envs": 8,
+  "training_seeds": "DEV split, 0-999, drawn uniformly per episode",
+  "selection_seeds": "2000-2099 (100 seeds)",
+  "selection_rule": "highest selection mean return over every checkpoint of every run",
+  "selected": {
+    "run": "ent0.01",
+    "steps": 700000
+  },
+  "best_selection_mean_return": 923.44,
+  "selection_mean_return_of_heuristics": {
+    "random": 606.04,
+    "stay_tft": 746.51,
+    "district_aware": 958.72,
+    "oracle": 1241.38,
+    "note": "oracle is privileged (knows every partner's type)"
+  },
+  "runs": {
+    "ent0.01": {
+      "ent_coef": 0.01,
+      "curve": [
+        {
+          "steps": 50000,
+          "selection_mean_return": 790.41
+        },
+        {
+          "steps": 100000,
+          "selection_mean_return": 747.09
+        },
+        {
+          "steps": 150000,
+          "selection_mean_return": 785.51
+        },
+        {
+          "steps": 200000,
+          "selection_mean_return": 856.98
+        },
+        {
+          "steps": 250000,
+          "selection_mean_return": 814.84
+        },
+        {
+          "steps": 300000,
+          "selection_mean_return": 833.55
+        },
+        {
+          "steps": 350000,
+          "selection_mean_return": 866.03
+        },
+        {
+          "steps": 400000,
+          "selection_mean_return": 845.76
+        },
+        {
+          "steps": 450000,
+          "selection_mean_return": 848.62
+        },
+        {
+          "steps": 500000,
+          "selection_mean_return": 886.59
+        },
+        {
+          "steps": 550000,
+          "selection_mean_return": 877.11
+        },
+        {
+          "steps": 600000,
+          "selection_mean_return": 912.95
+        },
+        {
+          "steps": 650000,
+          "selection_mean_return": 897.52
+        },
+        {
+          "steps": 700000,
+          "selection_mean_return": 923.44
+        },
+        {
+          "steps": 750000,
+          "selection_mean_return": 918.01
+        },
+        {
+          "steps": 800000,
+          "selection_mean_return": 912.38
+        },
+        {
+          "steps": 850000,
+          "selection_mean_return": 885.09
+        },
+        {
+          "steps": 900000,
+          "selection_mean_return": 878.92
+        },
+        {
+          "steps": 950000,
+          "selection_mean_return": 902.11
+        },
+        {
+          "steps": 1000000,
+          "selection_mean_return": 891.71
+        }
+      ],
+      "wall_clock_seconds": 442.0
+    },
+    "ent0.05": {
+      "ent_coef": 0.05,
+      "curve": [
+        {
+          "steps": 50000,
+          "selection_mean_return": 739.15
+        },
+        {
+          "steps": 100000,
+          "selection_mean_return": 696.77
+        },
+        {
+          "steps": 150000,
+          "selection_mean_return": 779.41
+        },
+        {
+          "steps": 200000,
+          "selection_mean_return": 833.42
+        },
+        {
+          "steps": 250000,
+          "selection_mean_return": 797.74
+        },
+        {
+          "steps": 300000,
+          "selection_mean_return": 802.05
+        },
+        {
+          "steps": 350000,
+          "selection_mean_return": 784.97
+        },
+        {
+          "steps": 400000,
+          "selection_mean_return": 800.21
+        },
+        {
+          "steps": 450000,
+          "selection_mean_return": 814.21
+        },
+        {
+          "steps": 500000,
+          "selection_mean_return": 815.98
+        },
+        {
+          "steps": 550000,
+          "selection_mean_return": 803.79
+        },
+        {
+          "steps": 600000,
+          "selection_mean_return": 818.95
+        },
+        {
+          "steps": 650000,
+          "selection_mean_return": 843.79
+        },
+        {
+          "steps": 700000,
+          "selection_mean_return": 835.13
+        },
+        {
+          "steps": 750000,
+          "selection_mean_return": 861.87
+        },
+        {
+          "steps": 800000,
+          "selection_mean_return": 847.52
+        },
+        {
+          "steps": 850000,
+          "selection_mean_return": 868.61
+        },
+        {
+          "steps": 900000,
+          "selection_mean_return": 902.62
+        },
+        {
+          "steps": 950000,
+          "selection_mean_return": 905.86
+        },
+        {
+          "steps": 1000000,
+          "selection_mean_return": 904.81
+        }
+      ],
+      "wall_clock_seconds": 359.8
+    }
+  },
+  "wall_clock_seconds": 803.3,
+  "torch_threads": 4,
+  "torch": "2.16.0+cpu",
+  "stable_baselines3": "2.9.2",
+  "gymnasium": "1.4.0",
+  "numpy": "2.5.5",
+  "popgen_gym": "0.1.0",
+  "python": "3.12.14",
+  "cpu": "12th Gen Intel(R) Core(TM) i9-12950HX, 24 logical CPUs, Linux x86_64 (shared with other jobs)",
+  "commit": "ea7cb35",
+  "script_sha256": "8b07df172b62fec5534d0584baff7a23913c06f5755b2741752512ed7e8d1b1a"
+}

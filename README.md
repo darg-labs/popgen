@@ -26,10 +26,10 @@
   among others in shared space, with a reward they can trust and a run they
   can replay.
 - **What is measured:** episode return for random, heuristic, privileged-oracle
-  and one learned (PPO) policy on 30 sealed benchmark seeds (1000–1029), mean
+  and learned (PPO) policies on 30 sealed benchmark seeds (1000–1029), mean
   ± 95% CI. Every number has a row in [`CLAIMS.md`](CLAIMS.md).
-- **Honest limits:** one learned agent on one task, which ties the best
-  heuristic in distribution and does worse held out. The agents are abstract
+- **Honest limits:** learned (PPO) agents on two tasks; neither beats the
+  best heuristic, and the Commute agent does worse held out. The agents are abstract
   models, not people. See [What doesn't work yet](#what-doesnt-work-yet).
 - **Where it sits:** a [Darg Labs](https://github.com/darg-labs) project
   (Scotland, UK), part of its work on agents in shared space. A sibling public
@@ -154,14 +154,14 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 
 | ID | random | nearest / shortest-path | district- / congestion-aware | privileged oracle | PPO (learned) |
 |---|---|---|---|---|---|
-| `Popgen/SpatialReciprocity-v0` | 604.1 ± 23.7 | 736.6 ± 66.0 (`stay_tft`) | 903.0 ± 65.6 (`district_aware`) | 1215.4 ± 41.9 (reference) | — |
+| `Popgen/SpatialReciprocity-v0` | 604.1 ± 23.7 | 736.6 ± 66.0 (`stay_tft`) | 903.0 ± 65.6 (`district_aware`) | 1215.4 ± 41.9 (reference) | 877.7 ± 78.5 |
 | `Popgen/Commute-v0` | -143.6 ± 18.6 | -4.0 ± 34.5 (`shortest_path`) | 62.1 ± 5.9 (`congestion_aware`) | 74.5 ± 2.2 (exact optimum) | 66.0 ± 5.1 |
 
 **Held out** ([`baselines_heldout_v0.md`](crates/popgen-gym/results/baselines_heldout_v0.md)):
 
 | ID | random | nearest / shortest-path | district- / congestion-aware | privileged oracle | PPO (learned) |
 |---|---|---|---|---|---|
-| `Popgen/SpatialReciprocityHeldout-v0` | 582.1 ± 34.8 | 705.4 ± 48.8 | 978.2 ± 30.4 | 1072.6 ± 30.0 | — |
+| `Popgen/SpatialReciprocityHeldout-v0` | 582.1 ± 34.8 | 705.4 ± 48.8 | 978.2 ± 30.4 | 1072.6 ± 30.0 | 955.8 ± 61.6 |
 | `Popgen/CommuteHeldout-v0` | -217.4 ± 26.4 | -49.0 ± 49.4 | 35.6 ± 17.9 | 64.9 ± 7.2 | 10.0 ± 31.1 |
 
 **Original tasks** ([`baselines_v0.md`](crates/popgen-gym/results/baselines_v0.md)):
@@ -190,6 +190,15 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
   difference). On the held-out city it drops to 10.0 ± 31.1, −25.6 ± 32.6
   against congestion-aware routing, which generalises better. Training
   record: [`commute_ppo_v0.json`](crates/popgen-gym/results/learned/commute_ppo_v0.json).
+- **A learned agent on SpatialReciprocity: not distinguishable from
+  `district_aware`, far below the oracle.** PPO (1M steps for each of two
+  entropy settings, 13.4 minutes on CPU; dev seeds for training, run and
+  checkpoint chosen on selection seeds) scores 877.7 ± 78.5, −25.3 ± 63.4
+  against `district_aware` (p = 0.42), and 955.8 ± 61.6 on the held-out map
+  (−22.4 ± 63.8, p = 0.48). It does not enter the gap to the oracle. It
+  defects in every step (cooperation rate 0.000), so it learned where to go
+  but no partner-specific play. Training record:
+  [`spatial_ppo_v0.json`](crates/popgen-gym/results/learned/spatial_ppo_v0.json).
 - **PettingZoo baselines** now exist for all three factories
   ([`baselines_parallel_v0.md`](crates/popgen-gym/results/baselines_parallel_v0.md));
   in `spatial_reciprocity_parallel_v0`, with four learners competing for the
@@ -204,10 +213,12 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 
 ## What doesn't work yet
 
-- **One learned agent, one task, one training seed.** PPO on Commute-v0 only;
-  it does not beat the best heuristic significantly and generalises worse
-  than it. No learned agent on SpatialReciprocity or the PettingZoo
-  factories, and no LLM-agent results.
+- **Two learned agents, one training seed each, and neither beats the best
+  heuristic.** PPO on Commute-v0 ties congestion-aware routing in
+  distribution and generalises worse; PPO on SpatialReciprocity-v0 is not
+  distinguishable from `district_aware` (in distribution or held out),
+  always defects, and stays far below the oracle. No learned agent on the
+  PettingZoo factories, and no LLM-agent results.
 - **Spatial worlds are lattices.** Cities are generated grids with four
   quadrant districts; no buildings, one-way streets, transit or real-map
   imports. Background walkers and commuters do not react to the focal agent,
@@ -245,7 +256,7 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 | [`crates/popgen-env/src/`](crates/popgen-env/src) | Reset/step cores: `lib.rs` (Wellbeing, Reciprocity), `city.rs` (seeded road grid on `popgen-world`), `spatial.rs` (SpatialReciprocity), `commute.rs` (Commute) |
 | [`crates/popgen-gym/`](crates/popgen-gym) | Python package `popgen_gym` (Gymnasium IDs, PettingZoo factories, policies, seeds, held-out settings), `benchmark.py`, and `results/` (the receipts) |
 | [`docs/`](docs) | [`environment.md`](docs/environment.md) (RL contract, written from the code), [`baselines.md`](docs/baselines.md), [`assets/`](docs/assets) (the animation), and simulator docs (architecture, life systems, plugin guide, DSL reference, deployment; the last two partly planned design) |
-| [`examples/`](examples) | `python/quickstart.py` (run in CI), `python/render_commute_svg.py`, `python/train_commute_ppo.py`, and scenario TOML files for `popgen run` |
+| [`examples/`](examples) | `python/quickstart.py` (run in CI), `python/render_commute_svg.py`, `python/train_commute_ppo.py`, `python/train_spatial_ppo.py`, and scenario TOML files for `popgen run` |
 | [`frontend/`](frontend) | The live simulation viewer (Vite + TypeScript), embedded into `popgen-api` from `frontend/dist` and served by `popgen serve` |
 | [`web/`](web) | The project website (Astro), with its own `Dockerfile` and `nginx.conf`; not part of the simulator |
 | [`receipts/`](receipts) | Evidence: `ci/` local CI logs from before hosted CI, `models/` Ollama registry digests |
@@ -271,13 +282,15 @@ oracle, with paired comparisons. To reproduce the tables:
 pip install "./crates/popgen-gym[test]"
 python crates/popgen-gym/benchmark.py --seeds 30                    # original tasks
 python crates/popgen-gym/benchmark.py --suite spatial --seeds 30 \
-    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz  # also heldout, parallel
+    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz \
+    --learned crates/popgen-gym/results/learned/spatial_ppo_v0.npz  # also heldout, parallel
 ```
 
 Each run writes `crates/popgen-gym/results/baselines_<suite>_v0.{md,csv}`. The
-learned agent is retrained with
+learned agents are retrained with
 [`examples/python/train_commute_ppo.py`](examples/python/train_commute_ppo.py)
-(needs `stable-baselines3`). See [`docs/baselines.md`](docs/baselines.md) for
+and [`examples/python/train_spatial_ppo.py`](examples/python/train_spatial_ppo.py)
+(need `stable-baselines3` and `torch`). See [`docs/baselines.md`](docs/baselines.md) for
 the policies and per-partner breakdowns.
 
 ## The simulator

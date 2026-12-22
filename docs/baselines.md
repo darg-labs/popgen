@@ -1,13 +1,13 @@
 # Baselines
 
 Reference results for the `Popgen/*-v0` environments: a random policy,
-non-learned heuristics, a privileged oracle and, for Commute, one learned
-agent. Every number on this page comes from
+non-learned heuristics, a privileged oracle and, for Commute and
+SpatialReciprocity, one learned (PPO) agent each. Every number on this page comes from
 [`crates/popgen-gym/results/`](../crates/popgen-gym/results). Each suite
 there has a raw per-episode CSV and a generated summary with paired tests for
 every policy: `baselines_v0` (the original three tasks), `baselines_spatial_v0`,
-`baselines_heldout_v0` and `baselines_parallel_v0`. The learned agent's
-weights and training record are in `results/learned/`. The task definitions
+`baselines_heldout_v0` and `baselines_parallel_v0`. The learned agents'
+weights and training records are in `results/learned/`. The task definitions
 are in [`environment.md`](environment.md).
 
 ## Summary
@@ -64,7 +64,7 @@ From [`baselines_spatial_v0.md`](../crates/popgen-gym/results/baselines_spatial_
 
 | ID | random | nearest / shortest-path | district- / congestion-aware | oracle | learned (PPO) |
 |---|---|---|---|---|---|
-| `Popgen/SpatialReciprocity-v0` | 604.1 ± 23.7 | 736.6 ± 66.0 | 903.0 ± 65.6 | 1215.4 ± 41.9 | — |
+| `Popgen/SpatialReciprocity-v0` | 604.1 ± 23.7 | 736.6 ± 66.0 | 903.0 ± 65.6 | 1215.4 ± 41.9 | 877.7 ± 78.5 |
 | `Popgen/Commute-v0` | -143.6 ± 18.6 | -4.0 ± 34.5 | 62.1 ± 5.9 | 74.5 ± 2.2 | 66.0 ± 5.1 |
 
 - **SpatialReciprocity: knowing where to go pays.** `district_aware` beats
@@ -90,7 +90,7 @@ seeds only.
 
 | ID | random | nearest / shortest-path / always-defect | district- / congestion-aware | oracle | learned (PPO) |
 |---|---|---|---|---|---|
-| `Popgen/SpatialReciprocityHeldout-v0` | 582.1 ± 34.8 | 705.4 ± 48.8 | 978.2 ± 30.4 | 1072.6 ± 30.0 | — |
+| `Popgen/SpatialReciprocityHeldout-v0` | 582.1 ± 34.8 | 705.4 ± 48.8 | 978.2 ± 30.4 | 1072.6 ± 30.0 | 955.8 ± 61.6 |
 | `Popgen/CommuteHeldout-v0` | -217.4 ± 26.4 | -49.0 ± 49.4 | 35.6 ± 17.9 | 64.9 ± 7.2 | 10.0 ± 31.1 |
 | `Popgen/ReciprocityCrowdHeldout-v0` | 871.0 ± 28.0 | 994.1 ± 31.4 | — | 1120.9 ± 31.7 | — |
 
@@ -100,6 +100,40 @@ seeds only.
   +94.4 ± 19.7, +29.3 ± 14.2 and +126.8 ± 12.7.
 - On `ReciprocityCrowdHeldout-v0` always-defect is still the strongest simple
   policy.
+
+## Learned agent (SpatialReciprocity)
+
+PPO from Stable-Baselines3 2.9.2 with a 64 × 64 tanh MLP on the
+33-dimensional observation (which carries the per-district payoff means and
+meeting counts that `district_aware` reads), all 10 actions, no mask and no
+reward shaping (VecNormalize scales the reward during training only). Two
+runs of 1M environment steps (8 environments, γ = 0.99, n_steps 512,
+batch 512, 10 epochs, learning rate 3e-4), with entropy coefficient 0.01 and
+0.05; training episodes use development seeds (0–999). Every 50k steps the
+greedy policy is exported and scored on selection seeds 2000–2099; the best
+checkpoint over both runs is kept (entropy 0.01 at 700k steps, selection
+mean return 923.4, against 958.7 for `district_aware` and 1241.4 for the
+oracle on the same seeds). 803 s wall-clock with 4 torch threads on a
+shared i9-12950HX. The record (hyperparameters, both selection curves, the
+heuristics' selection scores, library versions, script hash) is in
+[`results/learned/spatial_ppo_v0.json`](../crates/popgen-gym/results/learned/spatial_ppo_v0.json);
+retrain with
+[`train_spatial_ppo.py`](../examples/python/train_spatial_ppo.py) and
+evaluate with `benchmark.py --learned` (both files, as below).
+
+- **Not distinguishable from `district_aware`.** 877.7 ± 78.5 against
+  903.0 ± 65.6: −25.3 ± 63.4, p = 0.42, ahead on 19/30 seeds. It beats
+  random by +273.6 ± 80.4. It does not enter the gap to the oracle
+  (1215.4 ± 41.9).
+- **Held out, the same picture.** 955.8 ± 61.6 on
+  `SpatialReciprocityHeldout-v0` against 978.2 ± 30.4 for `district_aware`:
+  −22.4 ± 63.8, p = 0.48.
+- **It always defects.** Its cooperation rate is 0.000 on both maps, so it
+  earns the defector's payoff from cooperators and nothing partner-specific;
+  it spends 146.6 ± 47.3 of 300 ticks in the best district, against
+  206.1 ± 25.7 for `district_aware`. The issue's hypothesis (PPO matches
+  `district_aware` but not the oracle within 1M steps) holds only in the
+  weak sense that the difference is not significant.
 
 ## Learned agent (Commute)
 
@@ -219,16 +253,19 @@ it is +131.9 ± 14.5.
 pip install ./crates/popgen-gym
 python crates/popgen-gym/benchmark.py --seeds 30 --jobs 4
 python crates/popgen-gym/benchmark.py --suite spatial --seeds 30 --jobs 4 \
-    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz
+    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz \
+    --learned crates/popgen-gym/results/learned/spatial_ppo_v0.npz
 python crates/popgen-gym/benchmark.py --suite heldout --seeds 30 --jobs 4 \
-    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz
+    --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz \
+    --learned crates/popgen-gym/results/learned/spatial_ppo_v0.npz
 python crates/popgen-gym/benchmark.py --suite parallel --seeds 30 --jobs 4
 ```
 
 ## What is not here
 
-- **One learned agent.** PPO on `Popgen/Commute-v0`, one training run. No
-  learned policies for the other tasks or the PettingZoo factories.
+- **Two learned agents, one training run each.** PPO on `Popgen/Commute-v0`
+  and on `Popgen/SpatialReciprocity-v0`; neither beats the best heuristic.
+  No learned policies for the other tasks or the PettingZoo factories.
 - **No upper bound except on Commute.** The SpatialReciprocity and
   reciprocity oracles are references; Wellbeing has none.
 - **No LLM-agent results.** PopGen's LLM tiers are not part of these
