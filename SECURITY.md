@@ -2,8 +2,10 @@
 
 ## Supported versions
 
-PopGen has no tagged releases yet. Security fixes land on the `main` branch;
-please reproduce issues against the latest `main` before reporting.
+Security fixes land on the `main` branch and ship in the next release; only
+the latest release and `main` are supported. Please reproduce issues against
+the latest `main` before reporting. Releases and their changes are listed in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ## Reporting a vulnerability
 

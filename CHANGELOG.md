@@ -1,0 +1,106 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
+
+## [Unreleased]
+
+Nothing yet.
+
+## [0.1.0] - 2026-12-22
+
+The initial public release. PopGen was developed in a private repository whose
+history was squashed into this repository's first public commit, so this entry
+summarises what the release can do rather than listing earlier commits.
+
+### Added
+
+- **Spatial RL environments** on a seeded road grid that the simulator runs
+  itself, registered by `import popgen_gym`:
+  - `Popgen/SpatialReciprocity-v0`: one focal agent among 31 scripted partners
+    whose types cluster by district; it chooses where to go and whether to
+    cooperate, and earns prisoner's-dilemma payoffs with whoever is within one
+    block.
+  - `Popgen/Commute-v0`: one commuter crossing a 7 × 7 grid in a rush hour of
+    250 background commuters, rewarded for arriving by the deadline and
+    penalised for congested roads. Its privileged oracle is the exact optimum,
+    found by dynamic programming over the background loads.
+- **Three original tasks**: `Popgen/Wellbeing-v0` (a focal agent's five needs
+  among 63 heuristic agents), `Popgen/Reciprocity-v0` and
+  `Popgen/ReciprocityCrowd-v0` (repeated prisoner's dilemma with scripted
+  partners).
+- **Held-out variants** for evaluation only (`SpatialReciprocityHeldout-v0`,
+  `CommuteHeldout-v0`, `ReciprocityCrowdHeldout-v0`): larger irregular maps and
+  unseen population mixes that refuse development and selection seeds; a test
+  fails if training or selection code names them.
+- **PettingZoo** `ParallelEnv` factories: `spatial_reciprocity_parallel_v0()`,
+  `reciprocity_parallel_v0()` and `wellbeing_parallel_v0()`.
+- **Seed splits** (develop on 0–999, select on 2000–2999, sealed benchmark
+  1000–1029, sealed reserve 1030–1999), enforced by `test_sealed_seeds.py`.
+- **Determinism**: a seed plus an action sequence replays byte-for-byte across
+  instances and processes; tests check it.
+- **Baselines** on the 30 sealed benchmark seeds, mean ± 95% CI, with paired
+  tests (`benchmark.py --suite {core,spatial,heldout,parallel}`): random,
+  non-learned heuristics and a privileged oracle on every task. Receipts in
+  [`crates/popgen-gym/results/`](crates/popgen-gym/results). Headline: on
+  SpatialReciprocity-v0, district-aware explore-then-commit scores
+  903.0 ± 65.6 against 736.6 ± 66.0 for staying put with tit-for-tat, and the
+  oracle leads it by +312.4 ± 26.5.
+- **Learned agents** (PPO, Stable-Baselines3, CPU), with weights and training
+  records in
+  [`crates/popgen-gym/results/learned/`](crates/popgen-gym/results/learned):
+  Commute-v0 (66.0 ± 5.1, tied with congestion-aware routing; 10.0 ± 31.1 held
+  out) and SpatialReciprocity-v0
+  ([#25](https://github.com/darg-labs/popgen/issues/25): 877.7 ± 78.5, not
+  distinguishable from `district_aware`; 955.8 ± 61.6 held out). Training
+  scripts `examples/python/train_commute_ppo.py` and
+  `examples/python/train_spatial_ppo.py`; `benchmark.py --learned` evaluates
+  any saved agent.
+- **The simulator**: a Rust workspace of agents with needs, emotions
+  (PAD), Big Five personality and per-partner interaction memory, advanced by
+  an actor-style scheduler; life systems (demographics, economy, mental
+  health, crime, transport); an LLM decision tier (Ollama, or a deterministic
+  `mock` provider) with tier routing and archetype batching.
+- **The `popgen` CLI**: `run` (headless, live stats, resumable snapshots),
+  `validate`, `generate` (world graphs) and `serve` (REST/WebSocket API with
+  an embedded live viewer from `frontend/`), plus `experiment` sweeps over
+  policies × seeds; a container image for the API server (`Dockerfile.api`).
+- **Evidence and documentation**: [`CLAIMS.md`](CLAIMS.md), a ledger of every
+  number with its file, command, commit and hardware, checked by
+  `test_claims.py`; the environment contract
+  ([`docs/environment.md`](docs/environment.md)), baselines
+  ([`docs/baselines.md`](docs/baselines.md)) and simulator docs; local CI logs
+  from before hosted CI and Ollama registry digests in
+  [`receipts/`](receipts); a pinned Python environment
+  (`crates/popgen-gym/uv.lock`, checked in CI).
+- **Project files**: README with an animated Commute episode, a roadmap with
+  one issue per line, `CITATION.cff`, contributing guide, code of conduct and
+  a security policy; dual MIT / Apache-2.0 licence.
+
+### Changed
+
+- Time handling moved from `chrono` to `jiff` and storage from `sled` to
+  `redb` ([#37](https://github.com/darg-labs/popgen/issues/37)). Timestamp
+  text forms, the snapshot file format and every baseline CSV are unchanged
+  (all four suites re-run byte-identical).
+
+### Security
+
+- `cargo deny check advisories` runs in CI alongside the licence check, and
+  passes after the dependency swap above, which removed three unmaintained
+  crates (`chrono`, RUSTSEC-2026-0543; `fxhash`, RUSTSEC-2025-0057; `instant`,
+  RUSTSEC-2024-0384) ([#37](https://github.com/darg-labs/popgen/issues/37)).
+- OpenSSF Scorecard workflow (`.github/workflows/scorecard.yml`), publishing
+  results to scorecard.dev and code scanning.
+- CodeQL analysis of the Rust, Python, TypeScript and workflow code
+  (`.github/workflows/codeql.yml`).
+- Every GitHub Action is pinned to a full commit SHA; workflows default to
+  read-only tokens; Dependabot also watches the Python lockfile.
+- Vulnerabilities are reported privately through GitHub private vulnerability
+  reporting ([`SECURITY.md`](SECURITY.md)).
+
+[Unreleased]: https://github.com/darg-labs/popgen/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/darg-labs/popgen/releases/tag/v0.1.0
