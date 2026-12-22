@@ -6,6 +6,8 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=flat-square)](#license)
 [![Rust 1.90+](https://img.shields.io/badge/rust-1.90%2B-orange.svg?style=flat-square)](Cargo.toml)
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/darg-labs/popgen?include_prereleases&sort=semver&style=flat-square)](https://github.com/darg-labs/popgen/releases)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/darg-labs/popgen/badge)](https://scorecard.dev/viewer/?uri=github.com/darg-labs/popgen)
 
 [Quickstart](#quickstart) ·
 [Environments](#environments) ·
