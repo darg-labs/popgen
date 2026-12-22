@@ -208,16 +208,21 @@ def _make(task: str, learned: str | None = None):
     return make_heldout(task) if task in HELDOUT_TASKS else make_env(task)
 
 
-def _policies(task: str, learned: str | None = None) -> dict:
+def _policies(task: str, learned: list[str] | None = None) -> dict:
+    """The task family's policies, plus ``learned`` from the first learned
+    file whose family (``popgen_gym.learned``) matches the task."""
     pols = dict(policies_for(_family(task)))
-    if learned and _family(task) == "commute":
+    for path in learned or []:
         from popgen_gym.learned import load_policy
 
-        pols["learned"] = load_policy(learned)
+        policy = load_policy(path)
+        if policy.family == _family(task):
+            pols["learned"] = policy
+            break
     return pols
 
 
-def run_generic(suite: str, task: str, policy_name: str, seed: int, learned: str | None = None) -> dict:
+def run_generic(suite: str, task: str, policy_name: str, seed: int, learned: list[str] | None = None) -> dict:
     env = _make(task)
     family = _family(task)
     policy = _policies(task, learned)[policy_name]
@@ -449,7 +454,7 @@ def main_generic(args, seeds: list[int]) -> None:
         f"(Python {platform.python_version()}, popgen-gym {popgen_gym.__version__}; "
         f"{platform.system()} {platform.machine()}, {cpu_model()}, {os.cpu_count()} logical CPUs, "
         f"{args.jobs} worker processes)."
-        + (f" Learned policy: `{learned}`." if learned else "")
+        + (f" Learned policies: {', '.join(f'`{p}`' for p in learned)}." if learned else "")
         + "\n\n"
     )
     md = header + (summarize_generic(args.suite, rows, seeds, tasks, names_of) if len(seeds) >= 2 else "")
@@ -468,8 +473,10 @@ def main() -> None:
                     help="override every task's horizon (smoke runs only; not the registered tasks)")
     ap.add_argument("--out-dir", type=Path, default=RESULTS_DIR)
     ap.add_argument("--suite", choices=["core", "spatial", "heldout", "parallel"], default="core")
-    ap.add_argument("--learned", default=None,
-                    help="path to a learned Commute policy (popgen_gym.learned) to evaluate alongside")
+    ap.add_argument("--learned", action="append", default=None,
+                    help="path to a learned policy (popgen_gym.learned) to evaluate alongside, "
+                         "attached to the tasks of its family (Commute or SpatialReciprocity); "
+                         "repeat for several")
     args = ap.parse_args()
     if args.suite != "core":
         main_generic(args, list(range(args.first_seed, args.first_seed + args.seeds)))
