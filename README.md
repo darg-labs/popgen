@@ -569,13 +569,21 @@ issues privately, as described in [`SECURITY.md`](SECURITY.md).
 
 Licensed under either of
 
-- Apache License, Version 2.0 ([`LICENSE-APACHE`](LICENSE-APACHE))
-- MIT license ([`LICENSE-MIT`](LICENSE-MIT))
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or
+  <https://www.apache.org/licenses/LICENSE-2.0>)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or <https://opensource.org/licenses/MIT>)
 
-at your option. Unless you explicitly state otherwise, any contribution
-intentionally submitted for inclusion in the work by you, as defined in the
-Apache-2.0 license, shall be dual-licensed as above, without any additional
-terms or conditions.
+at your option. Copyright (c) 2026 the Darg Labs contributors.
+
+The receipts under [`receipts/`](receipts), the benchmark results under
+[`crates/popgen-gym/results/`](crates/popgen-gym/results) and the trained policy
+weights there (`results/learned/*.npz`, with their JSON manifests) are released under
+the same terms as the code. Models that PopGen only calls, such as the LLMs pinned in
+`receipts/models/`, keep their own licences and are not redistributed here.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted
+for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
+dual licensed as above, without any additional terms or conditions.
 
 ---
 
