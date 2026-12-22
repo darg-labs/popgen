@@ -28,4 +28,4 @@ hex = "0.4"
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 uuid.workspace = true
-chrono.workspace = true
+jiff.workspace = true

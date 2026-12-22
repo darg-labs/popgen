@@ -1,8 +1,8 @@
 //! Snapshot manager for creating and loading state snapshots
 
 use crate::config::StorageConfig;
+use crate::db::Database;
 use crate::error::{PersistError, PersistResult};
-use crate::sled::SledDatabase;
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Read, Write};
 use std::path::PathBuf;
@@ -37,12 +37,12 @@ pub struct Snapshot {
 /// Manager for snapshot creation and loading
 pub struct SnapshotManager {
     config: StorageConfig,
-    db: Arc<SledDatabase>,
+    db: Arc<Database>,
 }
 
 impl SnapshotManager {
     /// Create a new snapshot manager
-    pub fn new(config: StorageConfig, db: Arc<SledDatabase>) -> Self {
+    pub fn new(config: StorageConfig, db: Arc<Database>) -> Self {
         Self { config, db }
     }
 
@@ -260,7 +260,7 @@ mod tests {
     fn test_snapshot_lifecycle() {
         let dir = tempdir().unwrap();
         let config = StorageConfig::with_path(dir.path());
-        let db = Arc::new(SledDatabase::open(&config).unwrap());
+        let db = Arc::new(Database::open(&config).unwrap());
         let manager = SnapshotManager::new(config, db);
 
         // Create snapshot

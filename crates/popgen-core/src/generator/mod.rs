@@ -8,12 +8,12 @@
 //! ```
 //! use popgen_core::generator::{AgentPlacer, AgentGeneratorConfig, LocationMapBuilder, LocationCategory};
 //! use popgen_core::NodeId;
-//! use chrono::NaiveTime;
+//! use jiff::civil::Time;
 //!
 //! let config = AgentGeneratorConfig {
 //!     count: 50,
 //!     seed: Some(42),
-//!     initial_time: NaiveTime::from_hms_opt(9, 0, 0).unwrap(),
+//!     initial_time: Time::constant(9, 0, 0, 0),
 //!     ..Default::default()
 //! };
 //!

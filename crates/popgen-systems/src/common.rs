@@ -143,7 +143,7 @@ mod tests {
 
         let state = CoreState::default();
         let ctx = TickContext {
-            time: chrono::Utc::now(),
+            time: jiff::Timestamp::now(),
             delta: std::time::Duration::from_millis(1),
             tick: 7,
             seed: 42,

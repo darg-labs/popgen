@@ -4,7 +4,7 @@ use crate::actor::{AgentBriefState, AgentFullState};
 use crate::error::{ControlError, QueryError};
 use crate::scheduler::{TickEvent, TickLoop, TickLoopState, TickStats};
 use crate::state::{AgentStore, StateSync};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use popgen_core::{AgentId, Memory, Relationship};
 use std::sync::Arc;
 use tokio::sync::{broadcast, mpsc, oneshot};
@@ -48,7 +48,7 @@ pub enum ControlResponse {
         /// Current tick
         tick: u64,
         /// Current simulation time
-        time: DateTime<Utc>,
+        time: Timestamp,
         /// Number of agents
         agents: usize,
     },
@@ -161,7 +161,7 @@ impl RuntimeHandle {
     }
 
     /// Get current simulation time
-    pub fn time(&self) -> DateTime<Utc> {
+    pub fn time(&self) -> Timestamp {
         self.tick_loop.current_time()
     }
 

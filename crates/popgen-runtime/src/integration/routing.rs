@@ -15,7 +15,7 @@
 
 use crate::integration::llm::{Decision, DecisionRequest};
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use popgen_core::AgentId;
 
 /// Which decision tier served a given agent this tick.
@@ -79,7 +79,7 @@ pub struct RoutingTickInfo {
     /// Current tick index (0-based).
     pub tick: u64,
     /// Current simulation time.
-    pub time: DateTime<Utc>,
+    pub time: Timestamp,
 }
 
 /// Decides how each agent's decision is produced for a tick.

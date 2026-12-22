@@ -491,7 +491,7 @@ mod tests {
     fn info() -> RoutingTickInfo {
         RoutingTickInfo {
             tick: 0,
-            time: chrono::Utc::now(),
+            time: jiff::Timestamp::now(),
         }
     }
 

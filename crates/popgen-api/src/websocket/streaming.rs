@@ -255,7 +255,7 @@ impl StreamManager {
             llm_calls_per_second: *sim.llm_calls_per_second.read(),
             cache_hit_rate: 0.0, // TODO: Track cache
             tick: *sim.tick.read(),
-            sim_time: sim.time.read().to_rfc3339(),
+            sim_time: popgen_core::time::to_rfc3339(&sim.time.read()),
         };
 
         let msg = ServerMessage::Metrics { metrics };
@@ -267,7 +267,7 @@ impl StreamManager {
     pub async fn forward_event(&self, event: SimEvent) {
         let event_dto = SimEventDto {
             id: event.id.to_string(),
-            timestamp: event.timestamp.to_rfc3339(),
+            timestamp: popgen_core::time::to_rfc3339(&event.timestamp),
             kind: format!("{:?}", event.kind),
             description: event.description,
             agents: event.agents.iter().map(|a| a.0.to_string()).collect(),
@@ -286,7 +286,7 @@ impl StreamManager {
         let status = SimStatusDto {
             status: format!("{:?}", *sim.status.read()).to_lowercase(),
             tick: *sim.tick.read(),
-            time: sim.time.read().to_rfc3339(),
+            time: popgen_core::time::to_rfc3339(&sim.time.read()),
             speed: *sim.speed.read(),
             agent_count: *sim.agent_count.read(),
         };

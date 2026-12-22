@@ -5,9 +5,9 @@ use thiserror::Error;
 /// Errors that can occur in persistence operations
 #[derive(Debug, Error)]
 pub enum PersistError {
-    /// Sled database error
-    #[error("Sled error: {0}")]
-    Sled(#[from] sled::Error),
+    /// Embedded database (redb) error
+    #[error("Database error: {0}")]
+    Database(#[from] redb::Error),
 
     /// Serialization error
     #[error("Serialization error: {0}")]
@@ -37,6 +37,27 @@ pub enum PersistError {
     #[error("Invalid data: {0}")]
     InvalidData(String),
 }
+
+macro_rules! from_redb_error {
+    ($($ty:ty),* $(,)?) => {
+        $(
+            impl From<$ty> for PersistError {
+                fn from(e: $ty) -> Self {
+                    PersistError::Database(redb::Error::from(e))
+                }
+            }
+        )*
+    };
+}
+
+from_redb_error!(
+    redb::DatabaseError,
+    redb::TransactionError,
+    redb::TableError,
+    redb::StorageError,
+    redb::CommitError,
+    redb::SetDurabilityError,
+);
 
 /// Result type for persistence operations
 pub type PersistResult<T> = Result<T, PersistError>;

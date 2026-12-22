@@ -3,7 +3,7 @@
 //! This module provides a `SimulationState` enum with guarded transitions,
 //! ensuring the simulation lifecycle is always in a valid state.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -44,14 +44,16 @@ pub enum SimulationState {
     /// Simulation is starting up (initializing runtime, loading snapshot)
     Starting {
         /// When the start was requested.
-        since: DateTime<Utc>,
+        #[serde(with = "popgen_core::time::rfc3339")]
+        since: Timestamp,
     },
     /// Simulation is running
     Running {
         /// Last executed tick.
         tick: u64,
         /// When the simulation entered this state.
-        since: DateTime<Utc>,
+        #[serde(with = "popgen_core::time::rfc3339")]
+        since: Timestamp,
     },
     /// Simulation is pausing (transitioning)
     Pausing {
@@ -63,21 +65,24 @@ pub enum SimulationState {
         /// Tick at which the simulation paused.
         tick: u64,
         /// When the simulation paused.
-        since: DateTime<Utc>,
+        #[serde(with = "popgen_core::time::rfc3339")]
+        since: Timestamp,
     },
     /// Simulation is resuming (transitioning)
     Resuming,
     /// Simulation is shutting down
     ShuttingDown {
         /// When the shutdown was requested.
-        since: DateTime<Utc>,
+        #[serde(with = "popgen_core::time::rfc3339")]
+        since: Timestamp,
     },
     /// Simulation is in an error state
     Error {
         /// Description of the error.
         reason: String,
         /// When the error occurred.
-        since: DateTime<Utc>,
+        #[serde(with = "popgen_core::time::rfc3339")]
+        since: Timestamp,
     },
 }
 
@@ -91,28 +96,30 @@ impl SimulationState {
     pub fn transition(&mut self, event: StateEvent) -> Result<(), StateError> {
         let new_state = match (&self, event) {
             // Stopped transitions
-            (SimulationState::Stopped, StateEvent::Start) => {
-                SimulationState::Starting { since: Utc::now() }
-            }
-            (SimulationState::Stopped, StateEvent::Shutdown) => {
-                SimulationState::ShuttingDown { since: Utc::now() }
-            }
+            (SimulationState::Stopped, StateEvent::Start) => SimulationState::Starting {
+                since: Timestamp::now(),
+            },
+            (SimulationState::Stopped, StateEvent::Shutdown) => SimulationState::ShuttingDown {
+                since: Timestamp::now(),
+            },
 
             // Starting transitions
             (SimulationState::Starting { .. }, StateEvent::RuntimeReady) => {
                 SimulationState::Running {
                     tick: 0,
-                    since: Utc::now(),
+                    since: Timestamp::now(),
                 }
             }
             (SimulationState::Starting { .. }, StateEvent::Error { reason }) => {
                 SimulationState::Error {
                     reason,
-                    since: Utc::now(),
+                    since: Timestamp::now(),
                 }
             }
             (SimulationState::Starting { .. }, StateEvent::Shutdown) => {
-                SimulationState::ShuttingDown { since: Utc::now() }
+                SimulationState::ShuttingDown {
+                    since: Timestamp::now(),
+                }
             }
 
             // Running transitions
@@ -123,23 +130,25 @@ impl SimulationState {
             (SimulationState::Running { .. }, StateEvent::Tick { tick }) => {
                 SimulationState::Running {
                     tick,
-                    since: Utc::now(),
+                    since: Timestamp::now(),
                 }
             }
             (SimulationState::Running { .. }, StateEvent::Error { reason }) => {
                 SimulationState::Error {
                     reason,
-                    since: Utc::now(),
+                    since: Timestamp::now(),
                 }
             }
             (SimulationState::Running { .. }, StateEvent::Shutdown) => {
-                SimulationState::ShuttingDown { since: Utc::now() }
+                SimulationState::ShuttingDown {
+                    since: Timestamp::now(),
+                }
             }
 
             // Pausing transitions
             (SimulationState::Pausing { tick, .. }, StateEvent::Pause) => SimulationState::Paused {
                 tick: *tick,
-                since: Utc::now(),
+                since: Timestamp::now(),
             },
             (SimulationState::Pausing { .. }, StateEvent::Stop) => SimulationState::Stopped,
 
@@ -147,17 +156,19 @@ impl SimulationState {
             (SimulationState::Paused { .. }, StateEvent::Resume) => SimulationState::Resuming,
             (SimulationState::Paused { .. }, StateEvent::Stop) => SimulationState::Stopped,
             (SimulationState::Paused { .. }, StateEvent::Shutdown) => {
-                SimulationState::ShuttingDown { since: Utc::now() }
+                SimulationState::ShuttingDown {
+                    since: Timestamp::now(),
+                }
             }
 
             // Resuming transitions
             (SimulationState::Resuming, StateEvent::RuntimeReady) => SimulationState::Running {
                 tick: 0,
-                since: Utc::now(),
+                since: Timestamp::now(),
             },
             (SimulationState::Resuming, StateEvent::Error { reason }) => SimulationState::Error {
                 reason,
-                since: Utc::now(),
+                since: Timestamp::now(),
             },
 
             // ShuttingDown transitions
@@ -166,7 +177,9 @@ impl SimulationState {
             // Error transitions
             (SimulationState::Error { .. }, StateEvent::Recovered) => SimulationState::Stopped,
             (SimulationState::Error { .. }, StateEvent::Shutdown) => {
-                SimulationState::ShuttingDown { since: Utc::now() }
+                SimulationState::ShuttingDown {
+                    since: Timestamp::now(),
+                }
             }
             (SimulationState::Error { .. }, StateEvent::Stop) => SimulationState::Stopped,
 
@@ -287,7 +300,7 @@ mod tests {
     fn test_invalid_transition_running_to_start() {
         let mut state = SimulationState::Running {
             tick: 0,
-            since: Utc::now(),
+            since: Timestamp::now(),
         };
         assert!(state.transition(StateEvent::Start).is_err());
     }
@@ -331,7 +344,7 @@ mod tests {
     fn test_error_recovery() {
         let mut state = SimulationState::Running {
             tick: 10,
-            since: Utc::now(),
+            since: Timestamp::now(),
         };
 
         state

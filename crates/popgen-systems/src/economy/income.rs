@@ -122,7 +122,7 @@ mod tests {
 
     fn make_ctx(tick: u64) -> TickContext {
         TickContext {
-            time: chrono::Utc::now(),
+            time: jiff::Timestamp::now(),
             delta: std::time::Duration::from_millis(100),
             tick,
             seed: 0,

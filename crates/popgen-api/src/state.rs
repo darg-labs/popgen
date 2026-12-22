@@ -101,7 +101,7 @@ pub struct SimulationState {
     /// Current tick
     pub tick: RwLock<u64>,
     /// Simulation time
-    pub time: RwLock<chrono::DateTime<chrono::Utc>>,
+    pub time: RwLock<jiff::Timestamp>,
     /// Time scale (simulation speed)
     pub speed: RwLock<f64>,
     /// Total agent count
@@ -314,8 +314,9 @@ impl From<&SpatialAgent> for AgentBrief {
 pub struct SimEvent {
     /// Event ID
     pub id: Uuid,
-    /// Timestamp
-    pub timestamp: chrono::DateTime<chrono::Utc>,
+    /// Timestamp (serialized as RFC 3339 in UTC)
+    #[serde(with = "popgen_core::time::rfc3339")]
+    pub timestamp: jiff::Timestamp,
     /// Event kind
     pub kind: SimEventKind,
     /// Description

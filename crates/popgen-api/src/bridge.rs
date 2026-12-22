@@ -83,7 +83,7 @@ pub fn create_event_callback(app_state: AppState) -> EventSyncCallback {
 
         let event = SimEvent {
             id: uuid::Uuid::new_v4(),
-            timestamp: chrono::Utc::now(),
+            timestamp: jiff::Timestamp::now(),
             kind: SimEventKind::Custom {
                 name: format!("{:?}", envelope.event),
                 data: serde_json::Value::Null,

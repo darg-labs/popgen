@@ -433,9 +433,9 @@ wal_flush_interval_ms = 500
 # Less frequent snapshots
 snapshot_interval_secs = 900
 
-# Sled tuning
-sled_cache_size = "4GB"
-sled_flush_every_ms = 1000
+# Embedded database tuning
+db_cache_size = "4GB"
+db_flush_interval_ms = 1000
 ```
 
 ### Cluster Optimization

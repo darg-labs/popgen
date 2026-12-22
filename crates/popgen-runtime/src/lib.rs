@@ -355,8 +355,8 @@ impl Runtime {
     where
         F: FnMut(u64, &TickOutcome),
     {
-        let mut time = chrono::Utc::now();
-        let delta = chrono::Duration::milliseconds(self.config.sim_delta().as_millis() as i64);
+        let mut time = jiff::Timestamp::now();
+        let delta = jiff::SignedDuration::from_millis(self.config.sim_delta().as_millis() as i64);
         for tick in 0..ticks {
             time += delta;
             let outcome = process_tick_inner(
@@ -415,7 +415,7 @@ impl Runtime {
     /// timestamp. External drivers (an RL environment stepping the world one
     /// tick per action) pass a fixed epoch plus `tick * sim_delta` so that no
     /// wall-clock time enters the run.
-    pub async fn step_tick(&self, tick: u64, time: chrono::DateTime<chrono::Utc>) -> TickOutcome {
+    pub async fn step_tick(&self, tick: u64, time: jiff::Timestamp) -> TickOutcome {
         process_tick_inner(
             tick,
             time,
@@ -441,7 +441,7 @@ impl Runtime {
     pub async fn step_tick_with_pairing(
         &self,
         tick: u64,
-        time: chrono::DateTime<chrono::Utc>,
+        time: jiff::Timestamp,
         pairs: HashMap<AgentId, AgentId>,
     ) -> TickOutcome {
         process_tick_inner(
@@ -553,7 +553,7 @@ pub fn dyadic_pairing_for_tick(
 #[allow(clippy::too_many_arguments)]
 async fn process_tick_inner(
     tick: u64,
-    time: chrono::DateTime<chrono::Utc>,
+    time: jiff::Timestamp,
     agents: &Arc<parking_lot::RwLock<HashMap<AgentId, AgentActor>>>,
     config: &Arc<RuntimeConfig>,
     router: &Option<SharedDecisionRouter>,

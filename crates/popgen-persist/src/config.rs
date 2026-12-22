@@ -15,9 +15,10 @@ pub struct StorageConfig {
     pub max_wal_segments: usize,
     /// Enable fsync for durability
     pub fsync: bool,
-    /// Sled cache capacity in bytes
+    /// Database page-cache size in bytes
     pub cache_capacity: u64,
-    /// Sled flush interval in milliseconds
+    /// Interval in milliseconds at which database writes are made durable
+    /// in the background (0 = make every write durable before it returns)
     pub flush_interval_ms: u64,
 }
 
@@ -44,7 +45,8 @@ impl StorageConfig {
         }
     }
 
-    /// Get the database path
+    /// Get the database directory (the database file is
+    /// [`crate::db::DB_FILE_NAME`] inside it)
     pub fn db_path(&self) -> PathBuf {
         self.path.join("db")
     }

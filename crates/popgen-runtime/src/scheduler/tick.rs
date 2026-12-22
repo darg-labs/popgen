@@ -4,7 +4,7 @@ use crate::actor::{AgentMessage, AgentPool};
 use crate::config::RuntimeConfig;
 use crate::error::RuntimeError;
 use crate::scheduler::phase::{TickContext, TickPhase};
-use chrono::{DateTime, Duration as ChronoDuration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use parking_lot::RwLock;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -52,7 +52,7 @@ pub struct TickLoop {
     tick: AtomicU64,
 
     /// Current simulation time
-    sim_time: RwLock<DateTime<Utc>>,
+    sim_time: RwLock<Timestamp>,
 
     /// Loop state
     state: RwLock<TickLoopState>,
@@ -78,7 +78,7 @@ pub enum TickEvent {
         /// Tick number
         tick: u64,
         /// Simulation time at the start of the tick
-        time: DateTime<Utc>,
+        time: Timestamp,
     },
     /// Tick phase completed
     PhaseComplete {
@@ -111,7 +111,7 @@ impl TickLoop {
             config,
             pool,
             tick: AtomicU64::new(0),
-            sim_time: RwLock::new(Utc::now()),
+            sim_time: RwLock::new(Timestamp::now()),
             state: RwLock::new(TickLoopState::Stopped),
             running: AtomicBool::new(false),
             paused: AtomicBool::new(false),
@@ -131,7 +131,7 @@ impl TickLoop {
     }
 
     /// Get current simulation time
-    pub fn current_time(&self) -> DateTime<Utc> {
+    pub fn current_time(&self) -> Timestamp {
         *self.sim_time.read()
     }
 
@@ -168,7 +168,7 @@ impl TickLoop {
         );
 
         let tick_duration = Duration::from_secs_f64(1.0 / self.config.ticks_per_second as f64);
-        let sim_delta = ChronoDuration::milliseconds(
+        let sim_delta = SignedDuration::from_millis(
             (tick_duration.as_millis() as f64 * self.config.time_scale) as i64,
         );
 
@@ -197,7 +197,7 @@ impl TickLoop {
             let ctx = TickContext::new(
                 tick_num,
                 sim_time,
-                Duration::from_millis(sim_delta.num_milliseconds() as u64),
+                Duration::from_millis(sim_delta.as_millis() as u64),
             );
 
             // Broadcast tick start
@@ -408,7 +408,7 @@ impl TickLoop {
     /// Run a single tick (for testing/stepping)
     pub async fn step(&self) -> Result<u64, RuntimeError> {
         let tick_num = self.tick.fetch_add(1, Ordering::SeqCst);
-        let sim_delta = ChronoDuration::milliseconds(
+        let sim_delta = SignedDuration::from_millis(
             (1000.0 / self.config.ticks_per_second as f64 * self.config.time_scale) as i64,
         );
 
@@ -421,7 +421,7 @@ impl TickLoop {
         let ctx = TickContext::new(
             tick_num,
             sim_time,
-            Duration::from_millis(sim_delta.num_milliseconds() as u64),
+            Duration::from_millis(sim_delta.as_millis() as u64),
         );
 
         self.execute_tick(&ctx).await?;
@@ -430,7 +430,7 @@ impl TickLoop {
     }
 
     /// Set simulation time (for loading saves)
-    pub fn set_time(&self, time: DateTime<Utc>) {
+    pub fn set_time(&self, time: Timestamp) {
         *self.sim_time.write() = time;
     }
 

@@ -49,7 +49,7 @@ impl<T: rand::RngCore + Send> RngCore for T {}
 #[derive(Clone, Debug)]
 pub struct TickContext {
     /// Current simulation time
-    pub time: chrono::DateTime<chrono::Utc>,
+    pub time: jiff::Timestamp,
 
     /// Time elapsed since last tick
     pub delta: std::time::Duration,

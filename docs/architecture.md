@@ -87,7 +87,7 @@ Based on Stanford Generative Agents with enhancements:
 │                        ▼                                 │
 │  ┌─────────────────────────────────────────────────┐    │
 │  │              Archival Storage                    │    │
-│  │  Sled database with full-text search            │    │
+│  │  Embedded database with full-text search        │    │
 │  │  Retrieved on demand via semantic similarity    │    │
 │  └─────────────────────────────────────────────────┘    │
 │                                                          │
@@ -206,7 +206,7 @@ Hierarchical region-based distribution via NNG:
 │   ┌────┴────┐       ┌────┴────┐       ┌────┴────┐          │
 │   │ Agents  │       │ Agents  │       │ Agents  │          │
 │   │ Graph   │       │ Graph   │       │ Graph   │          │
-│   │ Sled    │       │ Sled    │       │ Sled    │          │
+│   │ Store   │       │ Store   │       │ Store   │          │
 │   └─────────┘       └─────────┘       └─────────┘          │
 │                                                              │
 └─────────────────────────────────────────────────────────────┘
@@ -235,7 +235,8 @@ When an agent moves between regions:
 
 ### 5. Persistence Layer
 
-Hybrid WAL + Sled for durability and performance:
+Hybrid WAL + embedded database ([redb](https://crates.io/crates/redb)) for
+durability and performance:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -258,21 +259,21 @@ Hybrid WAL + Sled for durability and performance:
 │          │ background compaction thread                 │
 │          ▼                                               │
 │   ┌─────────────┐                                       │
-│   │ Sled DB     │  LSM-tree, sorted by key              │
-│   │             │  Automatic compaction                 │
+│   │ redb file   │  B-tree, sorted by key                │
+│   │             │  ACID transactions, one file          │
 │   └─────────────┘                                       │
 │                                                          │
 │   Recovery:                                              │
-│   1. Load last sled snapshot                            │
+│   1. Load last snapshot                                 │
 │   2. Replay WAL from last checkpoint                    │
 │   3. Verify checksums                                   │
 │                                                          │
 └─────────────────────────────────────────────────────────┘
 ```
 
-**Sled Trees:**
+**Database tables:**
 
-| Tree | Key | Value |
+| Table | Key | Value |
 |------|-----|-------|
 | `agents` | AgentId | Serialized CoreState + ConditionStates |
 | `memories` | MemoryId | Serialized Memory |

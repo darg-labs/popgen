@@ -259,14 +259,16 @@ impl ConditionSystem for ReligionSystem {
             return events;
         };
 
-        // Check for practice opportunities
-        let hour = ctx.time.hour();
-        let weekday = ctx.time.weekday();
+        // Check for practice opportunities (ctx.time is a jiff::Timestamp;
+        // view it as a UTC civil datetime to read the hour and weekday)
+        let now = ctx.time.to_zoned_datetime(jiff::tz::TimeZone::UTC);
+        let hour = now.hour();
+        let weekday = now.weekday();
 
         for practice in &faith.practices {
             let should_practice = match practice.frequency {
                 PracticeFrequency::Daily => hour == 7 || hour == 20,
-                PracticeFrequency::Weekly => weekday == chrono::Weekday::Sun && hour == 10,
+                PracticeFrequency::Weekly => weekday == jiff::civil::Weekday::Sunday && hour == 10,
                 _ => false,
             };
 
@@ -281,7 +283,7 @@ impl ConditionSystem for ReligionSystem {
                     let experience = SpiritualExperience {
                         kind: ExperienceKind::Peace,
                         intensity: rng.random::<f32>() * 0.5 + 0.5,
-                        timestamp: ctx.time.timestamp(),
+                        timestamp: ctx.time.as_second(),
                     };
                     state.experiences.push(experience.clone());
                     events.push(ReligionEvent::SpiritualExperience {

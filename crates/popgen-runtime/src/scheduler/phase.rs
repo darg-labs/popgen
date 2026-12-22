@@ -1,6 +1,6 @@
 //! Tick phases and context
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use std::time::Duration;
 
 /// Phases of a simulation tick
@@ -53,7 +53,7 @@ pub struct TickContext {
     pub tick: u64,
 
     /// Simulation time
-    pub time: DateTime<Utc>,
+    pub time: Timestamp,
 
     /// Time elapsed since last tick (simulation time)
     pub delta: Duration,
@@ -64,7 +64,7 @@ pub struct TickContext {
 
 impl TickContext {
     /// Create a new tick context
-    pub fn new(tick: u64, time: DateTime<Utc>, delta: Duration) -> Self {
+    pub fn new(tick: u64, time: Timestamp, delta: Duration) -> Self {
         Self {
             tick,
             time,

@@ -14,6 +14,7 @@ pub mod generator;
 pub mod ids;
 pub mod memory;
 pub mod plugin;
+pub mod time;
 pub mod traits;
 
 pub use agent::*;

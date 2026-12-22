@@ -179,6 +179,11 @@ pub struct InboxSender(async_channel::Sender<AgentMessage>);
 
 impl InboxSender {
     /// Try to send a message without blocking
+    // The error hands the unsent message back to the caller, so it is as large
+    // as the message itself (just over clippy's 128-byte threshold since tick
+    // timestamps became 16-byte `jiff::Timestamp`s). Boxing it would only add
+    // an allocation on the full-inbox path.
+    #[allow(clippy::result_large_err)]
     pub fn try_send(
         &self,
         msg: AgentMessage,

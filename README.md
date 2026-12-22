@@ -392,7 +392,7 @@ Each agent has a rich cognitive model based on psychological research:
 - **Memory Stream**: Complete record of experiences in natural language
 - **Retrieval Scoring**: `score = recency + importance + relevance`
 - **Reflection**: Periodic synthesis of memories into higher-level insights
-- **Tiered Storage** (planned): Working memory → Compressed context → Archival (sled)
+- **Tiered Storage** (planned): Working memory → Compressed context → Archival (embedded database)
 
 #### Emotional model (PAD)
 
@@ -472,7 +472,7 @@ crates/
 ├── popgen-dsl       # Rule DSL (placeholder, not yet implemented)
 ├── popgen-world     # Graph-based world, layouts, pathfinding
 ├── popgen-systems   # Life systems
-├── popgen-persist   # Sled, WAL, snapshots
+├── popgen-persist   # Embedded database (redb), WAL, snapshots
 ├── popgen-cluster   # Cluster protocol and regions (single-node today)
 ├── popgen-api       # REST/WebSocket API server
 ├── popgen-cli       # `popgen` command-line interface

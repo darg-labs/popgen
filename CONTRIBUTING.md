@@ -200,7 +200,7 @@ popgen/
 │   ├── popgen-dsl       # DSL crate (placeholder; not yet implemented)
 │   ├── popgen-world     # Graph-based world, layouts, pathfinding
 │   ├── popgen-systems   # Life systems (demographics, economy, health, crime, ...)
-│   ├── popgen-persist   # Sled, WAL, snapshots
+│   ├── popgen-persist   # Embedded database (redb), WAL, snapshots
 │   ├── popgen-cluster   # Cluster protocol and regions (worker/coordinator not yet implemented)
 │   ├── popgen-api       # REST/WebSocket API server
 │   ├── popgen-cli       # `popgen` command-line interface

@@ -36,7 +36,7 @@ pub mod city;
 pub mod commute;
 pub mod spatial;
 
-use chrono::{DateTime, TimeZone, Utc};
+use jiff::Timestamp;
 use popgen_core::agent::CoreState;
 use popgen_core::cognitive::NeedState;
 use popgen_core::traits::Traits;
@@ -330,8 +330,9 @@ pub struct PopEnv {
     world: Option<World>,
 }
 
-fn epoch() -> DateTime<Utc> {
-    Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap()
+fn epoch() -> Timestamp {
+    // 2026-01-01T00:00:00Z
+    Timestamp::constant(1_767_225_600, 0)
 }
 
 fn mean_need(n: &NeedState) -> f32 {
@@ -491,7 +492,7 @@ impl PopEnv {
 
         // 2. Simulate exactly one tick at a fixed, clock-free timestamp.
         let tick = world.tick;
-        let time = epoch() + chrono::Duration::seconds(tick as i64);
+        let time = epoch() + jiff::SignedDuration::from_secs(tick as i64);
         let outcome = futures::executor::block_on(world.runtime.step_tick(tick, time));
 
         // 3. Rewards, read back from simulator state.
@@ -705,6 +706,16 @@ impl PopEnv {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn epoch_is_2026_01_01_utc() {
+        let expected: Timestamp = "2026-01-01T00:00:00Z".parse().unwrap();
+        assert_eq!(epoch(), expected);
+        assert_eq!(
+            popgen_core::time::to_rfc3339_z(&(epoch() + jiff::SignedDuration::from_secs(299))),
+            "2026-01-01T00:04:59Z"
+        );
+    }
 
     fn wellbeing() -> EnvConfig {
         EnvConfig {

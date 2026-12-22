@@ -35,7 +35,7 @@ serde_json = "1"
 toml = "0.8"
 
 # Storage
-sled = "0.34"
+redb = "5"
 
 # Messaging
 nng = "1.0"
@@ -57,7 +57,7 @@ tiktoken-rs = "0.6"
 
 # IDs and time
 uuid = { version = "1", features = ["v4", "v7", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
+jiff = { version = "1", default-features = false, features = ["std", "serde"] }
 
 # Logging and tracing
 tracing = "0.1"

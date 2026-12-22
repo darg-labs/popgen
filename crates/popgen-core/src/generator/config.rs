@@ -1,6 +1,6 @@
 //! Agent generator configuration
 
-use chrono::NaiveTime;
+use jiff::civil::Time;
 use serde::{Deserialize, Serialize};
 
 /// Configuration for agent generation
@@ -17,7 +17,7 @@ pub struct AgentGeneratorConfig {
 
     /// Initial simulation time (for placement)
     #[serde(with = "naive_time_format")]
-    pub initial_time: NaiveTime,
+    pub initial_time: Time,
 
     /// Random seed (None = random)
     pub seed: Option<u64>,
@@ -29,7 +29,7 @@ impl Default for AgentGeneratorConfig {
             count: 100,
             age_distribution: AgeDistribution::default(),
             employment_rate: 0.65,
-            initial_time: NaiveTime::from_hms_opt(8, 0, 0).unwrap(),
+            initial_time: Time::constant(8, 0, 0, 0),
             seed: None,
         }
     }
@@ -314,25 +314,25 @@ impl ActivityMatrix {
     }
 }
 
-// Custom serde format for NaiveTime
+// Custom serde format for the initial time of day ("HH:MM")
 mod naive_time_format {
-    use chrono::NaiveTime;
+    use jiff::civil::Time;
     use serde::{self, Deserialize, Deserializer, Serializer};
 
-    pub fn serialize<S>(time: &NaiveTime, serializer: S) -> Result<S::Ok, S::Error>
+    pub fn serialize<S>(time: &Time, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let s = time.format("%H:%M").to_string();
+        let s = time.strftime("%H:%M").to_string();
         serializer.serialize_str(&s)
     }
 
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<NaiveTime, D::Error>
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Time, D::Error>
     where
         D: Deserializer<'de>,
     {
         let s = String::deserialize(deserializer)?;
-        NaiveTime::parse_from_str(&s, "%H:%M").map_err(serde::de::Error::custom)
+        Time::strptime("%H:%M", &s).map_err(serde::de::Error::custom)
     }
 }
 

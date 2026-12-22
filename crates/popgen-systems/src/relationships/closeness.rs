@@ -147,7 +147,7 @@ mod tests {
         let system = ClosenessSystem::default();
         let mut state = make_agent(1, 0.5);
         let ctx = TickContext {
-            time: chrono::Utc::now(),
+            time: jiff::Timestamp::now(),
             delta: std::time::Duration::from_millis(100),
             tick: 0,
             seed: 0,

@@ -11,5 +11,5 @@ popgen-core = { path = "../popgen-core" }
 popgen-runtime = { path = "../popgen-runtime" }
 popgen-world = { path = "../popgen-world" }
 rand.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 futures.workspace = true

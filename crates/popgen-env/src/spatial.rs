@@ -300,7 +300,7 @@ impl SpatialEnv {
             .map(|(&a, &b)| (st.ids[a], st.ids[b]))
             .collect();
         let paired_fraction = st.pairs.len() as f32 / st.ids.len() as f32;
-        let time = epoch() + chrono::Duration::seconds(tick as i64);
+        let time = epoch() + jiff::SignedDuration::from_secs(tick as i64);
         let outcome =
             futures::executor::block_on(st.runtime.step_tick_with_pairing(tick, time, pairs));
 

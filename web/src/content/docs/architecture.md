@@ -14,7 +14,7 @@ PopGen is designed as a collection of reusable Rust libraries with a separate we
 | `popgen-runtime` | Async scheduler, actor system, tick loop |
 | `popgen-llm` | LLM provider trait, caching, rate limiting |
 | `popgen-api` | Axum REST API and WebSocket server |
-| `popgen-persist` | WAL, snapshots, sled storage |
+| `popgen-persist` | WAL, snapshots, redb storage |
 | `popgen-world` | World generation, graph, pathfinding |
 | `popgen-dsl` | Scenario definition language |
 | `popgen-cli` | Command-line interface |

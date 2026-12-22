@@ -6,7 +6,7 @@
 use crate::actor::{AgentBriefState, AgentPool, QueryKind, QueryResponse};
 use crate::event::EventEnvelope;
 use crate::scheduler::TickContext;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use parking_lot::RwLock;
 use popgen_core::AgentId;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -78,7 +78,7 @@ impl From<AgentBriefState> for SpatialAgentData {
 pub type SpatialSyncCallback = Box<dyn Fn(Vec<SpatialAgentData>) + Send + Sync>;
 
 /// Callback for syncing simulation status
-pub type StatusSyncCallback = Box<dyn Fn(SimulationStatus, u64, DateTime<Utc>) + Send + Sync>;
+pub type StatusSyncCallback = Box<dyn Fn(SimulationStatus, u64, Timestamp) + Send + Sync>;
 
 /// Callback for syncing events
 pub type EventSyncCallback = Box<dyn Fn(EventEnvelope) + Send + Sync>;
@@ -95,7 +95,7 @@ pub struct StateSync {
     current_tick: AtomicU64,
 
     /// Current simulation time
-    current_time: RwLock<DateTime<Utc>>,
+    current_time: RwLock<Timestamp>,
 
     /// Current status
     status: RwLock<SimulationStatus>,
@@ -117,7 +117,7 @@ impl StateSync {
             config,
             pool,
             current_tick: AtomicU64::new(0),
-            current_time: RwLock::new(Utc::now()),
+            current_time: RwLock::new(Timestamp::now()),
             status: RwLock::new(SimulationStatus::Stopped),
             on_spatial_sync: RwLock::new(None),
             on_status_sync: RwLock::new(None),
@@ -238,7 +238,7 @@ impl StateSync {
     }
 
     /// Get current time
-    pub fn current_time(&self) -> DateTime<Utc> {
+    pub fn current_time(&self) -> Timestamp {
         *self.current_time.read()
     }
 
@@ -301,7 +301,7 @@ impl StateSyncBuilder {
     /// Set status sync callback
     pub fn on_status_sync<F>(mut self, callback: F) -> Self
     where
-        F: Fn(SimulationStatus, u64, DateTime<Utc>) + Send + Sync + 'static,
+        F: Fn(SimulationStatus, u64, Timestamp) + Send + Sync + 'static,
     {
         self.status_callback = Some(Box::new(callback));
         self

@@ -13,4 +13,4 @@ smallvec.workspace = true
 rand.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
-chrono.workspace = true
+jiff.workspace = true

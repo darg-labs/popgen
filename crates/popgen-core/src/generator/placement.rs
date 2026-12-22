@@ -2,7 +2,6 @@
 
 use super::config::{ActivityMatrix, AgentGeneratorConfig, LocationCategory};
 use crate::{CoreState, NodeId, Traits};
-use chrono::Timelike;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::Rng;
@@ -48,7 +47,7 @@ impl AgentPlacer {
         &mut self,
         locations: &HashMap<LocationCategory, Vec<NodeId>>,
     ) -> Vec<PlacedAgent> {
-        let hour = self.config.initial_time.hour();
+        let hour = self.config.initial_time.hour() as u32;
         // Clone the base probabilities to avoid borrow conflicts
         let base_probabilities = self.activity_matrix.get_probabilities(hour).clone();
         let count = self.config.count;
@@ -227,14 +226,14 @@ impl LocationMapBuilder {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveTime;
+    use jiff::civil::Time;
 
     #[test]
     fn test_agent_placer() {
         let config = AgentGeneratorConfig {
             count: 10,
             seed: Some(42),
-            initial_time: NaiveTime::from_hms_opt(9, 0, 0).unwrap(),
+            initial_time: Time::constant(9, 0, 0, 0),
             ..Default::default()
         };
 

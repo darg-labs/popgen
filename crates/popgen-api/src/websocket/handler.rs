@@ -12,8 +12,8 @@ use axum::{
     },
     response::IntoResponse,
 };
-use chrono::Utc;
 use futures_util::{SinkExt, StreamExt};
+use jiff::Timestamp;
 use rstar::AABB;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -99,7 +99,7 @@ async fn handle_socket(socket: WebSocket, state: AppState) {
                 drop(cs);
                 let event_dto = crate::websocket::protocol::SimEventDto {
                     id: event.id.to_string(),
-                    timestamp: event.timestamp.to_rfc3339(),
+                    timestamp: popgen_core::time::to_rfc3339(&event.timestamp),
                     kind: format!("{:?}", event.kind),
                     description: event.description,
                     agents: event.agents.iter().map(|a| a.0.to_string()).collect(),
@@ -330,7 +330,7 @@ fn create_sim_event(
 ) -> Result<SimEvent, Box<dyn std::error::Error + Send + Sync>> {
     Ok(SimEvent {
         id: Uuid::new_v4(),
-        timestamp: Utc::now(),
+        timestamp: Timestamp::now(),
         kind: match payload.kind.as_str() {
             "custom" => SimEventKind::Custom {
                 name: payload.name.unwrap_or_else(|| "injected".to_string()),
@@ -396,7 +396,7 @@ async fn handle_command(
     let status = crate::websocket::protocol::SimStatusDto {
         status: format!("{:?}", *sim.status.read()).to_lowercase(),
         tick: *sim.tick.read(),
-        time: sim.time.read().to_rfc3339(),
+        time: popgen_core::time::to_rfc3339(&sim.time.read()),
         speed: *sim.speed.read(),
         agent_count: *sim.agent_count.read(),
     };

@@ -1,7 +1,7 @@
 //! Memory system based on Stanford Generative Agents architecture
 
 use crate::ids::MemoryId;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 /// A single memory in the agent's memory stream
 #[derive(Clone, Debug)]
@@ -13,10 +13,10 @@ pub struct Memory {
     pub description: String,
 
     /// When this memory was created
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 
     /// When this memory was last accessed/retrieved
-    pub last_accessed: DateTime<Utc>,
+    pub last_accessed: Timestamp,
 
     /// Importance score (0.0 to 10.0)
     pub importance: f32,
@@ -35,7 +35,7 @@ pub struct Memory {
 impl Memory {
     /// Create a new observation memory
     pub fn observation(description: impl Into<String>, importance: f32) -> Self {
-        let now = Utc::now();
+        let now = Timestamp::now();
         Self {
             id: MemoryId::new(),
             description: description.into(),
@@ -54,7 +54,7 @@ impl Memory {
         importance: f32,
         source_memories: Vec<MemoryId>,
     ) -> Self {
-        let now = Utc::now();
+        let now = Timestamp::now();
         Self {
             id: MemoryId::new(),
             description: description.into(),
@@ -69,7 +69,7 @@ impl Memory {
 
     /// Create a new plan memory
     pub fn plan(description: impl Into<String>, importance: f32) -> Self {
-        let now = Utc::now();
+        let now = Timestamp::now();
         Self {
             id: MemoryId::new(),
             description: description.into(),
@@ -84,7 +84,7 @@ impl Memory {
 
     /// Mark this memory as accessed (updates last_accessed timestamp)
     pub fn touch(&mut self) {
-        self.last_accessed = Utc::now();
+        self.last_accessed = Timestamp::now();
     }
 }
 

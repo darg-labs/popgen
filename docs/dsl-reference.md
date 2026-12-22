@@ -180,8 +180,8 @@ wal_flush_interval_ms = 100
 snapshot_interval_secs = 300
 keep_snapshots = 5
 
-# Sled settings
-sled_cache_size = "1GB"
+# Embedded database settings
+db_cache_size = "1GB"
 ```
 
 ### Condition Systems

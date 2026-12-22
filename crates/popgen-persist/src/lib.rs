@@ -2,7 +2,7 @@
 //!
 //! This crate provides persistence infrastructure:
 //! - Write-ahead log (WAL) for crash recovery
-//! - Sled database integration for durable storage
+//! - Embedded database ([redb](https://crates.io/crates/redb)) for durable storage
 //! - Snapshot and recovery for state checkpointing
 //!
 //! # Architecture
@@ -12,7 +12,7 @@
 //! │                       Storage                                   │
 //! ├─────────────────────────────────────────────────────────────────┤
 //! │  ┌──────────────┐     ┌──────────────┐     ┌──────────────┐   │
-//! │  │     WAL      │────▶│    Sled      │────▶│  Snapshots   │   │
+//! │  │     WAL      │────▶│   Database   │────▶│  Snapshots   │   │
 //! │  │  (append)    │     │  (queries)   │     │  (periodic)  │   │
 //! │  └──────────────┘     └──────────────┘     └──────────────┘   │
 //! └─────────────────────────────────────────────────────────────────┘
@@ -36,13 +36,15 @@
 #![warn(missing_docs)]
 
 pub mod config;
+pub mod db;
 pub mod error;
-pub mod sled;
 pub mod snapshot;
 pub mod wal;
 
 pub use config::StorageConfig;
+pub use db::Database;
 pub use error::{PersistError, PersistResult};
+#[allow(deprecated)]
 pub use sled::SledDatabase;
 pub use snapshot::{Snapshot, SnapshotInfo, SnapshotManager};
 pub use wal::{WalEntry, WriteAheadLog};
@@ -50,10 +52,19 @@ pub use wal::{WalEntry, WriteAheadLog};
 use popgen_core::AgentId;
 use std::sync::Arc;
 
-/// Main storage interface combining WAL, Sled, and snapshots
+/// Earlier name of the storage layer's database, kept so existing code
+/// keeps compiling.
+pub mod sled {
+    /// The database type under its earlier name. The store is now backed by
+    /// redb; databases written by sled are not readable by it.
+    #[deprecated(note = "renamed to `popgen_persist::Database` (now backed by redb)")]
+    pub type SledDatabase = crate::db::Database;
+}
+
+/// Main storage interface combining WAL, the database, and snapshots
 pub struct Storage {
     config: StorageConfig,
-    db: Arc<SledDatabase>,
+    db: Arc<Database>,
     wal: WriteAheadLog,
     snapshots: SnapshotManager,
     last_snapshot_tick: std::sync::atomic::AtomicU64,
@@ -64,7 +75,7 @@ impl Storage {
     pub fn open(config: StorageConfig) -> PersistResult<Self> {
         std::fs::create_dir_all(&config.path)?;
 
-        let db = Arc::new(SledDatabase::open(&config)?);
+        let db = Arc::new(Database::open(&config)?);
         let wal = WriteAheadLog::open(config.clone())?;
         let snapshots = SnapshotManager::new(config.clone(), db.clone());
 
@@ -84,7 +95,7 @@ impl Storage {
         })
     }
 
-    /// Save agent state (writes to both WAL and Sled)
+    /// Save agent state (writes to both WAL and the database)
     pub fn save_agent(&self, tick: u64, id: AgentId, state: &[u8]) -> PersistResult<()> {
         // Write to WAL first
         self.wal.append(WalEntry::AgentUpdate {
@@ -93,7 +104,7 @@ impl Storage {
             state: state.to_vec(),
         })?;
 
-        // Then to Sled
+        // Then to the database
         self.db.save_agent(id, state)?;
         Ok(())
     }
@@ -107,7 +118,7 @@ impl Storage {
             state: state.to_vec(),
         })?;
 
-        // Then to Sled
+        // Then to the database
         self.db.save_agent(id, state)?;
         Ok(())
     }
@@ -118,7 +129,7 @@ impl Storage {
         self.wal
             .append(WalEntry::AgentDelete { tick, agent_id: id })?;
 
-        // Then from Sled
+        // Then from the database
         self.db.delete_agent(id)?;
         Ok(())
     }

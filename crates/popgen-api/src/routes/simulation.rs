@@ -14,7 +14,7 @@ pub async fn status(State(state): State<AppState>) -> Json<StatusResponse> {
         status: *sim.status.read(),
         state: state_machine,
         tick: *sim.tick.read(),
-        time: sim.time.read().to_rfc3339(),
+        time: popgen_core::time::to_rfc3339(&sim.time.read()),
         speed: *sim.speed.read(),
         agent_count: *sim.agent_count.read(),
     })
@@ -215,7 +215,7 @@ fn build_status_response(state: &AppState) -> StatusResponse {
         status: *sim.status.read(),
         state: state.current_state(),
         tick: *sim.tick.read(),
-        time: sim.time.read().to_rfc3339(),
+        time: popgen_core::time::to_rfc3339(&sim.time.read()),
         speed: *sim.speed.read(),
         agent_count: *sim.agent_count.read(),
     }

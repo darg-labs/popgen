@@ -426,7 +426,7 @@ impl CommuteEnv {
                     a.scripted_action = Some(act.into());
                 });
             }
-            let time = epoch() + chrono::Duration::seconds(t as i64);
+            let time = epoch() + jiff::SignedDuration::from_secs(t as i64);
             futures::executor::block_on(st.runtime.step_tick(t, time));
         }
         st.tick = t0 + k;

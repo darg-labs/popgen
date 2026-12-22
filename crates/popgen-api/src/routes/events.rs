@@ -6,7 +6,7 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use chrono::Utc;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -70,7 +70,7 @@ pub async fn inject(
 ) -> Result<Json<InjectEventResponse>, StatusCode> {
     let event = SimEvent {
         id: Uuid::new_v4(),
-        timestamp: Utc::now(),
+        timestamp: Timestamp::now(),
         kind: match payload.kind.as_str() {
             "custom" => SimEventKind::Custom {
                 name: payload.name.unwrap_or_else(|| "injected".to_string()),
