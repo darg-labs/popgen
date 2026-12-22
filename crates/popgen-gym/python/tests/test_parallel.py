@@ -58,3 +58,20 @@ def test_spatial_learners_share_the_map_and_meet():
         # Everyone heads for the hub of district 0.
         env.step({a: 2 for a in env.agents})
     assert "learner" in seen
+
+
+def test_committed_ippo_actor_plays_the_parallel_env():
+    from pathlib import Path
+
+    from popgen_gym import seeds
+    from popgen_gym.learned import load_policy
+
+    path = Path(__file__).resolve().parents[2] / "results" / "learned" / "spatial_ippo_v0.npz"
+    policy = load_policy(path)
+    assert policy.family == "spatial_reciprocity"
+    env = spatial_reciprocity_parallel_v0(horizon=30)
+    obs, _ = env.reset(seed=seeds.dev_seeds(1)[0])
+    while env.agents:
+        acts = {a: policy(env, obs[a], None) for a in env.possible_agents}
+        assert all(env.action_space(a).contains(v) for a, v in acts.items())
+        obs, _, _, _, _ = env.step(acts)

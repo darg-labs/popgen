@@ -68,3 +68,43 @@ def test_heldout_replays_exactly(name):
     a = _rollout(make_heldout(name, allow_unsealed=True), 5)
     assert a == _rollout(make_heldout(name, allow_unsealed=True), 5)
     assert a != _rollout(make_heldout(name, allow_unsealed=True), 6)
+
+
+def test_parallel_heldout_resets_only_on_sealed_seeds():
+    pytest.importorskip("pettingzoo")
+    from popgen_gym.heldout import spatial_reciprocity_heldout_parallel_v0
+
+    env = spatial_reciprocity_heldout_parallel_v0()
+    for seed in (seeds.dev_seeds(1)[0], seeds.selection_seeds(1)[0], None):
+        with pytest.raises(seeds.SealedSeedOnly):
+            env.reset(seed=seed)
+
+
+def test_parallel_heldout_api_and_replay():
+    pytest.importorskip("pettingzoo")
+    from pettingzoo.test import parallel_api_test
+
+    from popgen_gym.heldout import HELDOUT_PARALLEL_OF, spatial_reciprocity_heldout_parallel_v0
+    from popgen_gym.parallel import spatial_reciprocity_parallel_v0
+
+    assert set(HELDOUT_PARALLEL_OF.values()) == {"spatial_reciprocity_parallel_v0"}
+    parallel_api_test(spatial_reciprocity_heldout_parallel_v0(horizon=60, allow_unsealed=True), num_cycles=100)
+
+    def rollout(env, seed):
+        rng = np.random.default_rng(seed)
+        obs, _ = env.reset(seed=seed)
+        out = [b"".join(o.tobytes() for o in obs.values())]
+        while env.agents:
+            obs, rew, _, _, _ = env.step({a: int(rng.integers(10)) for a in env.possible_agents})
+            out.append(b"".join(o.tobytes() for o in obs.values()) + np.float32(sum(rew.values())).tobytes())
+        return out
+
+    def make():
+        return spatial_reciprocity_heldout_parallel_v0(horizon=80, allow_unsealed=True)
+
+    a = rollout(make(), 5)
+    assert a == rollout(make(), 5)
+    assert a != rollout(make(), 6)
+    std = spatial_reciprocity_parallel_v0(horizon=80)
+    assert make().native.obs_dim == std.native.obs_dim
+    assert len(make().district_types()) == len(std.district_types()) == 4

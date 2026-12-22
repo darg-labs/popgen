@@ -1,0 +1,209 @@
+{
+  "env": "popgen_gym.parallel.spatial_reciprocity_parallel_v0() (default arguments: 4 learners, 28 background, 300 ticks)",
+  "algorithm": "independent PPO (Stable-Baselines3 PPO), one actor and one critic shared by the four learners (parameter sharing), each on its own observation and reward; no centralised critic; MLP 64x64 tanh; greedy evaluation; no action mask",
+  "training_reward": "each learner's own environment reward, scaled by VecNormalize during training only (no shaping)",
+  "hyperparameters": {
+    "n_steps": 512,
+    "batch_size": 512,
+    "n_epochs": 10,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "net_arch": [
+      64,
+      64
+    ],
+    "ent_coef": "per run, see runs",
+    "rollout_learner_steps": 8192
+  },
+  "learner_steps_per_run": 2000000,
+  "joint_steps_per_run": 500000,
+  "games": 4,
+  "training_seeds": "DEV split, 0-999, drawn uniformly per game",
+  "selection_seeds": "2000-2099 (100 seeds), every learner running the checkpoint",
+  "selection_rule": "highest selection mean return (mean over learners) over every checkpoint of every run",
+  "selected": {
+    "run": "ent0.01",
+    "learner_steps": 2000000
+  },
+  "best_selection_mean_return": 715.185,
+  "selection_of_heuristics": {
+    "random": {
+      "mean_return": 648.46,
+      "coop_rate": 0.4993,
+      "coop_rate_vs_background": 0.4985,
+      "coop_rate_vs_learner": 0.5011,
+      "learner_meetings_per_learner_episode": 89.58
+    },
+    "stay_tft": {
+      "mean_return": 782.73,
+      "coop_rate": 0.8475,
+      "coop_rate_vs_background": 0.7808,
+      "coop_rate_vs_learner": 1.0,
+      "learner_meetings_per_learner_episode": 84.31
+    },
+    "district_aware": {
+      "mean_return": 890.7,
+      "coop_rate": 0.7229,
+      "coop_rate_vs_background": 0.449,
+      "coop_rate_vs_learner": 0.9807,
+      "learner_meetings_per_learner_episode": 147.07
+    },
+    "note": "every learner runs the heuristic; the privileged oracle is not run here"
+  },
+  "runs": {
+    "ent0.01": {
+      "ent_coef": 0.01,
+      "curve": [
+        {
+          "learner_steps": 250000,
+          "selection_mean_return": 608.625,
+          "selection_coop_rate": 0.0,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 104.8
+        },
+        {
+          "learner_steps": 500000,
+          "selection_mean_return": 627.288,
+          "selection_coop_rate": 0.0,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 88.4
+        },
+        {
+          "learner_steps": 750000,
+          "selection_mean_return": 660.935,
+          "selection_coop_rate": 0.0,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 81.5
+        },
+        {
+          "learner_steps": 1000000,
+          "selection_mean_return": 682.727,
+          "selection_coop_rate": 0.0012,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 85.31
+        },
+        {
+          "learner_steps": 1250000,
+          "selection_mean_return": 672.03,
+          "selection_coop_rate": 0.0021,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 83.78
+        },
+        {
+          "learner_steps": 1500000,
+          "selection_mean_return": 698.808,
+          "selection_coop_rate": 0.0014,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 77.21
+        },
+        {
+          "learner_steps": 1750000,
+          "selection_mean_return": 698.077,
+          "selection_coop_rate": 0.0039,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 88.44
+        },
+        {
+          "learner_steps": 2000000,
+          "selection_mean_return": 715.185,
+          "selection_coop_rate": 0.0051,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 86.73
+        }
+      ],
+      "wall_clock_seconds": 307.4
+    },
+    "ent0.05": {
+      "ent_coef": 0.05,
+      "curve": [
+        {
+          "learner_steps": 250000,
+          "selection_mean_return": 650.043,
+          "selection_coop_rate": 0.0,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 93.31
+        },
+        {
+          "learner_steps": 500000,
+          "selection_mean_return": 625.96,
+          "selection_coop_rate": 0.016,
+          "selection_coop_rate_vs_background": 0.0001,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 80.83
+        },
+        {
+          "learner_steps": 750000,
+          "selection_mean_return": 646.31,
+          "selection_coop_rate": 0.0095,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 77.79
+        },
+        {
+          "learner_steps": 1000000,
+          "selection_mean_return": 630.62,
+          "selection_coop_rate": 0.0125,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 98.5
+        },
+        {
+          "learner_steps": 1250000,
+          "selection_mean_return": 679.742,
+          "selection_coop_rate": 0.0204,
+          "selection_coop_rate_vs_background": 0.0002,
+          "selection_coop_rate_vs_learner": 0.0004,
+          "selection_learner_meetings_per_learner_episode": 85.97
+        },
+        {
+          "learner_steps": 1500000,
+          "selection_mean_return": 670.475,
+          "selection_coop_rate": 0.0164,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 86.64
+        },
+        {
+          "learner_steps": 1750000,
+          "selection_mean_return": 696.655,
+          "selection_coop_rate": 0.0205,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 88.38
+        },
+        {
+          "learner_steps": 2000000,
+          "selection_mean_return": 682.717,
+          "selection_coop_rate": 0.0197,
+          "selection_coop_rate_vs_background": 0.0,
+          "selection_coop_rate_vs_learner": 0.0,
+          "selection_learner_meetings_per_learner_episode": 88.59
+        }
+      ],
+      "wall_clock_seconds": 375.8
+    }
+  },
+  "wall_clock_seconds": 684.2,
+  "torch_threads": 4,
+  "torch": "2.16.0+cpu",
+  "stable_baselines3": "2.9.2",
+  "gymnasium": "1.4.0",
+  "pettingzoo": "1.28.0",
+  "numpy": "2.5.5",
+  "popgen_gym": "0.1.0",
+  "python": "3.12.14",
+  "cpu": "12th Gen Intel(R) Core(TM) i9-12950HX, 24 logical CPUs, Linux x86_64 (shared with other jobs)",
+  "commit": "4ae3807",
+  "script_sha256": "6becddf8e0238c3e24be80ea38b74d6cd05503ffca289bbd83cbaf45c7c5f02d"
+}

@@ -25,6 +25,7 @@ import copy
 
 import gymnasium as gym
 
+from popgen_gym import seeds
 from popgen_gym.tasks import ENTRY_POINTS, IPD_TYPES, env_id
 
 #: What changes relative to the standard task, for the docs and the results.
@@ -114,6 +115,39 @@ def make_heldout(name: str, **overrides) -> gym.Env:
         "commute": CommuteEnv,
     }[kw["task"]]
     return cls(**kw)
+
+
+#: PettingZoo held-out factories (``benchmark.py --suite parallel``): the
+#: standard factory each one generalises.
+HELDOUT_PARALLEL_OF = {
+    "spatial_reciprocity_heldout_parallel_v0": "spatial_reciprocity_parallel_v0",
+}
+
+
+def spatial_reciprocity_heldout_parallel_v0(
+    n_learners: int = 4, n_background: int = 44, horizon: int | None = None, allow_unsealed: bool = False
+):
+    """``spatial_reciprocity_parallel_v0`` on the SpatialReciprocityHeldout
+    settings (map, district profiles, walk), sealed seeds only.
+
+    The default background is 44 agents, so with four learners the population
+    (48) matches the single-agent held-out task (47 background + 1 focal), as
+    the standard factory's 28 + 4 matches its single-agent task.
+    """
+    from popgen_gym.parallel import SpatialParallelEnv
+
+    kw = HELDOUT_TASKS["SpatialReciprocityHeldout"]
+
+    class _SealedSpatialParallelEnv(SpatialParallelEnv):
+        def reset(self, seed=None, options=None):
+            if not allow_unsealed:
+                seeds.require_sealed(seed, "spatial_reciprocity_heldout_parallel_v0")
+            return super().reset(seed=seed, options=options)
+
+    return _SealedSpatialParallelEnv(
+        kw["city"], n_learners, n_background, horizon or kw["horizon"], kw["profiles"],
+        kw["move_prob"], kw["radius_blocks"],
+    )
 
 
 def register() -> None:

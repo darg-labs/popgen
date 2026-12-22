@@ -9,7 +9,9 @@ fixed set of seeds (the sealed benchmark split by default). Four suites:
 - ``heldout``: the evaluation-only held-out variants, next to their standard
   tasks -> ``baselines_heldout_v0.*``;
 - ``parallel``: the PettingZoo factories, every learner running the same
-  policy -> ``baselines_parallel_v0.*``.
+  policy, and the sealed held-out SpatialReciprocity factory ->
+  ``baselines_parallel_v0.*``. Each ``--learned`` file is added to the
+  factories of its family as a row named after the file.
 
 Each ``.csv`` has one row per (task, policy, seed); each ``.md`` gives mean
 +/- 95% CI (Student t over seeds), paired differences against random and
@@ -41,7 +43,13 @@ import numpy as np
 
 import popgen_gym
 from popgen_gym import CORE_TASKS, SPATIAL_TASKS, TASKS, env_id, make_env
-from popgen_gym.heldout import HELDOUT_CHANGES, HELDOUT_OF, HELDOUT_TASKS, make_heldout
+from popgen_gym.heldout import (
+    HELDOUT_CHANGES,
+    HELDOUT_OF,
+    HELDOUT_PARALLEL_OF,
+    HELDOUT_TASKS,
+    make_heldout,
+)
 from popgen_gym.policies import PRIVILEGED, policies_for
 from popgen_gym.stats import mean_ci, paired_test
 
@@ -290,22 +298,58 @@ PARALLEL = {
     "reciprocity_parallel_v0": ("reciprocity", ["random", "always_defect", "tit_for_tat", "prober", "oracle"]),
     "wellbeing_parallel_v0": ("wellbeing", ["random", "sim_heuristic", "most_urgent", "greedy"]),
     "spatial_reciprocity_parallel_v0": ("spatial_reciprocity", ["random", "stay_tft", "district_aware", "oracle"]),
+    "spatial_reciprocity_heldout_parallel_v0": (
+        "spatial_reciprocity", ["random", "stay_tft", "district_aware", "oracle"]),
 }
 
 
-def run_parallel(factory: str, policy_name: str, seed: int) -> dict:
+def _parallel_env(factory: str):
+    if factory in HELDOUT_PARALLEL_OF:
+        from popgen_gym import heldout
+
+        return getattr(heldout, factory)()
     from popgen_gym import parallel
 
-    env = getattr(parallel, factory)()
+    return getattr(parallel, factory)()
+
+
+def _parallel_learned(factory: str, learned: list[str] | None) -> dict[str, str]:
+    """``{row name: path}`` for every learned file of the factory's family; the
+    row is named after the file (``spatial_ippo_v0.npz`` -> ``spatial_ippo_v0``)."""
+    from popgen_gym.learned import load_policy
+
+    family = PARALLEL[factory][0]
+    return {Path(p).stem: p for p in learned or [] if load_policy(p).family == family}
+
+
+def run_parallel(factory: str, policy_name: str, seed: int, learned: list[str] | None = None) -> dict:
+    env = _parallel_env(factory)
     family, _ = PARALLEL[factory]
-    policy = policies_for(family)[policy_name]
+    learned_paths = _parallel_learned(factory, learned)
+    if policy_name in learned_paths:
+        from popgen_gym.learned import load_policy
+
+        policy = load_policy(learned_paths[policy_name])
+    else:
+        policy = policies_for(family)[policy_name]
     views = [_LearnerView(env, i) for i in range(len(env.possible_agents))]
     rng = np.random.default_rng(seed)
-    obs, _ = env.reset(seed=seed)
+    obs, info = env.reset(seed=seed)
+    spatial = family == "spatial_reciprocity"
+    if spatial:
+        from popgen_gym.policies import _TYPE_VALUE
+
+        value = [np.mean([_TYPE_VALUE[t] for t in ts]) if ts else 0.0 for ts in env.district_types()]
+        best = int(np.argmax(value))
     totals = {a: 0.0 for a in env.possible_agents}
-    steps = 0
+    steps, coop, paired, in_best = 0, 0, 0, 0
     while env.agents:
         acts = {a: policy(views[i], obs[a], rng) for i, a in enumerate(env.possible_agents)}
+        if spatial:
+            for a in env.possible_agents:
+                coop += int(acts[a] % 2 == 0)
+                paired += int(obs[a][16] > 0.5)
+                in_best += int(info[a]["district"] == best)
         obs, rew, term, trunc, info = env.step(acts)
         for a, r in rew.items():
             totals[a] += r
@@ -313,18 +357,24 @@ def run_parallel(factory: str, policy_name: str, seed: int) -> dict:
     row = {k: "" for k in GEN_FIELDS}
     row.update(suite="parallel", task=factory, env_id=factory, policy=policy_name, seed=seed,
                steps=steps, ticks=steps, **{"return": round(statistics.fmean(totals.values()), 6)})
+    if spatial:
+        n = len(env.possible_agents)
+        # Per learner, averaged over the learners (as the return is).
+        row.update(coop_rate=round(coop / (steps * n), 6), paired_fraction=round(paired / (steps * n), 6),
+                   ticks_in_best_district=round(in_best / n, 6))
     return row
 
 
-def run_parallel_cell(factory, policy, seeds) -> list[dict]:
-    return [run_parallel(factory, policy, s) for s in seeds]
+def run_parallel_cell(factory, policy, seeds, learned=None) -> list[dict]:
+    return [run_parallel(factory, policy, s, learned) for s in seeds]
 
 
-def _table(rows: list[dict], task: str, names: list[str], title: str, extra: list[tuple[str, str, int]]) -> list[str]:
+def _table(rows: list[dict], task: str, names: list[str], title: str, extra: list[tuple[str, str, int]],
+           learned: tuple[str, ...] = ("learned",)) -> list[str]:
     sel = {p: sorted((r for r in rows if r["task"] == task and r["policy"] == p), key=lambda r: r["seed"])
            for p in names}
     ret = {p: [float(r["return"]) for r in sel[p]] for p in names}
-    heur = [p for p in names if p not in ("random", "learned") and p not in PRIVILEGED]
+    heur = [p for p in names if p != "random" and p not in learned and p not in PRIVILEGED]
     best = max(heur, key=lambda p: statistics.fmean(ret[p]))
     out = [f"### {title}\n"]
     cols = ["policy", "return", "vs random (paired)", f"vs {best} (paired)"] + [c for c, _, _ in extra]
@@ -360,9 +410,12 @@ def _table(rows: list[dict], task: str, names: list[str], title: str, extra: lis
         ho = paired_test(ret["oracle"], ret[best])
         out.append(f"- Headroom to the privileged oracle over `{best}`: {ho['mean']:+.1f} ± {ho['ci']:.1f} "
                    f"(p={ho['p']:.2g}, oracle ahead on {ho['wins']}/{ho['n']} seeds).")
-    if "learned" in ret:
-        lb = paired_test(ret["learned"], ret[best])
-        out.append(f"- Learned policy vs `{best}`: {lb['mean']:+.1f} ± {lb['ci']:.1f} "
+    for name in learned:
+        if name not in ret:
+            continue
+        lb = paired_test(ret[name], ret[best])
+        who = "Learned policy" if name == "learned" else f"Learned `{name}`"
+        out.append(f"- {who} vs `{best}`: {lb['mean']:+.1f} ± {lb['ci']:.1f} "
                    f"(p={lb['p']:.2g}, ahead on {lb['wins']}/{lb['n']} seeds).")
     out.append("")
     return out
@@ -377,7 +430,8 @@ _EXTRA = {
 }
 
 
-def summarize_generic(suite: str, rows: list[dict], seeds: list[int], tasks: list[str], names_of) -> str:
+def summarize_generic(suite: str, rows: list[dict], seeds: list[int], tasks: list[str], names_of,
+                      learned_of=lambda t: ("learned",)) -> str:
     out = [
         f"Mean ± 95% CI (Student t) of the episode return over n = {len(seeds)} seeds "
         f"({seeds[0]}–{seeds[-1]}) per cell. Paired differences use the same seeds.",
@@ -385,10 +439,16 @@ def summarize_generic(suite: str, rows: list[dict], seeds: list[int], tasks: lis
     ]
     if suite == "parallel":
         out.append("Every learner runs the same policy; the return is the mean over learners of "
-                   "each learner's episode return.\n")
+                   "each learner's episode return. In the spatial tables the cooperation rate, paired "
+                   "fraction and ticks in the best district are per learner, averaged over the learners.\n")
     for task in tasks:
         names = names_of(task)
-        if suite == "parallel":
+        if suite == "parallel" and task in HELDOUT_PARALLEL_OF:
+            family = PARALLEL[task][0]
+            title = f"`{task}()` (held out from `{HELDOUT_PARALLEL_OF[task]}()`; sealed seeds only)"
+            out.append(f"Changes: {HELDOUT_CHANGES['SpatialReciprocityHeldout']}; 44 background agents "
+                       "and 4 learners (not 28 and 4).\n")
+        elif suite == "parallel":
             family = PARALLEL[task][0]
             title = f"`{task}()` (default arguments, {family})"
         elif task in HELDOUT_TASKS:
@@ -398,7 +458,8 @@ def summarize_generic(suite: str, rows: list[dict], seeds: list[int], tasks: lis
         else:
             family = _family(task)
             title = f"{env_id(task)} ({popgen_gym.DIFFICULTY.get(task, '?')})"
-        out += _table(rows, task, names, title, [] if suite == "parallel" else _EXTRA[family])
+        extra = _EXTRA[family] if suite != "parallel" or family == "spatial_reciprocity" else []
+        out += _table(rows, task, names, title, extra, learned_of(task))
     if suite == "heldout":
         out.append("### Standard vs held-out (mean return; different tasks, so not paired)\n")
         out.append("| policy | " + " | ".join(f"{HELDOUT_OF[t]} → {t}" for t in tasks if t in HELDOUT_TASKS) + " |")
@@ -429,15 +490,21 @@ def main_generic(args, seeds: list[int]) -> None:
         tasks = list(PARALLEL)
     if args.suite == "parallel":
         def names_of(t):
-            return PARALLEL[t][1]
+            return PARALLEL[t][1] + list(_parallel_learned(t, learned))
+
+        def learned_of(t):
+            return tuple(_parallel_learned(t, learned))
         cells = [(t, p) for t in tasks for p in names_of(t)]
     else:
         def names_of(t):
             return list(_policies(t, learned))
+
+        def learned_of(t):
+            return ("learned",)
         cells = [(t, p) for t in tasks for p in names_of(t)]
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         if args.suite == "parallel":
-            futures = [pool.submit(run_parallel_cell, t, p, seeds) for t, p in cells]
+            futures = [pool.submit(run_parallel_cell, t, p, seeds, learned) for t, p in cells]
         else:
             futures = [pool.submit(run_generic_cell, args.suite, t, p, seeds, learned) for t, p in cells]
         rows = [row for f in futures for row in f.result()]
@@ -457,7 +524,8 @@ def main_generic(args, seeds: list[int]) -> None:
         + (f" Learned policies: {', '.join(f'`{p}`' for p in learned)}." if learned else "")
         + "\n\n"
     )
-    md = header + (summarize_generic(args.suite, rows, seeds, tasks, names_of) if len(seeds) >= 2 else "")
+    md = header + (summarize_generic(args.suite, rows, seeds, tasks, names_of, learned_of)
+                   if len(seeds) >= 2 else "")
     (args.out_dir / f"{stem}.md").write_text(md)
     print(md)
     print(f"wrote {args.out_dir / (stem + '.csv')} ({len(rows)} rows)")
@@ -476,7 +544,8 @@ def main() -> None:
     ap.add_argument("--learned", action="append", default=None,
                     help="path to a learned policy (popgen_gym.learned) to evaluate alongside, "
                          "attached to the tasks of its family (Commute or SpatialReciprocity); "
-                         "repeat for several")
+                         "repeat for several. In the parallel suite every learner runs it and the "
+                         "row is named after the file")
     args = ap.parse_args()
     if args.suite != "core":
         main_generic(args, list(range(args.first_seed, args.first_seed + args.seeds)))
