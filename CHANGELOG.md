@@ -8,21 +8,6 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 
 ## [Unreleased]
 
-### Added
-
-- An independent-PPO (parameter-sharing) baseline for
-  `spatial_reciprocity_parallel_v0`
-  ([#24](https://github.com/darg-labs/popgen/issues/24)): training script
-  `examples/python/train_spatial_ippo.py`, actor and training record
-  `results/learned/spatial_ippo_v0.{npz,json}`. On the sealed seeds it loses
-  to `district_aware` (-167.0 ± 21.1) and cooperates in 0.5% of
-  learner-ticks.
-- A sealed-seed held-out PettingZoo factory on the SpatialReciprocityHeldout
-  settings, run by `benchmark.py --suite parallel`.
-- `benchmark.py --suite parallel --learned`: learned rows named after their
-  file, and cooperation rate, paired fraction and ticks in the best district
-  in the spatial tables.
-
 ## [0.1.0] - 2026-12-22
 
 The initial public release. PopGen was developed in a private repository whose
@@ -72,6 +57,20 @@ summarises what the release can do rather than listing earlier commits.
   scripts `examples/python/train_commute_ppo.py` and
   `examples/python/train_spatial_ppo.py`; `benchmark.py --learned` evaluates
   any saved agent.
+- An independent-PPO (parameter-sharing) baseline for
+  `spatial_reciprocity_parallel_v0`
+  ([#24](https://github.com/darg-labs/popgen/issues/24)): training script
+  `examples/python/train_spatial_ippo.py`, actor and training record
+  `results/learned/spatial_ippo_v0.{npz,json}`. On the sealed seeds, with
+  every learner running it, it scores 705.7 ± 33.9: −167.0 ± 21.1 against
+  `district_aware` (ahead on 0/30 seeds), with a cooperation rate of
+  0.005 ± 0.002. Held out it scores 688.8 ± 33.1, −209.8 ± 30.3 against
+  `district_aware`.
+- A sealed-seed held-out PettingZoo factory on the SpatialReciprocityHeldout
+  settings, run by `benchmark.py --suite parallel`.
+- `benchmark.py --suite parallel --learned`: learned rows named after their
+  file, and cooperation rate, paired fraction and ticks in the best district
+  in the spatial tables.
 - **The simulator**: a Rust workspace of agents with needs, emotions
   (PAD), Big Five personality and per-partner interaction memory, advanced by
   an actor-style scheduler; life systems (demographics, economy, mental
@@ -97,8 +96,17 @@ summarises what the release can do rather than listing earlier commits.
 
 - Time handling moved from `chrono` to `jiff` and storage from `sled` to
   `redb` ([#37](https://github.com/darg-labs/popgen/issues/37)). Timestamp
-  text forms, the snapshot file format and every baseline CSV are unchanged
-  (all four suites re-run byte-identical).
+  text forms, the WAL and snapshot file formats and every baseline CSV are
+  unchanged (all four suites re-run byte-identical).
+- **Breaking: databases written by sled can no longer be read.** The
+  `popgen-persist` database is now one redb file, `<path>/db/popgen.redb`.
+  A directory written by the earlier sled-based store is not readable by the
+  new backend; `Database::open` refuses it with an explicit error rather than
+  starting empty. Move the old directory away before upgrading; WAL and
+  snapshot files are unaffected.
+  `PersistError::Sled(sled::Error)` is now
+  `PersistError::Database(redb::Error)`; `SledDatabase` remains as a
+  deprecated alias of `popgen_persist::Database`.
 
 ### Security
 
