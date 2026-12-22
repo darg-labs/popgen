@@ -174,6 +174,52 @@ With four learners heading for the same good district, `district_aware`'s
 lead over `stay_tft` shrinks to +90.1 ± 37.4, and the oracle's headroom over
 it is +131.9 ± 14.5.
 
+### Independent PPO on `spatial_reciprocity_parallel_v0` (issue #24): it loses
+
+`spatial_ippo_v0` is one PPO actor-critic shared by the four learners
+(parameter-sharing independent PPO; each learner acts and is critiqued on its
+own observation and reward; no centralised critic, so not MAPPO). It was
+trained by
+[`train_spatial_ippo.py`](../examples/python/train_spatial_ippo.py) on DEV
+seeds, for 2M learner-steps (500k joint steps) for each of two entropy
+coefficients, 684 s on CPU with 4 torch threads. The run and checkpoint were
+chosen on selection seeds 2000–2099, with every learner running the
+checkpoint. The kept checkpoint (entropy 0.01) is the last one, so the
+selection curve was still rising when the budget ran out. It was evaluated
+once on the sealed seeds, every learner running it:
+
+| policy | return | vs `district_aware` (paired) | cooperation rate | ticks in best district |
+|---|---|---|---|---|
+| `district_aware` | 872.8 ± 26.3 | — | 0.728 ± 0.016 | 196.9 ± 28.6 |
+| `spatial_ippo_v0` (multi-agent training) | 705.7 ± 33.9 | -167.0 ± 21.1 (p=4.3e-16, 0/30 seeds) | 0.005 ± 0.002 | 136.0 ± 20.3 |
+| `spatial_ppo_v0` (single-agent PPO, four copies) | 682.3 ± 41.8 | -190.4 ± 31.8 (p=5.4e-13, 1/30) | 0.000 ± 0.000 | 129.5 ± 33.5 |
+| random | 649.1 ± 17.8 | -223.7 ± 18.4 | 0.498 ± 0.005 | 76.1 ± 11.3 |
+
+- **It loses to `district_aware` on every sealed seed**, and to `stay_tft`.
+  It beats random by +56.6 ± 22.7.
+- **Training against other learners did not teach cooperation.** IPPO
+  cooperates in 0.5% of learner-ticks. On the selection seeds its cooperation
+  rate with other learners was 0.0 at 15 of the 16 checkpoints of the two
+  runs and 0.0004 at the other, although a learner meets another learner on
+  77–105 of its 300 ticks (training record
+  [`spatial_ippo_v0.json`](../crates/popgen-gym/results/learned/spatial_ippo_v0.json)).
+  The learners settle into mutual defection. The heuristics cooperate with
+  each other: with every learner running `district_aware`, learner-learner
+  meetings are 98% cooperative on the selection seeds.
+- **Multi-agent training is not distinguishable from the single-agent
+  policy here.** IPPO over four copies of the single-agent PPO is +23.4 ± 25.2
+  (p=0.068, ahead on 18/30 seeds).
+- **Held out** (`spatial_reciprocity_heldout_parallel_v0`: the
+  SpatialReciprocityHeldout map, profiles and walk, 4 learners and 44
+  background agents, sealed seeds only): IPPO 688.8 ± 33.1, -209.8 ± 30.3
+  against `district_aware` (898.6 ± 9.4). Random scores 613.0 ± 19.0 and the
+  oracle 951.0 ± 10.4. IPPO over the single-agent PPO is +3.8 ± 33.0
+  (p=0.82).
+
+One training run and one training seed; the budget is small, and the curve
+had not flattened. A MAPPO baseline with a centralised critic has not been
+run.
+
 ## Method
 
 - **Environments.** The registered IDs with their registered parameters
@@ -223,7 +269,10 @@ it is +131.9 ± 14.5.
       [environment.md](environment.md#commute)). An upper bound.
   - PettingZoo factories: every learner runs the same single-agent policy;
     the reported return is the mean over learners. The oracle reads each
-    learner's own next-partner type.
+    learner's own next-partner type. A learned policy passed with
+    `--learned` runs in every learner, as a row named after its file. The
+    spatial tables' cooperation rate, paired fraction and ticks in the best
+    district are per learner, averaged over the learners.
 - **Seeds.** 1000–1029, the sealed benchmark split ([seed splits](environment.md#seed-splits)), so n = 30 episodes per cell. Every policy sees the same
   worlds. `random` draws actions from `numpy.random.default_rng(seed)`.
 - **Statistics.** Mean ± 95% confidence interval, Student t with n − 1 degrees
@@ -244,7 +293,10 @@ it is +131.9 ± 14.5.
   changed, now recording the commit, OS, CPU and worker count. The spatial
   and held-out suites were generated at `7a8e4cf` and the parallel suite at
   `40c4e31` (2026-12-21, same machine, 6 processes); re-running the original
-  suite on that code gave a byte-identical `baselines_v0.csv`.
+  suite on that code gave a byte-identical `baselines_v0.csv`. The parallel
+  suite was regenerated at `5e3017b` (2026-12-22, 4 processes) to add the
+  held-out factory, the learned rows and the spatial columns. Its 390
+  earlier rows are byte-identical in every field they had.
 - **Reproduce.** The run is deterministic. It took 1.7 s wall-clock on 4
   processes on that machine (an earlier note said about 20 s; timings depend
   on the machine and its load).
@@ -258,14 +310,18 @@ python crates/popgen-gym/benchmark.py --suite spatial --seeds 30 --jobs 4 \
 python crates/popgen-gym/benchmark.py --suite heldout --seeds 30 --jobs 4 \
     --learned crates/popgen-gym/results/learned/commute_ppo_v0.npz \
     --learned crates/popgen-gym/results/learned/spatial_ppo_v0.npz
-python crates/popgen-gym/benchmark.py --suite parallel --seeds 30 --jobs 4
+python crates/popgen-gym/benchmark.py --suite parallel --seeds 30 --jobs 4 \
+    --learned crates/popgen-gym/results/learned/spatial_ippo_v0.npz \
+    --learned crates/popgen-gym/results/learned/spatial_ppo_v0.npz
 ```
 
 ## What is not here
 
 - **Two learned agents, one training run each.** PPO on `Popgen/Commute-v0`
   and on `Popgen/SpatialReciprocity-v0`; neither beats the best heuristic.
-  No learned policies for the other tasks or the PettingZoo factories.
+  An independent-PPO agent on `spatial_reciprocity_parallel_v0` loses to
+  `district_aware` (above). No learned policies for the other tasks or the
+  other PettingZoo factories, and no MAPPO.
 - **No upper bound except on Commute.** The SpatialReciprocity and
   reciprocity oracles are references; Wellbeing has none.
 - **No LLM-agent results.** PopGen's LLM tiers are not part of these

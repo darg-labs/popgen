@@ -205,6 +205,13 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
   ([`baselines_parallel_v0.md`](crates/popgen-gym/results/baselines_parallel_v0.md));
   in `spatial_reciprocity_parallel_v0`, with four learners competing for the
   same districts, the oracle leads `district_aware` by +131.9 ± 14.5.
+- **Independent PPO on `spatial_reciprocity_parallel_v0` loses.** Four
+  learners sharing one PPO actor (2 × 2M learner-steps, 11.4 minutes on
+  CPU) score 705.7 ± 33.9, -167.0 ± 21.1 against `district_aware` (behind on
+  30/30 sealed seeds), and -209.8 ± 30.3 on the held-out map. Training
+  against each other did not make them cooperate: cooperation rate
+  0.005 ± 0.002, and essentially none with each other on the selection seeds
+  ([details](docs/baselines.md#independent-ppo-on-spatial_reciprocity_parallel_v0-issue-24-it-loses)).
 - **On ReciprocityCrowd (and its held-out variant) always-defect is the
   strongest simple policy**; compare learners against it, not random.
 - **Seed splits.** Seeds 1000–1029 are the sealed benchmark and 1030–1999 a
@@ -219,8 +226,10 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
   heuristic.** PPO on Commute-v0 ties congestion-aware routing in
   distribution and generalises worse; PPO on SpatialReciprocity-v0 is not
   distinguishable from `district_aware` (in distribution or held out),
-  always defects, and stays far below the oracle. No learned agent on the
-  PettingZoo factories, and no LLM-agent results.
+  always defects, and stays far below the oracle. Independent PPO on
+  `spatial_reciprocity_parallel_v0` loses to `district_aware` and also always
+  defects, including against other learners. No MAPPO and no LLM-agent
+  results.
 - **Spatial worlds are lattices.** Cities are generated grids with four
   quadrant districts; no buildings, one-way streets, transit or real-map
   imports. Background walkers and commuters do not react to the focal agent,

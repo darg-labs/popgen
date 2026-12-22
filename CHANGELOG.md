@@ -8,7 +8,20 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- An independent-PPO (parameter-sharing) baseline for
+  `spatial_reciprocity_parallel_v0`
+  ([#24](https://github.com/darg-labs/popgen/issues/24)): training script
+  `examples/python/train_spatial_ippo.py`, actor and training record
+  `results/learned/spatial_ippo_v0.{npz,json}`. On the sealed seeds it loses
+  to `district_aware` (-167.0 ± 21.1) and cooperates in 0.5% of
+  learner-ticks.
+- A sealed-seed held-out PettingZoo factory on the SpatialReciprocityHeldout
+  settings, run by `benchmark.py --suite parallel`.
+- `benchmark.py --suite parallel --learned`: learned rows named after their
+  file, and cooperation rate, paired fraction and ticks in the best district
+  in the spatial tables.
 
 ## [0.1.0] - 2026-12-22
 

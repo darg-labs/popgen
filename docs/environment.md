@@ -386,7 +386,7 @@ which is also in the observation.
 
 ## PettingZoo ParallelEnv
 
-`popgen_gym.parallel` provides `PopgenParallelEnv` and two factories
+`popgen_gym.parallel` provides `PopgenParallelEnv` and three factories
 (versioned by name, PettingZoo style):
 
 - `reciprocity_parallel_v0(n_learners=4, n_background=12, horizon=200)`. The
@@ -401,6 +401,11 @@ which is also in the observation.
   learners: they compete for the same districts, meet each other when close
   (`"learner"` in `partner_types()`), and each sees its own district
   statistics.
+
+A held-out factory for evaluation, on sealed seeds only, is in
+`popgen_gym/heldout.py`, next to the held-out IDs. It uses the
+SpatialReciprocityHeldout map, profiles and walk with 4 learners and 44
+background agents. Only `benchmark.py --suite parallel` runs it.
 
 Agents are named `learner_0 … learner_{n-1}`, all act every tick, and spaces
 and rewards are as in the single-agent tasks. After the last tick, every agent

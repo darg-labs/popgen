@@ -8,7 +8,6 @@ to claim it (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). The same issues are on t
 
 Ready to start now; the most valuable first.
 
-- Train a multi-agent learner where four learners compete for the same districts, and report it on sealed seeds. ([#24](https://github.com/darg-labs/popgen/issues/24))
 - Document how to add a spatial task end to end. ([#35](https://github.com/darg-labs/popgen/issues/35))
 - Render SpatialReciprocity episodes as an animation, like Commute's. ([#33](https://github.com/darg-labs/popgen/issues/33))
 - Add a worked example that decodes the spatial observations. ([#36](https://github.com/darg-labs/popgen/issues/36))
