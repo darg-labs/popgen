@@ -21,15 +21,28 @@ pip install "./crates/popgen-gym[test]"              # builds the Rust extension
 cargo test --workspace && python -m pytest -q crates/popgen-gym/python/tests
 ```
 
+## Where to start
+
+- **First contribution:** the [`good first issue`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+  list. Each one names the files, functions and tests involved and is sized
+  to finish in under two hours to about a day.
+- **Something bigger:** [`help wanted`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22), and the
+  [`ROADMAP.md`](ROADMAP.md) lines marked Now.
+- **By track** (every issue has exactly one `track:` label):
+  [`track: spatial-sim`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+spatial-sim%22) (environments, the
+  city and population, the API and viewers),
+  [`track: benchmarks-and-data`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+benchmarks-and-data%22)
+  (baselines, statistics, sealed evaluation),
+  [`track: robot-learning`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+robot-learning%22) (learners and
+  training studies) and
+  [`track: robotics-integration`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+robotics-integration%22)
+  (ROS 2, MCAP and robotics tooling).
+- The same issues are on the lab-wide
+  [Darg Labs roadmap board](https://github.com/orgs/darg-labs/projects/1),
+  filterable by area, size and priority.
+
 ## Picking up an issue
 
-- Browse [`good first issue`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-  or [`help wanted`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22),
-  or filter by a `track:` label: here mostly
-  [`track: spatial-sim`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+spatial-sim%22)
-  (environments, the city and population) and
-  [`track: benchmarks-and-data`](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22track%3A+benchmarks-and-data%22)
-  (baselines, learned agents, sealed evaluation).
 - Size labels: `size: S` is under two hours, `size: M` about a day,
   `size: L` several days or open-ended.
 - **Claim it by commenting on the issue** ("I'd like to take this"), so two
