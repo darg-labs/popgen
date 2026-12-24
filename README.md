@@ -593,6 +593,14 @@ Unless you explicitly state otherwise, any contribution intentionally submitted
 for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
 
+## More from Darg Labs
+
+- [waremax](https://github.com/darg-labs/waremax) ([docs](https://darg-labs.github.io/waremax/)): a deterministic warehouse robot simulator and RL benchmark with Gymnasium environments.
+- [rus](https://github.com/darg-labs/rus) ([docs](https://darg-labs.github.io/rus/)): a Rust robotics runtime where an LLM plans, RL policies act and an answer-set shield checks every step.
+- [haud](https://github.com/darg-labs/haud) ([docs](https://darg-labs.github.io/haud/)): a safety shield for robot policies: answer-set rules checked before every action.
+- [opsgym](https://github.com/skelf-labs/opsgym) ([docs](https://skelf-labs.github.io/opsgym/)) (from our sister lab Skelf Labs): procedural operations-research tasks with exact, solver-checked verifiers for RL and evaluation.
+- Questions, ideas and show-and-tell: [Darg Labs discussions](https://github.com/orgs/darg-labs/discussions)
+
 ---
 
 <sub>A Darg Labs project · Scotland, UK · <a href="https://github.com/darg-labs">github.com/darg-labs</a></sub>

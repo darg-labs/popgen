@@ -15,6 +15,7 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 ### Added
 
 - Documentation site at https://darg-labs.github.io/popgen/ (MkDocs Material, built with `--strict` and deployed to GitHub Pages by `docs.yml`): the README, `docs/`, `CLAIMS.md`, `CHANGELOG.md`, `ROADMAP.md` and `CONTRIBUTING.md` as pages, a Python API reference from the `popgen_gym` docstrings, and a Rust crates page; README docs badge and link.
+- README and docs home: a "More from Darg Labs" section linking the sibling projects, their docs and the org discussions.
 
 ## [0.1.1] - 2026-12-24
 
