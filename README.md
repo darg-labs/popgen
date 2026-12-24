@@ -21,7 +21,7 @@
 [Contributing](#contributing) ·
 [Discussions](https://github.com/orgs/darg-labs/discussions)
 
-**Integrations:** Gymnasium · PettingZoo `ParallelEnv` · Stable-Baselines3 (the PPO baseline). **Contribute:** [spatial and multi-agent simulation track](https://github.com/orgs/darg-labs/discussions/13) · [good first issues](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [all tracks](https://github.com/orgs/darg-labs/discussions/9)
+**Integrations:** Gymnasium · PettingZoo `ParallelEnv` · Stable-Baselines3 (the PPO baseline) · [RLlib (single- and multi-agent) and CleanRL-style PPO examples](docs/rl-libraries.md). **Contribute:** [spatial and multi-agent simulation track](https://github.com/orgs/darg-labs/discussions/13) · [good first issues](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [all tracks](https://github.com/orgs/darg-labs/discussions/9)
 
 **At a glance**
 
@@ -278,7 +278,7 @@ and every policy in [`docs/baselines.md`](docs/baselines.md).
 | [`crates/popgen-env/src/`](crates/popgen-env/src) | Reset/step cores: `lib.rs` (Wellbeing, Reciprocity), `city.rs` (seeded road grid on `popgen-world`), `spatial.rs` (SpatialReciprocity), `commute.rs` (Commute) |
 | [`crates/popgen-gym/`](crates/popgen-gym) | Python package `popgen_gym` (Gymnasium IDs, PettingZoo factories, policies, seeds, held-out settings), `benchmark.py`, and `results/` (the receipts) |
 | [`docs/`](docs) | [`environment.md`](docs/environment.md) (RL contract, written from the code), [`baselines.md`](docs/baselines.md), [`assets/`](docs/assets) (the animation), and simulator docs (architecture, life systems, plugin guide, DSL reference, deployment; the last two partly planned design) |
-| [`examples/`](examples) | `python/quickstart.py` (run in CI), `python/render_commute_svg.py`, `python/train_commute_ppo.py`, `python/train_spatial_ppo.py`, and scenario TOML files for `popgen run` |
+| [`examples/`](examples) | `python/quickstart.py` (run in CI), `python/render_commute_svg.py`, `python/train_commute_ppo.py`, `python/train_spatial_ppo.py`, `python/rllib_ppo.py` and `python/cleanrl_ppo.py` (RL-library examples), and scenario TOML files for `popgen run` |
 | [`frontend/`](frontend) | The live simulation viewer (Vite + TypeScript), embedded into `popgen-api` from `frontend/dist` and served by `popgen serve` |
 | [`web/`](web) | The project website (Astro), with its own `Dockerfile` and `nginx.conf`; not part of the simulator |
 | [`receipts/`](receipts) | Evidence: `ci/` local CI logs from before hosted CI, `models/` Ollama registry digests |
@@ -315,6 +315,11 @@ learned agents are retrained with
 and [`examples/python/train_spatial_ppo.py`](examples/python/train_spatial_ppo.py)
 (need `stable-baselines3` and `torch`). See [`docs/baselines.md`](docs/baselines.md) for
 the policies and per-partner breakdowns.
+
+The same environments train under RLlib (`ray.tune.register_env`, single-agent
+IDs and the PettingZoo `ParallelEnv` with a shared policy) and under a
+single-file CleanRL-style PPO; see [`docs/rl-libraries.md`](docs/rl-libraries.md)
+(plumbing only, smoke-tested in CI).
 
 ## The simulator
 

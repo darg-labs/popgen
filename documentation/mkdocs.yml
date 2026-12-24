@@ -86,6 +86,7 @@ nav:
   - Environments:
       - Environment contract: environment.md
       - Baselines: baselines.md
+      - Training with RL libraries: rl-libraries.md
   - Simulator:
       - Architecture: architecture.md
       - Life systems: life-systems.md

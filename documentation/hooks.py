@@ -26,6 +26,7 @@ PAGES = {
     "README.md": "index.md",
     "docs/environment.md": "environment.md",
     "docs/baselines.md": "baselines.md",
+    "docs/rl-libraries.md": "rl-libraries.md",
     "docs/architecture.md": "architecture.md",
     "docs/life-systems.md": "life-systems.md",
     "docs/plugin-guide.md": "plugin-guide.md",

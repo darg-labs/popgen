@@ -17,6 +17,7 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 - Documentation site at https://darg-labs.github.io/popgen/ (MkDocs Material, built with `--strict` and deployed to GitHub Pages by `docs.yml`): the README, `docs/`, `CLAIMS.md`, `CHANGELOG.md`, `ROADMAP.md` and `CONTRIBUTING.md` as pages, a Python API reference from the `popgen_gym` docstrings, and a Rust crates page; README docs badge and link.
 - README and docs home: a "More from Darg Labs" section linking the sibling projects, their docs and the org discussions.
 - Colab quickstart notebook `examples/notebooks/quickstart.ipynb` (installs `popgen-gym` from GitHub with a minimal Rust toolchain, runs seeded Commute and SpatialReciprocity episodes with the shipped baselines and one PettingZoo episode), executed by the new `notebook.yml` workflow on changes, weekly and on demand; Colab badge in the README and on the docs quickstart.
+- RLlib and CleanRL-style PPO examples (`examples/python/rllib_ppo.py`, `examples/python/cleanrl_ppo.py`, `docs/rl-libraries.md`): `ray.tune.register_env` for the single-agent IDs and for the PettingZoo `spatial_reciprocity_parallel_v0` through RLlib's `ParallelPettingZooEnv` with a shared policy, and a single-file PPO, all on development seeds only; pinned CPU lock `examples/python/requirements-rl.txt`; a CI job runs each for a few updates (plumbing only, no measured result).
 
 ## [0.1.1] - 2026-12-24
 

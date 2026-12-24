@@ -89,6 +89,36 @@ jobs:
           . .venv/bin/activate
           python crates/popgen-gym/benchmark.py --seeds 2 --horizon 30 --jobs 2 --out-dir /tmp/bench
 
+  # RL-library examples (examples/python/rllib_ppo.py, cleanrl_ppo.py): CPU smoke runs.
+  rl-libraries:
+    name: RL libraries (RLlib single- and multi-agent, CleanRL-style PPO)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable branch
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Install (own venv and lock, CPU-only torch)
+        run: |
+          python -m venv .venv-rl
+          . .venv-rl/bin/activate
+          pip install -r examples/python/requirements-rl.txt --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install ./crates/popgen-gym
+      - name: CleanRL-style PPO (3 updates on Popgen/Commute-v0)
+        run: |
+          . .venv-rl/bin/activate
+          python examples/python/cleanrl_ppo.py --smoke
+      - name: RLlib PPO via register_env (2 iterations, num_env_runners=0)
+        run: |
+          . .venv-rl/bin/activate
+          python examples/python/rllib_ppo.py --smoke
+      - name: RLlib multi-agent PPO on the PettingZoo ParallelEnv (shared policy, 2 iterations)
+        run: |
+          . .venv-rl/bin/activate
+          python examples/python/rllib_ppo.py --smoke --multiagent
+
   web:
     name: Web build
     runs-on: ubuntu-latest
