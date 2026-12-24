@@ -8,6 +8,10 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 
 ## [Unreleased]
 
+### Changed
+
+- `CITATION.cff`: `version` and `date-released` of the latest release (0.1.1), and `url` now points at the documentation site.
+
 ## [0.1.1] - 2026-12-24
 
 A packaging and licensing release. The simulator, environments and results

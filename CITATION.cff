@@ -11,8 +11,10 @@ abstract: >-
   reward, with random and heuristic baselines over 30 seeds.
 authors:
   - name: "Darg Labs"
+version: "0.1.1"
+date-released: "2026-12-24"
 repository-code: "https://github.com/darg-labs/popgen"
-url: "https://github.com/darg-labs/popgen"
+url: "https://darg-labs.github.io/popgen/"
 license:
   - MIT
   - Apache-2.0
