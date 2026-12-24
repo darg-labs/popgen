@@ -49,4 +49,4 @@ print(f"congestion-aware routing: {status} (deadline {info['deadline']}), return
 For PettingZoo and the tests, install `"./crates/popgen-gym[test]"` and run
 `python -m pytest -q crates/popgen-gym/python/tests`.
 
-Next: the [environment contract](environment.md) and the [baselines](baselines.md).
+Next: the [environment contract](../../docs/environment.md) and the [baselines](../../docs/baselines.md).

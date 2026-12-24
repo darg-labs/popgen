@@ -24,4 +24,4 @@ cargo doc --workspace --no-deps --open
 | [`popgen-env`](https://github.com/darg-labs/popgen/tree/main/crates/popgen-env) | Reset/step core for the RL environments |
 | [`popgen-gym`](https://github.com/darg-labs/popgen/tree/main/crates/popgen-gym) | Python package: Gymnasium and PettingZoo environments ([Python API](environments.md)) |
 
-The design is described in [Architecture](../architecture.md).
+The design is described in [Architecture](../../../docs/architecture.md).
