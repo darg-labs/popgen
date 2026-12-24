@@ -8,16 +8,18 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 
 ## [Unreleased]
 
-### Changed
-
-- `CITATION.cff`: `version` and `date-released` of the latest release (0.1.1), and `url` now points at the documentation site.
+## [0.2.0] - 2026-12-24
 
 ### Added
 
 - Documentation site at https://darg-labs.github.io/popgen/ (MkDocs Material, built with `--strict` and deployed to GitHub Pages by `docs.yml`): the README, `docs/`, `CLAIMS.md`, `CHANGELOG.md`, `ROADMAP.md` and `CONTRIBUTING.md` as pages, a Python API reference from the `popgen_gym` docstrings, and a Rust crates page; README docs badge and link.
-- README and docs home: a "More from Darg Labs" section linking the sibling projects, their docs and the org discussions.
+- README and docs home: a "More from Darg Labs" section linking the sibling projects, their docs and the org discussions; the README links the integrations and the contributor track near the top.
 - Colab quickstart notebook `examples/notebooks/quickstart.ipynb` (installs `popgen-gym` from GitHub with a minimal Rust toolchain, runs seeded Commute and SpatialReciprocity episodes with the shipped baselines and one PettingZoo episode), executed by the new `notebook.yml` workflow on changes, weekly and on demand; Colab badge in the README and on the docs quickstart.
 - RLlib and CleanRL-style PPO examples (`examples/python/rllib_ppo.py`, `examples/python/cleanrl_ppo.py`, `docs/rl-libraries.md`): `ray.tune.register_env` for the single-agent IDs and for the PettingZoo `spatial_reciprocity_parallel_v0` through RLlib's `ParallelPettingZooEnv` with a shared policy, and a single-file PPO, all on development seeds only; pinned CPU lock `examples/python/requirements-rl.txt`; a CI job runs each for a few updates (plumbing only, no measured result).
+
+### Changed
+
+- `CITATION.cff` carries the release `version` and `date-released`, and `url` now points at the documentation site.
 
 ## [0.1.1] - 2026-12-24
 
@@ -155,6 +157,7 @@ summarises what the release can do rather than listing earlier commits.
 - Vulnerabilities are reported privately through GitHub private vulnerability
   reporting ([`SECURITY.md`](SECURITY.md)).
 
-[Unreleased]: https://github.com/darg-labs/popgen/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/darg-labs/popgen/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/darg-labs/popgen/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/darg-labs/popgen/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/darg-labs/popgen/releases/tag/v0.1.0
