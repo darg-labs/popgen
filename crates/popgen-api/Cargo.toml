@@ -14,7 +14,7 @@ popgen-runtime = { path = "../popgen-runtime" }
 axum = { version = "0.7", features = ["ws", "macros"] }
 axum-extra = { version = "0.12", features = ["typed-header"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["cors", "compression-gzip", "trace"] }
+tower-http = { version = "0.7", features = ["cors", "compression-gzip", "trace"] }
 
 # Async runtime
 tokio = { version = "1", features = ["full"] }
