@@ -9,7 +9,9 @@
 [![Python 3.10–3.13](https://img.shields.io/badge/python-3.10%E2%80%933.13-3776ab.svg?style=flat-square)](.github/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/darg-labs/popgen?include_prereleases&sort=semver&style=flat-square)](https://github.com/darg-labs/popgen/releases)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/darg-labs/popgen/badge)](https://scorecard.dev/viewer/?uri=github.com/darg-labs/popgen)
+[![docs](https://github.com/darg-labs/popgen/actions/workflows/docs.yml/badge.svg)](https://darg-labs.github.io/popgen/)
 
+[Docs](https://darg-labs.github.io/popgen/) ·
 [Quickstart](#quickstart) ·
 [Environments](#environments) ·
 [Results](#results) ·
@@ -511,6 +513,9 @@ crates/
 </details>
 
 ### Documentation
+
+The documentation site, [darg-labs.github.io/popgen](https://darg-labs.github.io/popgen/), renders
+these pages with the Python API reference.
 
 - [Environment contract](docs/environment.md) and [baselines](docs/baselines.md)
 - [Architecture](docs/architecture.md): system design

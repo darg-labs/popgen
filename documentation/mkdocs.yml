@@ -1,0 +1,103 @@
+site_name: PopGen
+site_description: A seeded population in a spatial world, for training agents that act among others in shared space; the reward is computed by the simulator, never judged by a model.
+site_author: the Darg Labs contributors
+site_url: https://darg-labs.github.io/popgen/
+
+repo_name: darg-labs/popgen
+repo_url: https://github.com/darg-labs/popgen
+# Per-page edit links are set in hooks.py (most pages are repository files
+# outside docs_dir, such as README.md and docs/*.md).
+edit_uri: edit/main/
+
+copyright: A Darg Labs project · Scotland, UK
+
+# The pages are the repository's own Markdown, added by hooks.py; docs/ here
+# holds only the pages written for the site (quickstart, API reference).
+docs_dir: docs
+hooks:
+  - hooks.py
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  icon:
+    repo: fontawesome/brands/github
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/darg-labs/popgen
+  generator: false
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths:
+            - ../crates/popgen-gym/python
+          options:
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: true
+            heading_level: 2
+            members_order: source
+            docstring_style: sphinx
+            show_if_no_docstring: false
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - Environments:
+      - Environment contract: environment.md
+      - Baselines: baselines.md
+  - Simulator:
+      - Architecture: architecture.md
+      - Life systems: life-systems.md
+      - Plugin guide: plugin-guide.md
+      - DSL reference (planned): dsl-reference.md
+      - Deployment (planned): deployment.md
+  - API reference:
+      - "Python: environments": api/environments.md
+      - "Python: tasks and seeds": api/tasks.md
+      - "Python: policies and statistics": api/policies.md
+      - Rust crates: api/rust.md
+  - Claims / Results: claims.md
+  - Changelog: changelog.md
+  - Roadmap: roadmap.md
+  - Contributing: contributing.md
