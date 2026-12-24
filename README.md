@@ -18,6 +18,8 @@
 [Contributing](#contributing) ·
 [Discussions](https://github.com/orgs/darg-labs/discussions)
 
+**Integrations:** Gymnasium · PettingZoo `ParallelEnv` · Stable-Baselines3 (the PPO baseline). **Contribute:** [spatial and multi-agent simulation track](https://github.com/orgs/darg-labs/discussions/13) · [good first issues](https://github.com/darg-labs/popgen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) · [all tracks](https://github.com/orgs/darg-labs/discussions/9)
+
 **At a glance**
 
 - **What it is:** Gymnasium and PettingZoo environments on a Rust simulator of
