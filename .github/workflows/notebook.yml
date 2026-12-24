@@ -1,0 +1,66 @@
+name: notebook
+
+# Executes examples/notebooks/quickstart.ipynb top to bottom, as a Colab user
+# would: the notebook installs popgen-gym from GitHub (main) itself, building
+# the Rust extension. Runs when the notebook or the package source changes,
+# weekly (to catch upstream breakage), and on demand.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "examples/notebooks/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/notebook.yml"
+  pull_request:
+    paths:
+      - "examples/notebooks/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/notebook.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notebook-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quickstart:
+    name: Execute quickstart.ipynb
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install notebook tooling (pinned)
+        run: pip install --require-hashes -r examples/notebooks/requirements-ci.txt
+      - name: Execute the notebook
+        run: |
+          python - <<'PY'
+          import time
+          import nbformat
+          from nbclient import NotebookClient
+
+          path = "examples/notebooks/quickstart.ipynb"
+          nb = nbformat.read(path, as_version=4)
+          start = time.monotonic()
+          NotebookClient(nb, timeout=1800, kernel_name="python3").execute()
+          print(f"executed {path} in {time.monotonic() - start:.0f} s")
+          for cell in nb.cells:
+              for out in cell.get("outputs", []):
+                  if out.get("name") == "stdout" and "return" in out.get("text", ""):
+                      print(out["text"], end="")
+          PY

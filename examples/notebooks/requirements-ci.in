@@ -1,0 +1,6 @@
+# Tooling CI uses to execute the notebooks (the notebooks install popgen-gym
+# themselves). Hashed pins are in requirements-ci.txt; regenerate with
+#   uv pip compile examples/notebooks/requirements-ci.in -o examples/notebooks/requirements-ci.txt --python-version 3.12 --generate-hashes
+nbclient
+nbformat
+ipykernel

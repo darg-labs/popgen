@@ -10,6 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/darg-labs/popgen?include_prereleases&sort=semver&style=flat-square)](https://github.com/darg-labs/popgen/releases)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/darg-labs/popgen/badge)](https://scorecard.dev/viewer/?uri=github.com/darg-labs/popgen)
 [![docs](https://github.com/darg-labs/popgen/actions/workflows/docs.yml/badge.svg)](https://darg-labs.github.io/popgen/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/darg-labs/popgen/blob/main/examples/notebooks/quickstart.ipynb)
 
 [Docs](https://darg-labs.github.io/popgen/) ·
 [Quickstart](#quickstart) ·
@@ -64,6 +65,11 @@
 crossed by the free-flow shortest-path heuristic (red) and the exact optimum (blue).</sub></p>
 
 ## Quickstart
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/darg-labs/popgen/blob/main/examples/notebooks/quickstart.ipynb)
+or run [`examples/notebooks/quickstart.ipynb`](examples/notebooks/quickstart.ipynb): it installs
+the package from GitHub (with a minimal Rust toolchain, so the first build takes a few minutes),
+runs seeded episodes with the shipped baselines and prints their returns.
 
 Building the package compiles the Rust extension, so you need a
 [Rust toolchain](https://rustup.rs) (1.90 or newer) and Python 3.10–3.13.
