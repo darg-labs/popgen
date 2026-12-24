@@ -8,6 +8,27 @@ Every number below has a row in [`CLAIMS.md`](CLAIMS.md).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
+A packaging and licensing release. The simulator, environments and results
+are unchanged.
+
+### Fixed
+
+- Every crate and the `popgen-gym` sdist and wheel now carry both licence
+  texts (`LICENSE-MIT`, `LICENSE-APACHE`); they carried neither.
+
+### Changed
+
+- README: the standard dual-licence wording; receipts, results and the trained
+  policy weights follow the code licence.
+- Dependencies: `tower-http` 0.7.1 for the API server
+  ([#63](https://github.com/darg-labs/popgen/pull/63)); `smallvec`, `tracing` and
+  `tracing-subscriber` patch updates (#61); `pixi.js`, `typescript`, `vite`,
+  `astro` and `vue` updates in the frontends (#67). CI uses newer
+  `actions/checkout`, `actions/setup-node` and `actions/setup-python`
+  (#64, #65, #66).
+
 ## [0.1.0] - 2026-12-22
 
 The initial public release. PopGen was developed in a private repository whose
@@ -123,5 +144,6 @@ summarises what the release can do rather than listing earlier commits.
 - Vulnerabilities are reported privately through GitHub private vulnerability
   reporting ([`SECURITY.md`](SECURITY.md)).
 
-[Unreleased]: https://github.com/darg-labs/popgen/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/darg-labs/popgen/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/darg-labs/popgen/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/darg-labs/popgen/releases/tag/v0.1.0

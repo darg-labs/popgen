@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "popgen-gym"
-version = "0.1.0"
+version = "0.1.1"
 description = "Gymnasium and PettingZoo environments over the PopGen population simulator: focal agents inside a seeded background population, rewarded by the simulator's own outcomes"
 readme = "README.md"
 license = "MIT OR Apache-2.0"

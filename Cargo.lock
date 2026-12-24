@@ -1925,7 +1925,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-api"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum 0.7.9",
  "axum-extra",
@@ -1953,7 +1953,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -1979,7 +1979,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-cluster"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "nng",
  "popgen-core",
@@ -1991,7 +1991,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "criterion",
  "jiff",
@@ -2005,7 +2005,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-dsl"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "pest",
  "pest_derive",
@@ -2017,7 +2017,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-env"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "futures",
  "jiff",
@@ -2029,7 +2029,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-gym"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "popgen-env",
  "pyo3",
@@ -2037,7 +2037,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-llm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-channel",
  "async-trait",
@@ -2062,7 +2062,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-persist"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "popgen-core",
  "redb",
@@ -2075,7 +2075,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-runtime"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-channel",
  "async-trait",
@@ -2094,7 +2094,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-systems"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "popgen-core",
@@ -2107,7 +2107,7 @@ dependencies = [
 
 [[package]]
 name = "popgen-world"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "dashmap",
