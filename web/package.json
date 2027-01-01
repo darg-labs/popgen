@@ -16,7 +16,7 @@
   "dependencies": {
     "@astrojs/vue": "^7.1.7",
     "@tailwindcss/typography": "^0.5.19",
-    "astro": "^7.5.2",
+    "astro": "^7.5.5",
     "pixi.js": "^8.24.0",
     "vue": "^3.5.48"
   },
